@@ -18,7 +18,7 @@ The page is clean at the type level: the project's `all_qmllint` target reports 
 | F-07 | "Show live flight trace" shows off while the map still draws the trace | Medium | Code read | Done |
 | F-08 | Detection is off by default, but the page behaves as if it were on | Medium | Code read | Done |
 | F-09 | Hard-coded colours ignore the theme | Medium | Code read | Done |
-| F-10 | Counted strings without plural handling | Low | Analysis trace | Open |
+| F-10 | Counted strings without plural handling | Low | Analysis trace | Done |
 | F-11 | Long comments break mid-word; time line has loose ends | Low | Code read | Open |
 | F-12 | Ten copy-pasted export handlers that have drifted | Low | Partly code read | Open |
 | F-13 | ScrollIndicator override | Low | Code read | Open |
@@ -231,12 +231,31 @@ Four further points need a run to settle and are listed under [To verify](#to-ve
   - Night mode, font 20: the three lines in light orange, green and blue; the track icon is light grey (before: black on dark). The takeoff text wraps to two lines within the margins.
   - No QML warnings in logcat.
 
-### F-10 Counted strings without plural handling
+### F-10 Counted strings without plural handling — done
 
 - **Where**: [122](src/qml/pages/FlightLogPage.qml#L122) ("%1 selected"), [288](src/qml/pages/FlightLogPage.qml#L288) ("%1 flight(s) imported"), [837](src/qml/pages/FlightLogPage.qml#L837) ("Flights removed")
 - **What happens**: The strings inflect by count, and the shipped translations show the workarounds, e.g. "%1 Flug/Flüge importiert" in German and a Polish form that is wrong for 1 and for 2-4.
 - **Proposed fix**: `qsTr("%n …", "", count)` with numerus translations. The import toast is duplicated in `ImportManager.qml` under a second context and should share one source.
 - **To discuss**: There is no `%n` form anywhere in the project yet, so this would be the first use and needs numerus forms in all six languages.
+- **Status**: Done. Fixed on 2026-11-28, together with the same problem elsewhere in the project.
+- **Approach**: No `%n`. English has no `.ts` file, so `%n` would need a new `enroute_en.ts` with English numerus forms, and the translators would fill in numerus forms for the first time. Instead the strings are worded so that the count does not change the words:
+  - With a number: label form ("Flights imported: 3"), which is correct for any count in all six languages.
+  - Without a number: a singular and a plural string, chosen by the count. Without a numeral, every one of the six languages needs only these two forms.
+- **Fix**:
+  - [FlightLogPage.qml](src/qml/pages/FlightLogPage.qml): header "%1 selected" → "Selected: %1". Menu item, dialog title, dialog text and toast of the multi-remove: singular for one selected flight ("Remove Selected Flight…", "Remove Selected Flight?", "…the selected flight record…", "Flight removed"), plural otherwise. The toast takes the count before `removeFlights()`, since the selection loses removed flights.
+  - "%1 flight(s) imported" was defined twice, in FlightLogPage.qml and [ImportManager.qml](src/qml/items/ImportManager.qml). Both now show `FlightLog.importedFlightsMessage(count)` (new, [FlightLog.cpp](src/flightlog/FlightLog.cpp)): "Flights imported: %1", or for 0 the existing "No new flights to import — already in the log". One source string in one context.
+  - [VACLibrary.cpp:214](src/geomaps/VACLibrary.cpp#L214): "Only %1 out of %2 charts were successfully imported." → "Some charts could not be imported. Charts imported: %1 of %2." Also "TripKip" → "TripKit" there and in "No charts imported".
+  - [Decoder.cpp](src/weather/Decoder.cpp): "… is %1 minutes." → "Duration of sunshine on the previous calendar day: %1 min"; "… is %1 inches" → "Largest hailstone size: %1 in" (the size can be a fraction); "Density altitude is %1 feet" → "Density altitude: %1 ft", as the app writes altitudes elsewhere.
+  - Translator comments (`//:`) on "Selected: %1" and "Flights imported: %1".
+  - Not changed: "Waypoints imported" ([ImportManager.qml:471](src/qml/items/ImportManager.qml#L471)); the number of imported waypoints is not known there, because the import can skip duplicates.
+- **Checked and fine**: "cloud(s)" in Decoder.cpp (the report gives no number), "%1 min" / "%1:%2 h" in Clock.cpp (abbreviations), the day marker "+1 Sat 22 Nov" in FlightLogEntryEditor.qml, "Landings: %1" (label form), index numbers such as "Waypoint %1" or "Error in line %1", fixed counts such as "3 hours ago".
+- **Translations**: the `.ts` files in enrouteText are not touched. A scratch `lupdate` run extracts all new strings, with the two translator comments; after the next real `lupdate` they are unfinished, and the old "%1 flight(s) imported" and "%1 selected" become obsolete.
+- **Tested** on the Android emulator (API 36, x86_64, Debug build with `-DFLIGHTLOG=ON`), in English:
+  - Import from the menu (Android file picker, then `ImportManager.qml`): a file with two new flights → "Flights imported: 2"; a file with one → "Flights imported: 1"; the first file again → "No new flights to import — already in the log".
+  - One flight selected: "Selected: 1", "Remove Selected Flight…", "Remove Selected Flight?" with "…the selected flight record…", toast "Flight removed".
+  - Two flights selected: "Selected: 2", "Remove Selected Flights…", the plural dialog, toast "Flights removed".
+  - No QML warnings in logcat.
+  - Not tested at runtime: the desktop import dialog in FlightLogPage.qml (same call as `ImportManager.qml`) and the Decoder strings (rare METAR groups).
 
 ### F-11 Long comments break mid-word; time line has loose ends
 

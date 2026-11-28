@@ -413,6 +413,16 @@ public:
      */
     [[nodiscard]] Q_INVOKABLE QString importFromJSON(const QString& fileName);
 
+    /*! \brief Message that reports the result of an import
+     *
+     *  For the toast after importFromJSON(). The number is shown in label
+     *  form ("Flights imported: 3"), so that the words do not depend on it.
+     *
+     *  @param count Number of flights that the import added to the log
+     *  @returns Translated message
+     */
+    [[nodiscard]] Q_INVOKABLE static QString importedFlightsMessage(qsizetype count);
+
     /*! \brief Delete the recorded track for a flight
      *
      *  Removes the IGC file from disk and clears the trackFile

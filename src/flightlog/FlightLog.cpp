@@ -771,6 +771,17 @@ auto Flightlog::FlightLog::importFromJSON(const QString& fileName) -> QString
 }
 
 
+auto Flightlog::FlightLog::importedFlightsMessage(qsizetype count) -> QString
+{
+    if (count <= 0) {
+        return tr("No new flights to import — already in the log");
+    }
+    //: Toast after a flight log import. %1 is the number of imported
+    //: flights. Label form, so that the words do not depend on the number.
+    return tr("Flights imported: %1").arg(count);
+}
+
+
 bool Flightlog::FlightLog::removeTrack(const QString& uuid)
 {
     const auto row = m_model->row(QUuid::fromString(uuid));

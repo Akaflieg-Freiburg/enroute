@@ -155,7 +155,10 @@ Page {
             text: page.selectionMode
                   ? (page.selectedUuids.length === 0
                      ? qsTr("Select flights")
-                     : qsTr("%1 selected").arg(page.selectedUuids.length))
+                       //: Page header in selection mode. %1 is the number of
+                       //: selected flights. Label form, so that the words do
+                       //: not depend on the number.
+                     : qsTr("Selected: %1").arg(page.selectedUuids.length))
                   : page.title
             elide: Label.ElideRight
             font.pixelSize: 20
@@ -319,10 +322,7 @@ Page {
                                 shareErrorDialog.open()
                                 return
                             }
-                            var imported = FlightLog.count - countBefore
-                            Global.toast.doToast(imported > 0
-                                          ? qsTr("%1 flight(s) imported").arg(imported)
-                                          : qsTr("No new flights to import — already in the log"))
+                            Global.toast.doToast(FlightLog.importedFlightsMessage(FlightLog.count - countBefore))
                         }
                         onRejected: {
                             PlatformAdaptor.vibrateBrief()
@@ -342,7 +342,9 @@ Page {
                 }
 
                 MenuItem {
-                    text: page.selectionMode ? qsTr("Remove Selected Flights…") : qsTr("Clear Flight Log")
+                    text: !page.selectionMode ? qsTr("Clear Flight Log")
+                          : page.selectedUuids.length === 1 ? qsTr("Remove Selected Flight…")
+                          : qsTr("Remove Selected Flights…")
                     enabled: page.hasActionTarget
 
                     onTriggered: {
@@ -893,14 +895,18 @@ Page {
     LongTextDialog {
         id: removeSelectedDialog
 
-        title: qsTr("Remove Selected Flights?")
-        text: qsTr("Once removed, the selected flight records cannot be restored.")
+        title: page.selectedUuids.length === 1 ? qsTr("Remove Selected Flight?")
+                                               : qsTr("Remove Selected Flights?")
+        text: page.selectedUuids.length === 1 ? qsTr("Once removed, the selected flight record cannot be restored.")
+                                              : qsTr("Once removed, the selected flight records cannot be restored.")
         standardButtons: Dialog.No | Dialog.Yes
 
         onAccepted: {
+            // Take the count first: the selection loses removed flights
+            const count = page.selectedUuids.length
             // On failure, keep the selection, so that the user can try again
             if (FlightLog.removeFlights(page.selectedUuids)) {
-                Global.toast.doToast(qsTr("Flights removed"))
+                Global.toast.doToast(count === 1 ? qsTr("Flight removed") : qsTr("Flights removed"))
                 page.exitSelectionMode()
             }
         }

@@ -194,8 +194,6 @@ Page {
         topPadding: SafeInsets.top
 
         ToolButton {
-            id: backButton
-
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
 
@@ -212,8 +210,6 @@ Page {
         }
 
         Label {
-            id: lbl
-
             anchors.verticalCenter: parent.verticalCenter
 
             anchors.left: parent.left
@@ -441,8 +437,6 @@ Page {
 
         // Detection status indicator
         Label {
-            id: detectionStatusLabel
-
             Layout.fillWidth: true
             Layout.leftMargin: font.pixelSize
             Layout.rightMargin: font.pixelSize
@@ -734,16 +728,12 @@ Page {
             }
 
             ToolButton {
-                id: editButton
-
                 visible: !page.selectionMode && page.canEditFlights
                 icon.source: "/icons/material/ic_mode_edit.svg"
                 onClicked: page.editFlight(flightRow.flight)
             }
 
             ToolButton {
-                id: cptMenuButton
-
                 visible: !page.selectionMode
                 icon.source: "/icons/material/ic_more_horiz.svg"
                 onClicked: {
@@ -945,8 +935,6 @@ Page {
                 Global.toast.doToast(qsTr("Track deleted"))
             }
         }
-        onRejected: {
-        }
     }
 
     LongTextDialog {
@@ -962,8 +950,6 @@ Page {
             if (FlightLog.removeFlight(removeDialog.flightUuid)) {
                 Global.toast.doToast(qsTr("Flight removed"))
             }
-        }
-        onRejected: {
         }
     }
 
@@ -999,8 +985,6 @@ Page {
                 page.exitSelectionMode()
             }
         }
-        onRejected: {
-        }
     }
 
     LongTextDialog {
@@ -1012,8 +996,6 @@ Page {
 
         onAccepted: {
             FlightLog.endFlight()
-        }
-        onRejected: {
         }
     }
 

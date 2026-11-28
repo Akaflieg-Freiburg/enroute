@@ -23,7 +23,7 @@ The page is clean at the type level: the project's `all_qmllint` target reports 
 | F-12 | Ten copy-pasted export handlers that have drifted | Low | Partly code read | Done |
 | F-13 | ScrollIndicator override | Low | Code read | Done |
 | F-14 | Row has no `clicked()` contract and no primary action | Low | Code read | Done |
-| F-15 | Dead code | Low | Analysis trace | Open |
+| F-15 | Dead code | Low | Analysis trace | Done |
 | F-16 | Missing `readonly` on platform flags | Low | Analysis trace | Open |
 | F-17 | iOS: after a resume on a new tile-server port, the map keeps a style that points at the old port. **iOS test list also covers the FilterField Enter key (F-14).** | Medium | Code read | Fixed, not tested on iOS |
 
@@ -333,11 +333,13 @@ Four further points need a run to settle and are listed under [To verify](#to-ve
 - **Desktop keyboard test** (offscreen, isolated data, three flights, temporary driver hook in `main.cpp` that sends real key events; removed afterwards): Return in the filter with "EDNY" opens the editor for EDNY → EDTF; Return on the highlighted row 1 opens EDDS → EDTF; Down then Enter opens row 2 (EDNY → EDTF); with "ZZZZ" (no match) Return does nothing.
 - **Side finding**: on Android, Enter on the on-screen keyboard in a filter field did not trigger `FilterField.onAccepted`, on any page (Weather too), so "Return opens the first match" worked with a hardware keyboard only. Cause (confirmed with temporary logging): with the default Enter key type, Qt on Android switches a text field to "Next" whenever a tab-focusable item follows below (`QQuickTextInput::inputMethodQuery`, QTBUG-61652), and `QtInputConnection.sendKeyEvent()` then turns Enter into Tab. The field lost focus to the next control (on this page, the first row's pencil button). **Done (2026-11-28):** [FilterField.qml](src/qml/items/FilterField.qml) sets `EnterKey.type: filterField.listView !== null ? Qt.EnterKeyGo : Qt.EnterKeyDone`, with a comment. Emulator test, tapping the keyboard's own action key: Weather "KGTU" shows "Go" and opens the station's weather; Flight Log "FGHT" shows "Go" and opens the editor; in the editor, Departure still shows "Next" and moves to Arrival; the Maps filter in Map and Data Library (no `listView`) shows "Done", closes the keyboard and neither moves focus nor starts a download. No QML warnings. Observation: when the opened dialog closes, focus returns to the filter field and the keyboard reappears (standard popup focus restore). Not tested: iOS (the type sets the Return key label there); **the iOS test is listed under F-17, item 4**.
 
-### F-15 Dead code
+### F-15 Dead code — done
 
 - Four empty `onRejected` handlers: [794](src/qml/pages/FlightLogPage.qml#L794), [811](src/qml/pages/FlightLogPage.qml#L811), [840](src/qml/pages/FlightLogPage.qml#L840), [854](src/qml/pages/FlightLogPage.qml#L854). `clearDialog` has none, which shows they are not needed.
 - Ids never referenced: `lbl`, `backButton`, `detectionStatusLabel`, `editButton`, `cptMenuButton`.
 - `cascade: true` on a menu without submenus ([143](src/qml/pages/FlightLogPage.qml#L143)).
+- **Done (2026-11-28)**: removed the four empty `onRejected` handlers (`removeTrackDialog`, `removeDialog`, `removeSelectedDialog`, `endFlightDialog`; CenteringDialog's own `onRejected` still vibrates, as both handlers run) and the five unused ids (`backButton`, `lbl`, `detectionStatusLabel`, `editButton`, `cptMenuButton`); 18 lines removed, none added. The `onRejected` of the file dialog stays: that dialog is no CenteringDialog and needs its own vibration. The `cascade: true` point was resolved by F-12: the header menu now has submenus and needs it. Sibling pages with similar unused ids were not touched.
+- **Test**: build and `all_qmllint` clean. Emulator: swipe → "Remove Flight?" → No: dialog closes, row back in place, flight kept; selection mode → "Remove Selected Flight…" → No: dialog closes, selection mode and selection kept; pencil button opens the editor; ⋮ opens the row menu. No QML warnings; database unchanged; in the settings only the map position the app saves at each start changed.
 
 ### F-16 Missing `readonly` on platform flags
 

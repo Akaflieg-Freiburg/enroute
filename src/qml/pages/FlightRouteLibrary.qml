@@ -248,6 +248,11 @@ Page {
                     AutoSizingMenu {
                         id: cptMenu
 
+                        // Cascade the submenus. A submenu that replaces its
+                        // menu does not take the Android Back key: Back would
+                        // close the page instead of the submenu.
+                        cascade: true
+
                         // The 'Save…' submenu applies to Android only. Submenu entries
                         // cannot be hidden declaratively, so remove it on other platforms.
                         Component.onCompleted: if (!page.isAndroid) cptMenu.removeMenu(saveMenu)

@@ -18,6 +18,8 @@
  *   59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.             *
  ***************************************************************************/
 
+#include <QCoreApplication>
+#include <QDir>
 #include <QFileInfo>
 #include <QImage>
 #include <QJsonArray>
@@ -72,8 +74,27 @@ GeoMaps::GeoMapProvider::GeoMapProvider(QObject *parent)
     }
     geoJSONCacheFile.close();
 
-    // Pass signal through when the tile server changes its URL
-    connect(&m_tileServer, &GeoMaps::TileServer::serverUrlChanged, this, [this]() {emit styleFileURLChanged();});
+    // QTemporaryFile removes a style file when it is destroyed. The app is
+    // often killed without running destructors, however, notably on Android,
+    // so the style files are kept in a directory of their own, which is
+    // cleared here.
+    QDir(m_styleDirectory).removeRecursively();
+    QDir().mkpath(m_styleDirectory);
+#if defined(Q_OS_ANDROID)
+    // Earlier versions kept the style files in the temporary directory, under
+    // QTemporaryFile's default name. On Android, this directory belongs to the
+    // app alone, so leftovers can be removed safely.
+    QDir tempDir(QDir::tempPath());
+    const auto leftovers = tempDir.entryList({QCoreApplication::applicationName() + u".??????"_s}, QDir::Files);
+    for (const auto& leftover : leftovers)
+    {
+        tempDir.remove(leftover);
+    }
+#endif
+
+    // When the tile server changes its URL, the style file must be rewritten,
+    // as it contains the URL.
+    connect(&m_tileServer, &GeoMaps::TileServer::serverUrlChanged, this, [this]() {delete m_styleFile; emit styleFileURLChanged();});
 }
 
 void GeoMaps::GeoMapProvider::deferredInitialization()
@@ -226,7 +247,7 @@ QString GeoMaps::GeoMapProvider::styleFileURL()
             file.close();
         }
 
-        m_styleFile = new QTemporaryFile(this);
+        m_styleFile = new QTemporaryFile(m_styleDirectory + u"/style.XXXXXX.json"_s, this);
         if (m_styleFile->open())
         {
             m_styleFile->write(data);

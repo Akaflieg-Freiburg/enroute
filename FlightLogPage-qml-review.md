@@ -21,11 +21,11 @@ The page is clean at the type level: the project's `all_qmllint` target reports 
 | F-10 | Counted strings without plural handling | Low | Analysis trace | Done |
 | F-11 | Long comments break mid-word; time line has loose ends | Low | Code read | Done |
 | F-12 | Ten copy-pasted export handlers that have drifted | Low | Partly code read | Done |
-| F-13 | ScrollIndicator override | Low | Code read | Open |
-| F-14 | Row has no `clicked()` contract and no primary action | Low | Code read | Open |
+| F-13 | ScrollIndicator override | Low | Code read | Done |
+| F-14 | Row has no `clicked()` contract and no primary action | Low | Code read | Done |
 | F-15 | Dead code | Low | Analysis trace | Open |
 | F-16 | Missing `readonly` on platform flags | Low | Analysis trace | Open |
-| F-17 | iOS: after a resume on a new tile-server port, the map keeps a style that points at the old port | Medium | Code read | Fixed, not tested on iOS |
+| F-17 | iOS: after a resume on a new tile-server port, the map keeps a style that points at the old port. **iOS test list also covers the FilterField Enter key (F-14).** | Medium | Code read | Fixed, not tested on iOS |
 
 "Code read" means I checked the decisive lines myself. "Analysis trace" means the finding rests on a traced reading of the project and Qt 6.12.1 sources that I did not repeat. The app itself was not launched for this review.
 
@@ -315,18 +315,23 @@ Four further points need a run to settle and are listed under [To verify](#to-ve
   - Not tested at runtime: the desktop export and import dialogs (titles "Error Exporting Data", "Error Importing Data").
 - **Note**: `FileExchange_Android::contentToTempFile()` applies `QString::arg()` to the file name. A "%1" in a free-text airfield name would be replaced by a timestamp in the shared file name. Pre-existing, and harmless otherwise.
 
-### F-13 ScrollIndicator override
+### F-13 ScrollIndicator override — done
 
 - **Where**: [FlightLogPage.qml:410](src/qml/pages/FlightLogPage.qml#L410)
 - **What happens**: The line replaces the indicator that `DecoratedListView` installs with `visible: !isDesktop`. On desktop the list shows both the scrollbar and a touch-style indicator.
 - **Evidence**: [DecoratedListView.qml:158-167](src/qml/items/DecoratedListView.qml#L158-L167): "lists using DecoratedListView should NOT set their own".
 - **Proposed fix**: Delete the line.
+- **Done (2026-11-28)**: the line is deleted (it had moved to line 519). Test: offscreen desktop run with isolated data folders, 40 flights and a temporary QML driver hook in `main.cpp` (removed afterwards); the driver opened the page, flicked the list and listed the list's scroll children. Before: the ScrollBar (x 1326, 16 px) and the page's ScrollIndicator (x 1334, 8 px) were both visible and active while flicking; the screenshot showed a darker strip inside the scrollbar handle. DecoratedListView's own indicator was detached (x 0, invisible). After: only the ScrollBar is visible; DecoratedListView's indicator is attached but hidden on desktop; the strip is gone. The touch side was not run: `isDesktop` is read-only, and on Android/iOS the page now uses DecoratedListView's indicator as all other pages do. Build and `all_qmllint` clean.
 
-### F-14 Row has no `clicked()` contract and no primary action
+### F-14 Row has no `clicked()` contract and no primary action — done
 
 - **Where**: [434-440](src/qml/pages/FlightLogPage.qml#L434-L440), [550-555](src/qml/pages/FlightLogPage.qml#L550-L555)
 - **What happens**: Outside selection mode a tap on a row vibrates and does nothing. The delegate root does not expose `signal clicked()` as the sibling delegates do, so Return/Enter in `DecoratedListView` and Return in the filter field are silent no-ops on this page.
 - **To discuss**: Should a tap open the editor (under the same condition as the edit button)? If not, drop the vibration for the no-op.
+- **Done (2026-11-28)**: a tap opens the editor, like the pencil button. New page property `canEditFlights` (detector idle; the comment explaining why moved there from the edit button) and function `editFlight(flight)`, used by both the pencil button and the row. Row tap: in selection mode toggle the selection (as before); otherwise open the editor if `canEditFlights`; otherwise (flight being recorded) do nothing and do not vibrate. The row root has `signal clicked()` / `onClicked: iDel.clicked()` as in FlightRouteLibrary, and the filter field has `listView: flightList`. The pencil button stays.
+- **Emulator test**: tap on a row opens "Edit Flight" with that flight; in selection mode taps toggle the selection and open no editor; with detection on and the detector in flight (fake GPS at 90 kn), the pencil buttons are hidden and taps on both rows do nothing; after "End Flight" the pencil buttons return and a tap opens the editor again. No QML warnings. Database, settings, notification permission and tracks restored afterwards.
+- **Desktop keyboard test** (offscreen, isolated data, three flights, temporary driver hook in `main.cpp` that sends real key events; removed afterwards): Return in the filter with "EDNY" opens the editor for EDNY → EDTF; Return on the highlighted row 1 opens EDDS → EDTF; Down then Enter opens row 2 (EDNY → EDTF); with "ZZZZ" (no match) Return does nothing.
+- **Side finding**: on Android, Enter on the on-screen keyboard in a filter field did not trigger `FilterField.onAccepted`, on any page (Weather too), so "Return opens the first match" worked with a hardware keyboard only. Cause (confirmed with temporary logging): with the default Enter key type, Qt on Android switches a text field to "Next" whenever a tab-focusable item follows below (`QQuickTextInput::inputMethodQuery`, QTBUG-61652), and `QtInputConnection.sendKeyEvent()` then turns Enter into Tab. The field lost focus to the next control (on this page, the first row's pencil button). **Done (2026-11-28):** [FilterField.qml](src/qml/items/FilterField.qml) sets `EnterKey.type: filterField.listView !== null ? Qt.EnterKeyGo : Qt.EnterKeyDone`, with a comment. Emulator test, tapping the keyboard's own action key: Weather "KGTU" shows "Go" and opens the station's weather; Flight Log "FGHT" shows "Go" and opens the editor; in the editor, Departure still shows "Next" and moves to Arrival; the Maps filter in Map and Data Library (no `listView`) shows "Done", closes the keyboard and neither moves focus nor starts a download. No QML warnings. Observation: when the opened dialog closes, focus returns to the filter field and the keyboard reappears (standard popup focus restore). Not tested: iOS (the type sets the Return key label there); **the iOS test is listed under F-17, item 4**.
 
 ### F-15 Dead code
 
@@ -355,6 +360,12 @@ Found on 2026-11-28 while fixing the leftover style files (side finding under F-
   1. **macOS desktop build** (same code, no restart): the map shows; the style file is in `~/Library/Caches/<organisation>/<application>/mapStyles/`, one file at a time; switching night mode replaces it.
   2. **iOS, forced port change**: add a temporary debug change to `TileServer::restart()` that always calls `listen()` without a port and sets `serverPortChanged = true`. Start the app, send it to the background long enough to be suspended, return. Expected: the base map still shows, and zooming in loads new tiles. To see the original problem, also revert the GeoMapProvider handler to `[this]() {emit styleFileURLChanged();}`: the base map should then stop loading tiles after the resume. Remove the debug change afterwards.
   3. **iOS, normal resume** (no debug change): suspend and resume a few times; the base map keeps loading tiles.
+  4. **iOS, Enter key in filter fields** (not part of F-17, but iOS-only and still open; from the side finding under F-14, `EnterKey.type` in [FilterField.qml](src/qml/items/FilterField.qml), tested on Android only):
+     - Weather: type "KGTU" in the filter. The keyboard's Return key should read "Go"; tapping it opens the station's weather.
+     - Flight Log: type part of an airfield code. Return reads "Go" and opens the flight editor for the first match.
+     - Map and Data Library, Maps tab: type "Ken". Return reads "Done" and only closes the keyboard; no download starts.
+     - Flight editor: Departure → Return still moves on (or closes the keyboard) as before the change.
+     - FilterField inherits the iOS input-method event filter of TextInputField (QTBUG-80790); check that it does not swallow Return. If Return does nothing on iOS, compare with a build without the `EnterKey.type` line to see whether the line or the filter is at fault.
 - **Related iOS notes**:
   - The style files now live in `<CacheLocation>/mapStyles/` on all platforms, and the directory is emptied at each start. On iOS this is `Library/Caches` inside the app container; check that the map shows on the first start.
   - Style files left by earlier versions in the iOS temporary directory are not removed (that clean-up is Android-only). iOS purges the temporary directory itself, so this needs no action.

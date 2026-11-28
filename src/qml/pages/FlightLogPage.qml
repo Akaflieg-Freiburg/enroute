@@ -63,6 +63,20 @@ Page {
         page.selectedUuids = []
     }
 
+    // Flights cannot be edited while a flight is being recorded. This also
+    // keeps the editor from overwriting a landing that is detected while it is
+    // open: the editor writes back every field, also those that the user did
+    // not touch. Test the state of the flight detector, which writes the
+    // landing, and not Navigator.flightStatus, which can report "Ground" or
+    // "Unknown" before the landing is written.
+    readonly property bool canEditFlights: FlightLog.detectionState === FlightDetector.Idle
+
+    function editFlight(flight) {
+        PlatformAdaptor.vibrateBrief()
+        flightEditor.editFlight = flight
+        flightEditor.open()
+    }
+
     // True from a header "Save as…" until its result arrives. On Android,
     // FileExchange.saveContent() returns at once and reports the result later
     // through saveContentResult(). ImportManager shows the toast or error.
@@ -493,6 +507,8 @@ Page {
         FilterField {
             id: flightFilter
 
+            listView: flightList
+
             Layout.fillWidth: true
             Layout.leftMargin: font.pixelSize/2.0
             Layout.rightMargin: font.pixelSize/2.0
@@ -516,7 +532,6 @@ Page {
             }
 
             delegate: flightDelegate
-            ScrollIndicator.vertical: ScrollIndicator {}
         }
 
         Label {
@@ -551,6 +566,11 @@ Page {
 
             width: flightList.width
             height: iDel.height
+
+            // Return/Enter on the highlighted row triggers its primary action
+            // (the trailing buttons stay mouse-only).
+            signal clicked()
+            onClicked: iDel.clicked()
 
             // Checkbox visible in selection mode
             CheckBox {
@@ -674,10 +694,15 @@ Page {
                     }
                 }
 
+                // Primary action: toggle the selection in selection mode, edit
+                // the flight otherwise. While a flight is being recorded, the
+                // flights cannot be edited and a tap does nothing.
                 onClicked: {
-                    PlatformAdaptor.vibrateBrief()
                     if (page.selectionMode) {
+                        PlatformAdaptor.vibrateBrief()
                         page.toggleSelection(flightRow.flight.uuidString)
+                    } else if (page.canEditFlights) {
+                        page.editFlight(flightRow.flight)
                     }
                 }
 
@@ -711,20 +736,9 @@ Page {
             ToolButton {
                 id: editButton
 
-                // Not available while a flight is being recorded. This also
-                // keeps the editor from overwriting a landing that is
-                // detected while it is open: the editor writes back every
-                // field, also those that the user did not touch. Test the
-                // state of the flight detector, which writes the landing,
-                // and not Navigator.flightStatus, which can report "Ground"
-                // or "Unknown" before the landing is written.
-                visible: !page.selectionMode && FlightLog.detectionState === FlightDetector.Idle
+                visible: !page.selectionMode && page.canEditFlights
                 icon.source: "/icons/material/ic_mode_edit.svg"
-                onClicked: {
-                    PlatformAdaptor.vibrateBrief()
-                    flightEditor.editFlight = flightRow.flight
-                    flightEditor.open()
-                }
+                onClicked: page.editFlight(flightRow.flight)
             }
 
             ToolButton {

@@ -53,6 +53,12 @@ TextInputField {
     // onAccepted, which replaces the handler below.
     property DecoratedListView listView: null
 
+    // On Android, Qt turns the Enter key of a field with the default Enter key
+    // type into "Next" (that is: Tab) whenever a focusable item follows below
+    // (QTBUG-61652), so accepted() never fires. Set the type explicitly: "Go"
+    // where Return opens the first match, "Done" elsewhere.
+    EnterKey.type: filterField.listView !== null ? Qt.EnterKeyGo : Qt.EnterKeyDone
+
     onAccepted: {
         if (filterField.listView !== null) {
             filterField.listView.activateFirstItem()

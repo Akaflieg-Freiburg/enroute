@@ -17,7 +17,7 @@ The page is clean at the type level: the project's `all_qmllint` target reports 
 | F-06a | Side findings of F-06: error text, editor loses input, failed takeoff save | Medium | Found while fixing F-06 | Done |
 | F-07 | "Show live flight trace" shows off while the map still draws the trace | Medium | Code read | Done |
 | F-08 | Detection is off by default, but the page behaves as if it were on | Medium | Code read | Done |
-| F-09 | Hard-coded colours ignore the theme | Medium | Code read | Open |
+| F-09 | Hard-coded colours ignore the theme | Medium | Code read | Done |
 | F-10 | Counted strings without plural handling | Low | Analysis trace | Open |
 | F-11 | Long comments break mid-word; time line has loose ends | Low | Code read | Open |
 | F-12 | Ten copy-pasted export handlers that have drifted | Low | Partly code read | Open |
@@ -213,13 +213,23 @@ Four further points need a run to settle and are listed under [To verify](#to-ve
   - Detection on, in flight after a detected takeoff: the arrival stays empty.
   - No QML warnings in logcat.
 
-### F-09 Hard-coded colours ignore the theme
+### F-09 Hard-coded colours ignore the theme — done
 
 - **Where**: [FlightLogPage.qml:343-347](src/qml/pages/FlightLogPage.qml#L343-L347), [482-488](src/qml/pages/FlightLogPage.qml#L482-L488)
 - **What happens**:
   - The "has track" indicator is a plain `Image` of a black SVG at 0.55 opacity. In night mode it is black on a dark background.
   - The status line uses literal `#4CAF50` / `#2196F3` / `#FF9800` at 0.8 opacity and a fixed 14 px. On the light background the contrast is estimated at about 2.2:1 to 3.1:1 before the opacity reduction. This is the line a pilot reads in daylight.
 - **Proposed fix**: Use the project's [Icon.qml](src/qml/items/Icon.qml), which tints with `Material.foreground`, for the indicator. Take the status colours from the Material palette, drop the extra opacity, and size the font relative to the control font as the rest of the page does.
+- **Status**: Done. Fixed on 2026-11-28.
+- **Fix**:
+  - Status line: one Material palette colour per state, with a shade per theme. Light: Deep Orange 900 (takeoff phase), Green 800 (in flight), Blue 800 (landing phase); dark: Orange 300, Green 300, Blue 300. Contrast to the page background (`#FFFBFE` / `#1C1B1F`): 5.0–5.6:1 light, 7.7–9.9:1 dark; before, with the 0.8 opacity, 1.8–2.4:1 light and 4.0–5.5:1 dark. Plain Orange stays below 4.5:1 on white in every shade (900: 3.7:1), hence Deep Orange in the light theme.
+  - `opacity: 0.8` and `font.pixelSize: 14` are removed: the line uses the app font, which follows the font-size setting. With the larger font the takeoff text no longer fits one line, so the label wraps (`wrapMode: Text.Wrap`); before, it ran over its margins to the screen edges.
+  - Track indicator: `Icon` (tinted with `Material.foreground`) instead of a black `Image`, same size, `opacity: 0.6` like the secondary text of the row. Before, it measured 1.1:1 in night mode.
+  - The page imports `QtQuick.Controls.Material`, like the other pages, for `Material.color()` and `Material.theme`.
+- **Tested** on the Android emulator (API 36, x86_64, Debug build with `-DFLIGHTLOG=ON`), with flights simulated by `adb emu geo fix` from KGTU:
+  - Day mode, font 14: the takeoff-phase, in-flight and landing-phase lines read clearly in deep orange, green and blue; the track icon of the new flight looks as before.
+  - Night mode, font 20: the three lines in light orange, green and blue; the track icon is light grey (before: black on dark). The takeoff text wraps to two lines within the margins.
+  - No QML warnings in logcat.
 
 ### F-10 Counted strings without plural handling
 

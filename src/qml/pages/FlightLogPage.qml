@@ -21,7 +21,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls.Material
 import QtQuick.Dialogs
 import QtQuick.Layouts
 
@@ -375,12 +375,24 @@ Page {
 
             visible: FlightLog.detectionState !== FlightDetector.Idle
             horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
 
-            font.pixelSize: 14
-            opacity: 0.8
-            color: FlightLog.detectionState === FlightDetector.InFlight ? "#4CAF50"
-                 : FlightLog.detectionState === FlightDetector.LandingPhase ? "#2196F3"
-                 : "#FF9800"
+            // One colour per state, from the Material palette. The shades
+            // keep a contrast of at least 4.5:1 to the page background in
+            // either theme. Orange is too light on white in every shade, so
+            // the light theme uses Deep Orange.
+            color: {
+                const dark = Material.theme === Material.Dark
+                switch (FlightLog.detectionState) {
+                case FlightDetector.InFlight:
+                    return Material.color(Material.Green, dark ? Material.Shade300 : Material.Shade800)
+                case FlightDetector.LandingPhase:
+                    return Material.color(Material.Blue, dark ? Material.Shade300 : Material.Shade800)
+                default:
+                    return dark ? Material.color(Material.Orange, Material.Shade300)
+                                : Material.color(Material.DeepOrange, Material.Shade900)
+                }
+            }
             text: {
                 switch (FlightLog.detectionState) {
                 case FlightDetector.TakeoffPhase:
@@ -519,12 +531,14 @@ Page {
                             elide: Text.ElideRight
                         }
 
-                        Image {
+                        // Tinted with the text colour of the theme, so it
+                        // reads in night mode as well
+                        Icon {
                             visible: flightRow.flight.hasTrack
                             source: "/icons/material/ic_timeline.svg"
-                            sourceSize.width: iDel.font.pixelSize * 1.1
-                            sourceSize.height: iDel.font.pixelSize * 1.1
-                            opacity: 0.55
+                            Layout.preferredWidth: iDel.font.pixelSize * 1.1
+                            Layout.preferredHeight: iDel.font.pixelSize * 1.1
+                            opacity: 0.6
                         }
                     }
 

@@ -82,6 +82,60 @@ Page {
         }
     }
 
+    // Formats for shareData() and saveData(). Qt has no MIME type for IGC;
+    // an IGC file is plain ASCII text.
+    readonly property var exportFormats: ({
+        "csv": { mimeType: "text/csv", suffix: "csv" },
+        "json": { mimeType: "application/json", suffix: "json" },
+        "igc": { mimeType: "text/plain", suffix: "igc" }
+    })
+
+    function showError(title, text) {
+        errorDialog.title = title
+        errorDialog.text = text
+        errorDialog.open()
+    }
+
+    // Shares (Android, iOS) or exports (desktop) data in one of the
+    // exportFormats, under the file name fileName. Shows "Aborted" or the
+    // error dialog itself; emptyText if there is no data. Returns true on
+    // success.
+    function shareData(data, format, fileName, emptyText) {
+        const title = page.isAndroidOrIos ? qsTr("Error Sharing Data") : qsTr("Error Exporting Data")
+        if (data.byteLength === 0) {
+            page.showError(title, emptyText)
+            return false
+        }
+        const errorString = FileExchange.shareContent(data, page.exportFormats[format].mimeType,
+                                                      page.exportFormats[format].suffix, fileName)
+        if (errorString === "abort") {
+            Global.toast.doToast(qsTr("Aborted"))
+            return false
+        }
+        if (errorString !== "") {
+            page.showError(title, errorString)
+            return false
+        }
+        return true
+    }
+
+    // Saves data (Android) in one of the exportFormats. The result arrives
+    // later through saveContentResult(); ImportManager shows the toast or
+    // error. With exitSelectionOnSuccess, the page leaves selection mode
+    // once the save has succeeded, see savePending.
+    function saveData(data, format, fileName, emptyText, exitSelectionOnSuccess) {
+        if (data.byteLength === 0) {
+            page.showError(qsTr("Error Saving Data"), emptyText)
+            return
+        }
+        // Set before saveContent(): on some platforms the result arrives
+        // during the call
+        if (exitSelectionOnSuccess)
+            page.savePending = true
+        FileExchange.saveContent(data, page.exportFormats[format].mimeType,
+                                 page.exportFormats[format].suffix, fileName)
+    }
+
     // Called by main.qml for system Back (Android) and Escape (desktop) before
     // it pops the page. In selection mode, Back leaves selection mode, like the
     // arrow in the header. Returns true if the key was handled.
@@ -177,6 +231,9 @@ Page {
                 headerMenuX.open()
             }
 
+            // Menu texts: actions in Title Case ("Clear Flight Log…"), the
+            // checkable settings in sentence case ("Record GPS track"). An
+            // ellipsis marks an action that opens a dialog or a file picker.
             AutoSizingMenu {
                 id: headerMenuX
                 cascade: true
@@ -222,30 +279,26 @@ Page {
                     onTriggered: {
                         PlatformAdaptor.vibrateBrief()
                         highlighted = false
-                        var data = FlightLog.exportToForeFlight(page.selectedUuids)
-                        if (data.byteLength === 0) { shareErrorDialog.text = qsTr("No data to export."); shareErrorDialog.open(); return }
-                        var errorString = FileExchange.shareContent(data, "text/*", "csv", qsTr("FlightLog"))
-                        if (errorString === "abort") { Global.toast.doToast(qsTr("Aborted")); return }
-                        if (errorString !== "") { shareErrorDialog.text = errorString; shareErrorDialog.open(); return }
-                        Global.toast.doToast(page.isAndroidOrIos ? qsTr("Flight log shared") : qsTr("Flight log exported"))
-                        page.exitSelectionMode()
+                        if (page.shareData(FlightLog.exportToForeFlight(page.selectedUuids), "csv",
+                                           qsTr("Flight Log"), qsTr("No data to export."))) {
+                            Global.toast.doToast(page.isAndroidOrIos ? qsTr("Flight log shared") : qsTr("Flight log exported"))
+                            page.exitSelectionMode()
+                        }
                     }
                 }
 
                 MenuItem {
-                    text: page.isAndroidOrIos ? qsTr("Share as Flightlog JSON…") : qsTr("Export as Flightlog JSON…")
+                    text: page.isAndroidOrIos ? qsTr("Share as Flight Log JSON…") : qsTr("Export as Flight Log JSON…")
                     enabled: page.hasActionTarget
 
                     onTriggered: {
                         PlatformAdaptor.vibrateBrief()
                         highlighted = false
-                        var data = FlightLog.exportToJSON(page.selectedUuids)
-                        if (data.byteLength === 0) { shareErrorDialog.text = qsTr("No data to export."); shareErrorDialog.open(); return }
-                        var errorString = FileExchange.shareContent(data, "text/*", "json", qsTr("FlightLog"))
-                        if (errorString === "abort") { Global.toast.doToast(qsTr("Aborted")); return }
-                        if (errorString !== "") { shareErrorDialog.text = errorString; shareErrorDialog.open(); return }
-                        Global.toast.doToast(page.isAndroidOrIos ? qsTr("Flight log shared") : qsTr("Flight log exported"))
-                        page.exitSelectionMode()
+                        if (page.shareData(FlightLog.exportToJSON(page.selectedUuids), "json",
+                                           qsTr("Flight Log"), qsTr("No data to export."))) {
+                            Global.toast.doToast(page.isAndroidOrIos ? qsTr("Flight log shared") : qsTr("Flight log exported"))
+                            page.exitSelectionMode()
+                        }
                     }
                 }
 
@@ -258,15 +311,13 @@ Page {
                     onTriggered: {
                         PlatformAdaptor.vibrateBrief()
                         highlighted = false
-                        var data = FlightLog.exportToForeFlight(page.selectedUuids)
-                        if (data.byteLength === 0) { shareErrorDialog.text = qsTr("No data to export."); shareErrorDialog.open(); return }
-                        page.savePending = true
-                        FileExchange.saveContent(data, "text/*", "csv", qsTr("FlightLog"))
+                        page.saveData(FlightLog.exportToForeFlight(page.selectedUuids), "csv",
+                                      qsTr("Flight Log"), qsTr("No data to export."), true)
                     }
                 }
 
                 MenuItem {
-                    text: qsTr("Save as Flightlog JSON…")
+                    text: qsTr("Save as Flight Log JSON…")
                     visible: page.isAndroid
                     height: visible ? implicitHeight : 0
                     enabled: page.hasActionTarget
@@ -274,15 +325,13 @@ Page {
                     onTriggered: {
                         PlatformAdaptor.vibrateBrief()
                         highlighted = false
-                        var data = FlightLog.exportToJSON(page.selectedUuids)
-                        if (data.byteLength === 0) { shareErrorDialog.text = qsTr("No data to export."); shareErrorDialog.open(); return }
-                        page.savePending = true
-                        FileExchange.saveContent(data, "text/*", "json", qsTr("FlightLog"))
+                        page.saveData(FlightLog.exportToJSON(page.selectedUuids), "json",
+                                      qsTr("Flight Log"), qsTr("No data to export."), true)
                     }
                 }
 
                 MenuItem {
-                    text: qsTr("Import Flightlog JSON…")
+                    text: qsTr("Import Flight Log JSON…")
 
                     onTriggered: {
                         PlatformAdaptor.vibrateBrief()
@@ -311,15 +360,14 @@ Page {
 
                         // This dialog is only ever opened on desktop (see onTriggered above),
                         // so a name filter is always safe to set here.
-                        nameFilters: [qsTr("Flightlog JSON File (*.json)")]
+                        nameFilters: [qsTr("Flight Log JSON File (*.json)")]
 
                         onAccepted: {
                             PlatformAdaptor.vibrateBrief()
                             var countBefore = FlightLog.count
                             var errorString = FlightLog.importFromJSON(importFlightLogDialog.selectedFile)
                             if (errorString !== "") {
-                                shareErrorDialog.text = errorString
-                                shareErrorDialog.open()
+                                page.showError(qsTr("Error Importing Data"), errorString)
                                 return
                             }
                             Global.toast.doToast(FlightLog.importedFlightsMessage(FlightLog.count - countBefore))
@@ -342,7 +390,7 @@ Page {
                 }
 
                 MenuItem {
-                    text: !page.selectionMode ? qsTr("Clear Flight Log")
+                    text: !page.selectionMode ? qsTr("Clear Flight Log…")
                           : page.selectedUuids.length === 1 ? qsTr("Remove Selected Flight…")
                           : qsTr("Remove Selected Flights…")
                     enabled: page.hasActionTarget
@@ -700,41 +748,35 @@ Page {
 
                         onTriggered: {
                             PlatformAdaptor.vibrateBrief()
-                            var data = FlightLog.exportToForeFlight([flightRow.flight.uuidString])
-                            if (data.byteLength === 0) { shareErrorDialog.text = qsTr("No data to export."); shareErrorDialog.open(); return }
-                            var errorString = FileExchange.shareContent(data, "text/*", "csv", qsTr("FlightLog"))
-                            if (errorString === "abort") { Global.toast.doToast(qsTr("Aborted")); return }
-                            if (errorString !== "") { shareErrorDialog.text = errorString; shareErrorDialog.open(); return }
-                            Global.toast.doToast(page.isAndroidOrIos ? qsTr("Flight shared") : qsTr("Flight exported"))
+                            if (page.shareData(FlightLog.exportToForeFlight([flightRow.flight.uuidString]), "csv",
+                                               flightRow.flight.suggestedFilename(), qsTr("No data to export."))) {
+                                Global.toast.doToast(page.isAndroidOrIos ? qsTr("Flight shared") : qsTr("Flight exported"))
+                            }
                         }
                     }
 
                     Action {
-                        text: page.isAndroidOrIos ? qsTr("Share as Flightlog JSON…") : qsTr("Export as Flightlog JSON…")
+                        text: page.isAndroidOrIos ? qsTr("Share as Flight Log JSON…") : qsTr("Export as Flight Log JSON…")
 
                         onTriggered: {
                             PlatformAdaptor.vibrateBrief()
-                            var data = FlightLog.exportToJSON([flightRow.flight.uuidString])
-                            if (data.byteLength === 0) { shareErrorDialog.text = qsTr("No data to export."); shareErrorDialog.open(); return }
-                            var errorString = FileExchange.shareContent(data, "text/*", "json", qsTr("FlightLog"))
-                            if (errorString === "abort") { Global.toast.doToast(qsTr("Aborted")); return }
-                            if (errorString !== "") { shareErrorDialog.text = errorString; shareErrorDialog.open(); return }
-                            Global.toast.doToast(page.isAndroidOrIos ? qsTr("Flight shared") : qsTr("Flight exported"))
+                            if (page.shareData(FlightLog.exportToJSON([flightRow.flight.uuidString]), "json",
+                                               flightRow.flight.suggestedFilename(), qsTr("No data to export."))) {
+                                Global.toast.doToast(page.isAndroidOrIos ? qsTr("Flight shared") : qsTr("Flight exported"))
+                            }
                         }
                     }
 
                     Action {
-                        text: page.isAndroidOrIos ? qsTr("Share to IGC…") : qsTr("Export to IGC…")
+                        text: page.isAndroidOrIos ? qsTr("Share IGC Track…") : qsTr("Export IGC Track…")
                         enabled: flightRow.flight.hasTrack
 
                         onTriggered: {
                             PlatformAdaptor.vibrateBrief()
-                            var data = FlightLog.exportToIGC(flightRow.flight.uuidString)
-                            if (data.byteLength === 0) { shareErrorDialog.text = qsTr("Track data could not be read."); shareErrorDialog.open(); return }
-                            var errorString = FileExchange.shareContent(data, "text/*", "igc", qsTr("FlightLog"))
-                            if (errorString === "abort") { Global.toast.doToast(qsTr("Aborted")); return }
-                            if (errorString !== "") { shareErrorDialog.text = errorString; shareErrorDialog.open(); return }
-                            Global.toast.doToast(page.isAndroidOrIos ? qsTr("Track shared") : qsTr("Track exported"))
+                            if (page.shareData(FlightLog.exportToIGC(flightRow.flight.uuidString), "igc",
+                                               flightRow.flight.suggestedFilename(), qsTr("Track data could not be read."))) {
+                                Global.toast.doToast(page.isAndroidOrIos ? qsTr("Track shared") : qsTr("Track exported"))
+                            }
                         }
                     }
 
@@ -745,36 +787,33 @@ Page {
 
                         onTriggered: {
                             PlatformAdaptor.vibrateBrief()
-                            var data = FlightLog.exportToForeFlight([flightRow.flight.uuidString])
-                            if (data.byteLength === 0) { shareErrorDialog.text = qsTr("No data to export."); shareErrorDialog.open(); return }
-                            FileExchange.saveContent(data, "text/*", "csv", qsTr("FlightLog"))
+                            page.saveData(FlightLog.exportToForeFlight([flightRow.flight.uuidString]), "csv",
+                                          flightRow.flight.suggestedFilename(), qsTr("No data to export."), false)
                         }
                     }
 
                     MenuItem {
-                        text: qsTr("Save as Flightlog JSON…")
+                        text: qsTr("Save as Flight Log JSON…")
                         visible: page.isAndroid
                         height: visible ? implicitHeight : 0
 
                         onTriggered: {
                             PlatformAdaptor.vibrateBrief()
-                            var data = FlightLog.exportToJSON([flightRow.flight.uuidString])
-                            if (data.byteLength === 0) { shareErrorDialog.text = qsTr("No data to export."); shareErrorDialog.open(); return }
-                            FileExchange.saveContent(data, "text/*", "json", qsTr("FlightLog"))
+                            page.saveData(FlightLog.exportToJSON([flightRow.flight.uuidString]), "json",
+                                          flightRow.flight.suggestedFilename(), qsTr("No data to export."), false)
                         }
                     }
 
                     MenuItem {
-                        text: qsTr("Save to IGC…")
+                        text: qsTr("Save IGC Track…")
                         visible: page.isAndroid
                         height: visible ? implicitHeight : 0
                         enabled: flightRow.flight.hasTrack
 
                         onTriggered: {
                             PlatformAdaptor.vibrateBrief()
-                            var data = FlightLog.exportToIGC(flightRow.flight.uuidString)
-                            if (data.byteLength === 0) { shareErrorDialog.text = qsTr("Track data could not be read."); shareErrorDialog.open(); return }
-                            FileExchange.saveContent(data, "text/*", "igc", qsTr("FlightLog"))
+                            page.saveData(FlightLog.exportToIGC(flightRow.flight.uuidString), "igc",
+                                          flightRow.flight.suggestedFilename(), qsTr("Track data could not be read."), false)
                         }
                     }
 
@@ -847,10 +886,10 @@ Page {
     // Dialogs
     //
 
+    // Error of an export, share, save or import; see showError()
     LongTextDialog {
-        id: shareErrorDialog
+        id: errorDialog
 
-        title: qsTr("Error Sharing Data…")
         standardButtons: Dialog.Ok
     }
 

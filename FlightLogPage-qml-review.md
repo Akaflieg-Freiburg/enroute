@@ -20,7 +20,7 @@ The page is clean at the type level: the project's `all_qmllint` target reports 
 | F-09 | Hard-coded colours ignore the theme | Medium | Code read | Done |
 | F-10 | Counted strings without plural handling | Low | Analysis trace | Done |
 | F-11 | Long comments break mid-word; time line has loose ends | Low | Code read | Done |
-| F-12 | Ten copy-pasted export handlers that have drifted | Low | Partly code read | Open |
+| F-12 | Ten copy-pasted export handlers that have drifted | Low | Partly code read | Done |
 | F-13 | ScrollIndicator override | Low | Code read | Open |
 | F-14 | Row has no `clicked()` contract and no primary action | Low | Code read | Open |
 | F-15 | Dead code | Low | Analysis trace | Open |
@@ -279,7 +279,7 @@ Four further points need a run to settle and are listed under [To verify](#to-ve
   - No QML warnings in logcat.
 - **Side finding** (not fixed): a flight log JSON written on a single line (e.g. `json.dump()` without indentation) is not recognised as a flight log. `FileExchange_Abstract::processFileOpenRequest()` checks CUP waypoint files (MIME types `text/csv`, `text/plain`) before flight logs, and the import ends in "Error reading waypoints from file …". The same content with line breaks, as the app's own export writes it, is recognised. Not investigated further.
 
-### F-12 Ten copy-pasted export handlers that have drifted
+### F-12 Ten copy-pasted export handlers that have drifted — done
 
 - **Where**: header menu [183-242](src/qml/pages/FlightLogPage.qml#L183-L242), row menu [624-701](src/qml/pages/FlightLogPage.qml#L624-L701), error dialog [777](src/qml/pages/FlightLogPage.qml#L777)
 - **What happens**: The same block (export, empty check, share, abort check, error dialog, toast) appears ten times. Besides F-04, the copies differ or share these defects:
@@ -291,6 +291,23 @@ Four further points need a run to settle and are listed under [To verify](#to-ve
   - Sentence case and Title Case mixed in the same menu.
 - **Proposed fix**: One page-level function taking data, suffix, MIME type and success message, called from all ten places. Fix the strings in the same pass.
 - **To discuss**: Which spelling, and Title Case or sentence case for menu entries? A fixed untranslated file-name stem, or a per-flight name built from date and airfields?
+- **Status**: Done. Fixed on 2026-11-28.
+- **Fix**:
+  - One code path: `shareData(data, format, fileName, emptyText)` and `saveData(data, format, fileName, emptyText, exitSelectionOnSuccess)` on the page, with a table `exportFormats` for MIME type and suffix. Each of the ten menu entries keeps the line that produces the data and its success toast. `saveData` sets `savePending` (F-04) before `saveContent()`, and only for the header menu.
+  - MIME types: `text/csv`, `application/json`, and `text/plain` for IGC (Qt knows no IGC type; IGC is plain ASCII), instead of `"text/*"`.
+  - File names, translated as on the sibling pages: `qsTr("Flight Log")` for the header menu; for one flight the new `Flight::suggestedFilename()` ([Flight.cpp](src/flightlog/Flight.cpp)), "2026-11-25 KGTU-KEDC" from the takeoff date and the airfields, without the characters `/ \ : * ? " < > |`, falling back to "Flight".
+  - Strings: "Flight Log JSON" everywhere (menu entries, file filter); "Share/Export/Save IGC Track…" instead of "… to IGC…", matching "Delete IGC Track…"; "Clear Flight Log…" with ellipsis. The error dialog (`errorDialog`, was `shareErrorDialog`) gets its title per use: "Error Sharing Data", "Error Exporting Data", "Error Saving Data", "Error Importing Data" (desktop import dialog); no ellipsis in the title.
+  - Menu capitalisation, now stated in a comment at the header menu: actions in Title Case, the three checkable settings in sentence case; an ellipsis marks an action that opens a dialog or a file picker.
+  - Not done: a "Share…" submenu as in FlightRouteEditor; a visible change of the menu, to be decided separately.
+- **Tested** on the Android emulator (API 36, x86_64, Debug build with `-DFLIGHTLOG=ON`), with the flight FGHT and a test IGC track attached to it:
+  - Header and row menu show the new texts.
+  - Header "Share as ForeFlight CSV…": share sheet with "Flight Log.csv". Row "Share IGC Track…": share sheet with "2026-11-21 FGHT.igc"; it lists more targets (Chrome, Messages, Bluetooth) than the CSV share (Quick Share, Drive, Gmail), consistent with `text/plain` versus `text/csv`. The type in the intent itself was not logged.
+  - Row "Save as Flight Log JSON…": the create-file dialog suggests "2026-11-21 FGHT.json" with the JSON icon; the saved file holds the export.
+  - Header "Save as ForeFlight CSV…" in selection mode: suggests "Flight Log.csv"; after saving, the page leaves selection mode; after cancelling, it stays in selection mode (F-04).
+  - "Share IGC Track…" with the track file unreadable (`chmod 000`): dialog "Error Sharing Data" / "Track data could not be read.".
+  - No QML warnings in logcat.
+  - Not tested at runtime: the desktop export and import dialogs (titles "Error Exporting Data", "Error Importing Data").
+- **Note**: `FileExchange_Android::contentToTempFile()` applies `QString::arg()` to the file name. A "%1" in a free-text airfield name would be replaced by a timestamp in the shared file name. Pre-existing, and harmless otherwise.
 
 ### F-13 ScrollIndicator override
 

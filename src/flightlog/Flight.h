@@ -340,6 +340,18 @@ public:
      */
     [[nodiscard]] Q_INVOKABLE QStringList calculatedValues(const Navigation::Aircraft& aircraft) const;
 
+    /*! \brief Suggests a name for exporting this flight
+     *
+     *  The UTC date of the takeoff and the airfields, as in
+     *  "2026-11-25 KGTU-KEDC", without path and file extension. Airfields
+     *  that are not known are left out, as is the date if the takeoff time
+     *  is unknown. Characters that file systems reject are removed.
+     *
+     *  @returns Suggested file name. If no useful suggestion can be made,
+     *  a translation of "Flight".
+     */
+    [[nodiscard]] Q_INVOKABLE QString suggestedFilename() const;
+
     /*! \brief Normalized airfield code or name
      *
      *  An airfield is given by its ICAO code or, if it has none, by its

@@ -19,6 +19,7 @@
  ***************************************************************************/
 
 #include <QCoreApplication>
+#include <QRegularExpression>
 
 #include "flightlog/Flight.h"
 
@@ -84,6 +85,33 @@ auto Flightlog::Flight::calculatedValues(const Navigation::Aircraft& aircraft) c
     const auto dist = distance();
     if (dist.isFinite() && (dist.toNM() >= 0.1)) {
         result << QCoreApplication::translate("Flightlog::Flight", "Distance: %1").arg(aircraft.horizontalDistanceToString(dist));
+    }
+    return result;
+}
+
+
+auto Flightlog::Flight::suggestedFilename() const -> QString
+{
+    QStringList airfields;
+    for (const auto& airfield : {m_departureICAO, m_arrivalICAO}) {
+        if (!airfield.trimmed().isEmpty()) {
+            airfields << airfield.trimmed();
+        }
+    }
+
+    QStringList parts;
+    if (m_startTime.isValid()) {
+        parts << m_startTime.toUTC().toString(u"yyyy-MM-dd"_s);
+    }
+    if (!airfields.isEmpty()) {
+        parts << airfields.join(u'-');
+    }
+
+    // Remove characters that file systems reject
+    static const QRegularExpression forbidden(u"[/\\\\:*?\"<>|\\x00-\\x1f]"_s);
+    auto result = parts.join(u' ').remove(forbidden).simplified();
+    if (result.isEmpty()) {
+        return QCoreApplication::translate("Flightlog::Flight", "Flight");
     }
     return result;
 }

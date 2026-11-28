@@ -26,6 +26,7 @@
 #include <QHttpServerResponder>
 #include <QImage>
 #if defined(Q_OS_ANDROID)
+#include <QDir>
 #include <QLocalServer>
 #else
 #include <QTcpServer>
@@ -82,6 +83,16 @@ GeoMaps::TileServer::TileServer(QObject* parent)
     // renderer in this process only and must not be reachable from the local
     // network.
 #if defined(Q_OS_ANDROID)
+    // Earlier versions added the PID to the socket name, so every killed app
+    // left a socket file of its own behind. Remove these leftovers. The
+    // temporary directory belongs to the app alone.
+    QDir tempDir(QDir::tempPath());
+    const auto leftovers = tempDir.entryList({m_socketName + u"-*"_s}, QDir::System);
+    for (const auto& leftover : leftovers)
+    {
+        tempDir.remove(leftover);
+    }
+
     // Serve over a local socket (Unix domain socket) rather than over TCP on
     // the loopback interface. Android's per-app firewall (restricted networking
     // mode, battery saver, the vendor "mobile data"/"Wi-Fi" toggles) drops

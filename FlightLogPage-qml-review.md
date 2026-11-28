@@ -19,7 +19,7 @@ The page is clean at the type level: the project's `all_qmllint` target reports 
 | F-08 | Detection is off by default, but the page behaves as if it were on | Medium | Code read | Done |
 | F-09 | Hard-coded colours ignore the theme | Medium | Code read | Done |
 | F-10 | Counted strings without plural handling | Low | Analysis trace | Done |
-| F-11 | Long comments break mid-word; time line has loose ends | Low | Code read | Open |
+| F-11 | Long comments break mid-word; time line has loose ends | Low | Code read | Done |
 | F-12 | Ten copy-pasted export handlers that have drifted | Low | Partly code read | Open |
 | F-13 | ScrollIndicator override | Low | Code read | Open |
 | F-14 | Row has no `clicked()` contract and no primary action | Low | Code read | Open |
@@ -257,7 +257,7 @@ Four further points need a run to settle and are listed under [To verify](#to-ve
   - No QML warnings in logcat.
   - Not tested at runtime: the desktop import dialog in FlightLogPage.qml (same call as `ImportManager.qml`) and the Decoder strings (rare METAR groups).
 
-### F-11 Long comments break mid-word; time line has loose ends
+### F-11 Long comments break mid-word; time line has loose ends — done
 
 - **Where**: [542-544](src/qml/pages/FlightLogPage.qml#L542-L544), [493-516](src/qml/pages/FlightLogPage.qml#L493-L516)
 - **What happens**:
@@ -266,6 +266,18 @@ Four further points need a run to settle and are listed under [To verify](#to-ve
   - The comment "as the flight editor does" is inaccurate: the editor shows "+1", the list "⁺¹".
 - **Proposed fix**: Apply the no-break treatment only to the short computed fields (callsign, duration, distance, landings), and cap the label with `maximumLineCount` plus `elide`.
 - **To discuss**: Move both strings into `Flight`, next to `calculatedValues`, and use them from the page and the editor? That would also settle one day-offset notation.
+- **Status**: Done. Fixed on 2026-11-28, in [FlightLogPage.qml](src/qml/pages/FlightLogPage.qml) only.
+- **Fix**:
+  - Summary line: only the short fields that the app computes (callsign, "Duration: …", "Distance: …", "Landings: …") get no-break spaces; pilot name and comment keep their spaces and wrap between words. Runs of white space in the free text, including line breaks from a JSON import, become one space. `maximumLineCount: 3` with `elide: Text.ElideRight`; the comment comes last, so it is the part that is cut off. The code comment describes this.
+  - Time line: every day offset other than 0 is marked, "⁺¹" for a later and "⁻¹" (U+207B) for an earlier UTC day. The code comment no longer claims the editor uses the same notation; it says the editor shows the count with the date ("+1 Sat 22 Nov").
+  - Not moved into `Flight`: the list shows only the landing in compact form, the editor marks four fields relative to the takeoff, with a long and a short form chosen by the available width, while the user types. A shared function would need parameters for all of that; the only common logic is the three-line day-offset computation.
+- **Tested** on the Android emulator (API 36, x86_64, Debug build with `-DFLIGHTLOG=ON`), portrait, font 14, with flights imported from JSON:
+  - A flight with callsign, three landings, a pilot name and a 200-character comment containing a line break: the row has three summary lines, wraps between words, and ends in "gusty cr…"; "Duration: 1:15", "Distance: 18 nm" and "Landings: 3" are not split.
+  - A comment "Line one\nLine two" is shown as "Line one Line two" on one line.
+  - Landing the next UTC day: "23:30 – 00:30⁺¹"; landing a day before the takeoff: "10:00 – 11:00⁻¹".
+  - A short comment that does not fit one line ("Imported with landing before takeoff") wraps between words.
+  - No QML warnings in logcat.
+- **Side finding** (not fixed): a flight log JSON written on a single line (e.g. `json.dump()` without indentation) is not recognised as a flight log. `FileExchange_Abstract::processFileOpenRequest()` checks CUP waypoint files (MIME types `text/csv`, `text/plain`) before flight logs, and the import ends in "Error reading waypoints from file …". The same content with line breaks, as the app's own export writes it, is recognised. Not investigated further.
 
 ### F-12 Ten copy-pasted export handlers that have drifted
 

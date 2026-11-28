@@ -556,16 +556,20 @@ Page {
                             var lt = flightRow.flight.landingTime
                             var landStr = !isNaN(lt.getTime())
                                 ? pad2(lt.getUTCHours()) + ":" + pad2(lt.getUTCMinutes()) : "--:--"
-                            // Mark a landing on a later UTC day than the
+                            // Mark a landing on another UTC day than the
                             // takeoff with a superscript day count, as in
-                            // "23:30 – 00:30⁺¹", as the flight editor does
+                            // "23:30 – 00:30⁺¹". An earlier day ("⁻¹") is
+                            // possible through a JSON import. The flight
+                            // editor shows the same count with the date,
+                            // as in "+1 Sat 22 Nov".
                             if (landStr !== "--:--") {
                                 const days = Math.round((Date.UTC(lt.getUTCFullYear(), lt.getUTCMonth(), lt.getUTCDate())
                                                        - Date.UTC(st.getUTCFullYear(), st.getUTCMonth(), st.getUTCDate()))
                                                       / (24 * 60 * 60 * 1000))
-                                if (days > 0) {
+                                if (days !== 0) {
                                     const superscripts = "⁰¹²³⁴⁵⁶⁷⁸⁹"
-                                    landStr += "⁺" + days.toString().split("").map(function(d) { return superscripts[Number(d)] }).join("")
+                                    landStr += (days > 0 ? "⁺" : "⁻")
+                                            + Math.abs(days).toString().split("").map(function(d) { return superscripts[Number(d)] }).join("")
                                 }
                             }
                             return dateStr + "   " + startStr + " – " + landStr + " UTC"
@@ -579,25 +583,33 @@ Page {
                         Layout.fillWidth: true
                         visible: text !== ""
                         text: {
+                            // Fields separated by " \u2022 ", as elsewhere in the
+                            // app. The short fields that the app computes do not
+                            // break: their spaces become no-break spaces
+                            // (\u00A0), so they wrap only at the space after a
+                            // "\u2022". Pilot name and comment are free text and
+                            // keep their spaces, so a long text wraps between
+                            // words. Line breaks in the free text (possible
+                            // through a JSON import) become spaces.
+                            const noBreak = function(p) { return p.replace(/ /g, "\u00A0") }
+                            const freeText = function(p) { return p.replace(/\s+/g, " ").trim() }
                             var parts = []
                             if (flightRow.flight.aircraftCallsign !== "")
-                                parts.push(flightRow.flight.aircraftCallsign)
-                            parts.push(...flightRow.flight.calculatedValues(Navigator.aircraft))
+                                parts.push(noBreak(flightRow.flight.aircraftCallsign))
+                            parts.push(...flightRow.flight.calculatedValues(Navigator.aircraft).map(noBreak))
                             if (flightRow.flight.landingCount > 1)
-                                parts.push(qsTr("Landings: %1").arg(flightRow.flight.landingCount))
-                            if (flightRow.flight.pilotName !== "")
-                                parts.push(flightRow.flight.pilotName)
-                            if (flightRow.flight.comments !== "")
-                                parts.push(flightRow.flight.comments)
-                            // Join fields with " \u2022 " as separator, as elsewhere in the app.
-                            // We want to line break at the separator only. Spaces within each
-                            // field are replaced with non-breaking spaces (\u00A0) so the text
-                            // engine cannot break inside a field. The ordinary space after each
-                            // "\u2022" is then the only permitted line-break opportunity, so wrapping
-                            // happens exclusively at the separators.
-                            return parts.map(function(p) { return p.replace(/ /g, "\u00A0") }).join("\u00A0\u2022 ")
+                                parts.push(noBreak(qsTr("Landings: %1").arg(flightRow.flight.landingCount)))
+                            if (freeText(flightRow.flight.pilotName) !== "")
+                                parts.push(freeText(flightRow.flight.pilotName))
+                            if (freeText(flightRow.flight.comments) !== "")
+                                parts.push(freeText(flightRow.flight.comments))
+                            return parts.join("\u00A0\u2022 ")
                         }
                         wrapMode: Text.Wrap
+                        // At most three lines; the comment comes last and is
+                        // cut off with "…". The editor shows the full text.
+                        maximumLineCount: 3
+                        elide: Text.ElideRight
                         font.pixelSize: iDel.font.pixelSize * 0.85
                         opacity: 0.6
                     }

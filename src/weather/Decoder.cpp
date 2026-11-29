@@ -2488,7 +2488,7 @@ QString Weather::Decoder::visitMiscGroup(const MiscGroup & group,  ReportPart /*
         {
             if (qIsFinite(*duration))
             {
-                return tr("Duration of sunshine that occurred the previous calendar day is %1 minutes.").arg(qRound(*duration));
+                return tr("Duration of sunshine on the previous calendar day: %1 min").arg(qRound(*duration));
             }
         }
         return tr("No sunshine occurred the previous calendar day");
@@ -2505,14 +2505,14 @@ QString Weather::Decoder::visitMiscGroup(const MiscGroup & group,  ReportPart /*
         {
             return {};
         }
-        return tr("Density altitude is %1 feet").arg(qRound(*data));
+        return tr("Density altitude: %1 ft").arg(qRound(*data));
 
     case metaf::MiscGroup::Type::HAILSTONE_SIZE:
         if (!data.has_value())
         {
             return {};
         }
-        return tr("Largest hailstone size is %1 inches").arg(*data);
+        return tr("Largest hailstone size: %1 in").arg(*data);
 
     case metaf::MiscGroup::Type::COLOUR_CODE_BLACKBLUE:
         result = colourCodeBlack;

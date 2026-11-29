@@ -47,10 +47,10 @@ GeoMaps::WaypointLibrary::WaypointLibrary(QObject *parent)
 // Getter Methods
 //
 
-QByteArray GeoMaps::WaypointLibrary::GeoJSON() const
+QByteArray GeoMaps::WaypointLibrary::toGeoJSON(const QStringList& entryIds) const
 {
     QJsonArray waypointArray;
-    foreach (const auto& waypoint, m_waypoints)
+    foreach (const auto& waypoint, waypointsFor(entryIds))
     {
         if (waypoint.isValid())
         {
@@ -98,6 +98,8 @@ QVariant GeoMaps::WaypointLibrary::data(const QModelIndex& index, int role) cons
     case NameRole:
     case Qt::DisplayRole:
         return waypoint.name();
+    case EntryIdRole:
+        return m_entryIds.at(index.row());
     default:
         return {};
     }
@@ -106,7 +108,7 @@ QVariant GeoMaps::WaypointLibrary::data(const QModelIndex& index, int role) cons
 
 QHash<int, QByteArray> GeoMaps::WaypointLibrary::roleNames() const
 {
-    return {{WaypointRole, "waypoint"}, {NameRole, "name"}};
+    return {{WaypointRole, "waypoint"}, {NameRole, "name"}, {EntryIdRole, "entryId"}};
 }
 
 
@@ -124,6 +126,7 @@ void GeoMaps::WaypointLibrary::add(const GeoMaps::Waypoint &waypoint)
     auto const row = insertionRow(waypoint.name());
     beginInsertRows({}, row, row);
     m_waypoints.insert(row, waypoint);
+    m_entryIds.insert(row, newEntryId());
     endInsertRows();
     emit waypointsChanged();
 }
@@ -138,6 +141,7 @@ void GeoMaps::WaypointLibrary::clear()
 
     beginRemoveRows({}, 0, static_cast<int>(m_waypoints.size()) - 1);
     m_waypoints.clear();
+    m_entryIds.clear();
     endRemoveRows();
     emit waypointsChanged();
 }
@@ -198,6 +202,7 @@ auto GeoMaps::WaypointLibrary::loadFromGeoJSON(QString fileName) -> QString
 
     beginResetModel();
     m_waypoints = newWaypoints;
+    assignNewEntryIds();
     endResetModel();
     emit waypointsChanged();
 
@@ -267,6 +272,7 @@ auto GeoMaps::WaypointLibrary::import(const QString& fileName, bool skip) -> QSt
 
     beginResetModel();
     m_waypoints = newWaypoints;
+    assignNewEntryIds();
     endResetModel();
     emit waypointsChanged();
     return {};
@@ -283,9 +289,34 @@ bool GeoMaps::WaypointLibrary::remove(const GeoMaps::Waypoint &waypoint)
 
     beginRemoveRows({}, row, row);
     m_waypoints.removeAt(row);
+    m_entryIds.removeAt(row);
     endRemoveRows();
     emit waypointsChanged();
     return true;
+}
+
+
+qsizetype GeoMaps::WaypointLibrary::removeEntries(const QStringList& entryIds)
+{
+    qsizetype removed = 0;
+    // From the end, so that the rows of the remaining entries stay valid
+    for (auto row = m_entryIds.size() - 1; row >= 0; --row)
+    {
+        if (!entryIds.contains(m_entryIds.at(row)))
+        {
+            continue;
+        }
+        beginRemoveRows({}, static_cast<int>(row), static_cast<int>(row));
+        m_waypoints.removeAt(row);
+        m_entryIds.removeAt(row);
+        endRemoveRows();
+        ++removed;
+    }
+    if (removed > 0)
+    {
+        emit waypointsChanged();
+    }
+    return removed;
 }
 
 
@@ -311,14 +342,34 @@ bool GeoMaps::WaypointLibrary::replace(const GeoMaps::Waypoint& oldWaypoint, con
     }
     else
     {
-        beginRemoveRows({}, row, row);
-        m_waypoints.removeAt(row);
-        endRemoveRows();
+        // Move the entry to its new sorted position, so that it keeps its
+        // identity, and views (and a selection of rows) see a move rather
+        // than a removal. newRow is the row in the list without the entry;
+        // beginMoveRows() counts the destination in the list with it.
+        auto const entryId = m_entryIds.at(row);
+        auto newRow = insertionRow(newWaypoint.name());
+        if (newRow > row)
+        {
+            // insertionRow() counted the entry itself, which lies before
+            --newRow;
+        }
 
-        auto const newRow = insertionRow(newWaypoint.name());
-        beginInsertRows({}, newRow, newRow);
-        m_waypoints.insert(newRow, newWaypoint);
-        endInsertRows();
+        if (newRow == row)
+        {
+            m_waypoints[row] = newWaypoint;
+        }
+        else
+        {
+            auto const destination = (newRow > row) ? newRow + 1 : newRow;
+            beginMoveRows({}, row, row, {}, destination);
+            m_waypoints.removeAt(row);
+            m_entryIds.removeAt(row);
+            m_waypoints.insert(newRow, newWaypoint);
+            m_entryIds.insert(newRow, entryId);
+            endMoveRows();
+        }
+        auto const idx = index(newRow);
+        emit dataChanged(idx, idx, {WaypointRole, NameRole});
     }
     emit waypointsChanged();
     return true;
@@ -341,7 +392,7 @@ auto GeoMaps::WaypointLibrary::save(QString fileName) const -> QString
 }
 
 
-auto GeoMaps::WaypointLibrary::toGpx() const -> QByteArray
+auto GeoMaps::WaypointLibrary::toGpx(const QStringList& entryIds) const -> QByteArray
 {
     QByteArray result;
 
@@ -359,7 +410,7 @@ auto GeoMaps::WaypointLibrary::toGpx() const -> QByteArray
     stream.writeTextElement(QStringLiteral("name"), QStringLiteral("Waypoint Library"));
     stream.writeEndElement(); // metadata
 
-    for(const auto& _waypoint : m_waypoints)
+    for(const auto& _waypoint : waypointsFor(entryIds))
     {
         _waypoint.toGPX(stream);
     }
@@ -385,4 +436,39 @@ int GeoMaps::WaypointLibrary::insertionRow(const QString& name) const
 void GeoMaps::WaypointLibrary::sortByName(QList<GeoMaps::Waypoint>& waypoints)
 {
     std::ranges::stable_sort(waypoints, {}, &GeoMaps::Waypoint::name);
+}
+
+
+auto GeoMaps::WaypointLibrary::newEntryId() -> QString
+{
+    return QString::number(m_nextEntryId++);
+}
+
+
+void GeoMaps::WaypointLibrary::assignNewEntryIds()
+{
+    m_entryIds.clear();
+    m_entryIds.reserve(m_waypoints.size());
+    for (qsizetype i = 0; i < m_waypoints.size(); ++i)
+    {
+        m_entryIds.append(newEntryId());
+    }
+}
+
+
+auto GeoMaps::WaypointLibrary::waypointsFor(const QStringList& entryIds) const -> QList<GeoMaps::Waypoint>
+{
+    if (entryIds.isEmpty())
+    {
+        return m_waypoints;
+    }
+    QList<GeoMaps::Waypoint> result;
+    for (qsizetype row = 0; row < m_waypoints.size(); ++row)
+    {
+        if (entryIds.contains(m_entryIds.at(row)))
+        {
+            result.append(m_waypoints.at(row));
+        }
+    }
+    return result;
 }

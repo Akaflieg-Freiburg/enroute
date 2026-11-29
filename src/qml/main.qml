@@ -838,6 +838,15 @@ AppWindow {
         }
         onCurrentItemChanged: focusCurrentPage()
 
+        // Let the current page handle Back (and Escape) first, e.g. to leave a
+        // mode. Pages that want this define "function handleBack(): bool" and
+        // return true if they handled the key. A Keys handler on the page
+        // itself is not reliable: a page opened from the drawer does not have
+        // active focus, because the closing drawer restores focus to the map.
+        function currentPageHandlesBack() {
+            return (currentItem !== null) && (typeof currentItem.handleBack === "function") && currentItem.handleBack() // qmllint disable missing-property
+        }
+
         // Fill the window. This formerly used SafeInsets.wHeight/wWidth to work
         // around ApplicationWindow not tracking its size in the Android split
         // view; current Qt versions track the window size correctly.
@@ -902,6 +911,10 @@ AppWindow {
         }
 
         Keys.onReleased: function (event) {
+            if ((event.key === Qt.Key_Back || event.key === Qt.Key_Escape) && stackView.currentPageHandlesBack()) {
+                event.accepted = true
+                return
+            }
             if (event.key === Qt.Key_Back) {
                 if (stackView.depth > 1)
                     stackView.pop()
@@ -1102,8 +1115,7 @@ AppWindow {
             Global.dialogLoader.active = false
             Global.dialogLoader.setSource("dialogs/LongTextDialog.qml", {
                                               title: qsTr("Flight log error"),
-                                              text: qsTr("The flight log could not be saved to storage. Recent changes will be lost when the app closes.")
-                                                    + "<br><br>" + qsTr("Reason: %1").arg(message),
+                                              text: message,
                                               standardButtons: Dialog.Close
                                           })
             Global.dialogLoader.active = true
@@ -1218,6 +1230,11 @@ AppWindow {
         // Use this hack only on the Android platform
         if (Qt.platform.os !== "android")
             return
+
+        if (stackView.currentPageHandlesBack()) {
+            close.accepted = false
+            return
+        }
 
         if(stackView.depth > 1) {
             close.accepted = false // prevent closing of the app

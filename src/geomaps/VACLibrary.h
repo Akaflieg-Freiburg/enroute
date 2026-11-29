@@ -81,6 +81,7 @@ public:
         /*! \brief Center of the chart, a QGeoCoordinate */
         CenterRole
     };
+    Q_ENUM(Role)
 
     //
     // Properties

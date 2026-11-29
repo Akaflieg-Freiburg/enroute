@@ -112,6 +112,7 @@ set(SOURCES
     flightlog/FlightLog.h
     flightlog/FlightLogExportForeFlight.h
     flightlog/FlightLogExportJSON.h
+    flightlog/FlightLogModel.h
     flightlog/FlightLogStorage.h
     flightlog/FlightRecorder.h
     flightlog/FlightTrack.h
@@ -225,6 +226,7 @@ set(SOURCES
     flightlog/FlightLog.cpp
     flightlog/FlightLogExportForeFlight.cpp
     flightlog/FlightLogExportJSON.cpp
+    flightlog/FlightLogModel.cpp
     flightlog/FlightLogStorage.cpp
     flightlog/FlightRecorder.cpp
     navigation/FlightRoute.cpp
@@ -625,10 +627,6 @@ target_include_directories(${PROJECT_NAME}
 )
 
 set_source_files_properties(qml/items/Global.qml qml/items/SafeInsets.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
-# The flight log is under active development; its QML is not linted until it is
-# done. Remove this when pages/FlightLogPage.qml and dialogs/FlightLogEntryEditor.qml
-# are clean under `cmake --build <dir> --target all_qmllint`.
-set_source_files_properties(qml/dialogs/FlightLogEntryEditor.qml qml/pages/FlightLogPage.qml PROPERTIES QT_QML_SKIP_QMLLINT TRUE)
 qt_add_qml_module(${PROJECT_NAME}
     URI akaflieg_freiburg.enroute
     VERSION 1.0
@@ -675,9 +673,11 @@ qt_add_qml_module(${PROJECT_NAME}
     qml/items/Footer.qml
     qml/items/Global.qml
     qml/items/Icon.qml
+    qml/items/ListSelection.qml
     qml/items/ImportManager.qml
     qml/items/MapButton.qml
     qml/items/MapSet.qml
+    qml/items/MenuToolButton.qml
     qml/items/MFM.qml
     qml/items/NavBar.qml
     qml/items/NotificationArea.qml
@@ -687,6 +687,9 @@ qt_add_qml_module(${PROJECT_NAME}
     qml/items/RemainingRouteBar.qml
     qml/items/RouteMenu.qml
     qml/items/SafeInsets.qml
+    qml/items/SelectionActionButton.qml
+    qml/items/SelectionCheckBox.qml
+    qml/items/SelectionHeader.qml
     qml/items/Sideview.qml
     qml/items/StandardHeader.qml
     qml/items/SwipeToDeleteDelegate.qml

@@ -23,7 +23,6 @@
 #include <memory>
 
 #include <QGeoPath>
-#include <QObjectBindableProperty>
 #include <QQmlEngine>
 #include <QTimer>
 #include <QUuid>
@@ -32,6 +31,7 @@
 #include "GlobalObject.h"
 #include "flightlog/Flight.h"
 #include "flightlog/FlightDetector.h"
+#include "flightlog/FlightLogModel.h"
 #include "geomaps/Waypoint.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -90,9 +90,13 @@ public:
     // PROPERTIES
     //
 
-    /*! \brief List of all recorded flights, newest first */
-    Q_PROPERTY(QList<Flightlog::Flight> flights READ flights NOTIFY flightsChanged)
-    [[nodiscard]] auto flights() const -> QList<Flight> { return m_flights; }
+    /*! \brief Model listing all recorded flights, newest first
+     *
+     *  Views bind to this model through a NameFilterProxyModel, see
+     *  FlightLogModel. The model is owned by this object.
+     */
+    Q_PROPERTY(Flightlog::FlightLogModel* flightsModel READ flightsModel CONSTANT)
+    [[nodiscard]] auto flightsModel() const -> FlightLogModel* { return m_model; }
 
     /*! \brief Current state of the automatic detection state machine */
     Q_PROPERTY(Flightlog::FlightDetector::DetectionState detectionState READ detectionState NOTIFY detectionStateChanged)
@@ -102,13 +106,12 @@ public:
      *
      *  Invalid while no flight is in progress.
      */
-    Q_PROPERTY(QDateTime currentFlightStartTime READ currentFlightStartTime BINDABLE bindableCurrentFlightStartTime)
-    [[nodiscard]] auto currentFlightStartTime() const -> QDateTime { return m_currentFlightStartTime.value(); }
-    [[nodiscard]] auto bindableCurrentFlightStartTime() const -> QBindable<QDateTime> { return &m_currentFlightStartTime; }
+    Q_PROPERTY(QDateTime currentFlightStartTime READ currentFlightStartTime NOTIFY currentFlightStartTimeChanged)
+    [[nodiscard]] auto currentFlightStartTime() const -> QDateTime { return m_currentFlightStartTime; }
 
     /*! \brief Number of recorded flights */
     Q_PROPERTY(int count READ count NOTIFY flightsChanged)
-    [[nodiscard]] auto count() const -> int { return static_cast<int>(m_flights.value().size()); }
+    [[nodiscard]] auto count() const -> int { return m_model->rowCount(); }
 
     /*! \brief Coordinates of the track currently displayed on the map
      *
@@ -138,8 +141,9 @@ public:
 
     /*! \brief Whether the live trace of the current flight is shown on map
      *
-     *  When true, the current in-memory live track is exposed through
-     *  displayedTrackPath while no saved track is selected. Default is true.
+     *  When true and trackRecording is true, the current in-memory live
+     *  track is exposed through displayedTrackPath while no saved track is
+     *  selected. Default is true.
      */
     Q_PROPERTY(bool showCurrentFlightTrace READ showCurrentFlightTrace WRITE setShowCurrentFlightTrace NOTIFY showCurrentFlightTraceChanged)
     [[nodiscard]] auto showCurrentFlightTrace() const -> bool;
@@ -155,34 +159,55 @@ public:
      *  The flight is prepended (newest first). Coordinates are resolved
      *  from the ICAO codes if possible.
      *
+     *  The UUID identifies a flight in the log. If the log already contains
+     *  a flight with the UUID of the given flight, this method does nothing.
+     *  Use updateFlight() to change a flight that is in the log.
+     *
      *  @param flight The flight to add
+     *
+     *  @returns True if the flight log was changed. False if there was nothing
+     *  to do, or if the change could not be stored; in the latter case
+     *  saveError() has been emitted.
      */
-    Q_INVOKABLE void addFlight(const Flightlog::Flight& flight);
+    Q_INVOKABLE bool addFlight(const Flightlog::Flight& flight);
 
     /*! \brief Remove a flight from the log by UUID
      *
      *  Does nothing if no flight with the given UUID exists.
      *
      *  @param uuid The UUID of the flight to remove (with or without braces)
+     *
+     *  @returns True if the flight log was changed. False if there was nothing
+     *  to do, or if the change could not be stored; in the latter case
+     *  saveError() has been emitted.
      */
-    Q_INVOKABLE void removeFlight(const QString& uuid);
+    Q_INVOKABLE bool removeFlight(const QString& uuid);
 
     /*! \brief Remove multiple flights from the log by UUID
      *
-     *  Removes all flights whose UUIDs appear in @p uuids. Saves and
-     *  emits flightsChanged() exactly once regardless of how many are removed.
-     *  Does nothing if none of the UUIDs match.
+     *  Removes all flights whose UUIDs appear in @p uuids. Saves exactly
+     *  once regardless of how many are removed; flightsModel announces every
+     *  removed flight as a row removal. Does nothing if none of the UUIDs
+     *  match.
      *
      *  @param uuids UUIDs of the flights to remove (with or without braces)
+     *
+     *  @returns True if the flight log was changed. False if there was nothing
+     *  to do, or if the change could not be stored; in the latter case
+     *  saveError() has been emitted.
      */
-    Q_INVOKABLE void removeFlights(const QStringList& uuids);
+    Q_INVOKABLE bool removeFlights(const QStringList& uuids);
 
     /*! \brief Remove all flights from the log
      *
-     *  Deletes every flight entry and its associated track file, then
-     *  saves and emits flightsChanged() once.
+     *  Deletes every flight entry and its associated track file, saves, and
+     *  resets flightsModel.
+     *
+     *  @returns True if the flight log was changed. False if there was nothing
+     *  to do, or if the change could not be stored; in the latter case
+     *  saveError() has been emitted.
      */
-    Q_INVOKABLE void clearFlights();
+    Q_INVOKABLE bool clearFlights();
 
     /*! \brief Update an existing flight in the log
      *
@@ -192,8 +217,12 @@ public:
      *
      *  @param uuid UUID of the flight to update (with or without braces)
      *  @param flight The updated flight data
+     *
+     *  @returns True if the flight log was changed. False if there was nothing
+     *  to do, or if the change could not be stored; in the latter case
+     *  saveError() has been emitted.
      */
-    Q_INVOKABLE void updateFlight(const QString& uuid, const Flightlog::Flight& flight);
+    Q_INVOKABLE bool updateFlight(const QString& uuid, const Flightlog::Flight& flight);
 
     /*! \brief Create a Flight value from individual field strings
      *
@@ -336,6 +365,18 @@ public:
      */
     Q_INVOKABLE static GeoMaps::Waypoint nearestAirfield(const QGeoCoordinate& position = {}, double proximityM = 5000.0);
 
+    /*! \brief Airfield where the device is on the ground now
+     *
+     *  Returns nearestAirfield() for the current position, but only if the
+     *  device is not flying: the flight detector is idle, and the ground
+     *  speed is unknown or below AirplaneFlightDetector::takeoffSpeed().
+     *  The speed test also works while automatic flight detection is off,
+     *  and for an aircraft without a configured minimum speed.
+     *
+     *  @returns The airfield, or an invalid Waypoint
+     */
+    [[nodiscard]] Q_INVOKABLE GeoMaps::Waypoint currentAirfield() const;
+
     /*! \brief Get IGC track content for a flight
      *
      *  Returns the raw IGC file bytes ready for sharing.
@@ -379,14 +420,28 @@ public:
      */
     [[nodiscard]] Q_INVOKABLE QString importFromJSON(const QString& fileName);
 
+    /*! \brief Message that reports the result of an import
+     *
+     *  For the toast after importFromJSON(). The number is shown in label
+     *  form ("Flights imported: 3"), so that the words do not depend on it.
+     *
+     *  @param count Number of flights that the import added to the log
+     *  @returns Translated message
+     */
+    [[nodiscard]] Q_INVOKABLE static QString importedFlightsMessage(qsizetype count);
+
     /*! \brief Delete the recorded track for a flight
      *
      *  Removes the IGC file from disk and clears the trackFile
      *  property on the flight entry.
      *
      *  @param uuid UUID of the flight whose track to delete (with or without braces)
+     *
+     *  @returns True if the flight log was changed. False if there was nothing
+     *  to do, or if the change could not be stored; in the latter case
+     *  saveError() has been emitted.
      */
-    Q_INVOKABLE void removeTrack(const QString& uuid);
+    Q_INVOKABLE bool removeTrack(const QString& uuid);
 
     /*! \brief Show a flight's track on the map
      *
@@ -394,18 +449,28 @@ public:
      *  Only one track can be displayed at a time.
      *
      *  @param uuid UUID of the flight whose track to show (with or without braces)
+     *
+     *  @returns True if the track is now displayed. False if the flight is
+     *  unknown, has no track, or its track file cannot be read.
      */
-    Q_INVOKABLE void showTrack(const QString& uuid);
+    Q_INVOKABLE bool showTrack(const QString& uuid);
 
     /*! \brief Hide the currently displayed track from the map */
     Q_INVOKABLE void hideTrack();
 
 signals:
-    /*! \brief Notifier signal */
+    /*! \brief Notifier signal
+     *
+     *  Emitted whenever flightsModel changes: when flights are added, removed
+     *  or changed, and when the model is reset.
+     */
     void flightsChanged();
 
     /*! \brief Notifier signal */
     void detectionStateChanged();
+
+    /*! \brief Notifier signal */
+    void currentFlightStartTimeChanged();
 
     /*! \brief Notifier signal for displayedTrackPath and displayedTrackIndex */
     void displayedTrackPathChanged();
@@ -428,12 +493,13 @@ signals:
      */
     void landingDetected(const QString& time);
 
-    /*! \brief Emitted when saving the flight log database fails
+    /*! \brief Emitted when the flight log or a track cannot be read or saved
      *
-     *  The previously saved flight log data remains intact, but the
-     *  latest change could not be persisted.
+     *  A change that cannot be saved is not made: the list of flights
+     *  always matches what is stored.
      *
-     *  @param message Human-readable error description
+     *  @param message Human-readable error description. It says what
+     *  happened to the flight log and can be shown to the user as it is.
      */
     void saveError(const QString& message);
 
@@ -499,24 +565,36 @@ private:
     // only if the coordinate isn't already set (e.g. from a real GPS fix)
     static void resolveCoordinates(Flight& flight);
 
-    // Sort flights by startTime descending
-    void sortFlights(QList<Flight>& flights);
+    // Set m_currentFlightUuid and update m_currentFlightStartTime
+    void setCurrentFlightUuid(const QUuid& uuid);
 
-    // Collect the flights matching the given UUID strings; returns all flights if the list is empty
+    // Recompute m_currentFlightStartTime from the flight m_currentFlightUuid,
+    // and emit currentFlightStartTimeChanged() if it changed
+    void updateCurrentFlightStartTime();
+
+    // Collect the flights matching the given UUID strings, in log order; returns all flights if the list is empty
     [[nodiscard]] auto flightsForUuids(const QStringList& uuids) const -> QList<Flight>;
 
     // Helper to parse a date+time string to a QDateTime in UTC. Returns an
     // invalid QDateTime unless isValidDate(date) and isValidTime(timeStr).
     static auto parseDateTime(const QString& date, const QString& timeStr) -> QDateTime;
 
-    Q_OBJECT_BINDABLE_PROPERTY(FlightLog, QList<Flightlog::Flight>, m_flights, &FlightLog::flightsChanged)
+    // The flights of the log (owned by this object). Sole owner of the
+    // flight list; this class persists a change before it changes the model.
+    FlightLogModel* m_model {nullptr};
 
     // UUID of the flight currently being recorded, or null if none
-    QProperty<QUuid> m_currentFlightUuid;
+    QUuid m_currentFlightUuid;
 
-    // Bound to the start time of the flight m_currentFlightUuid, so that it
-    // also follows edits of that flight
-    QProperty<QDateTime> m_currentFlightStartTime;
+    // Start time of the flight m_currentFlightUuid, kept up to date by
+    // updateCurrentFlightStartTime(), so that it also follows edits of that
+    // flight
+    QDateTime m_currentFlightStartTime;
+
+    // The flight as created at takeoff. Used at landing if it is not in the
+    // list because it could not be saved at takeoff, and only if its UUID is
+    // m_currentFlightUuid.
+    Flight m_takeoffFlight;
 
     // Filename of the flight whose saved track is displayed, or empty
     QString m_displayedTrackFile;

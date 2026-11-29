@@ -25,6 +25,7 @@
 #include <QQmlEngine>
 #include <QUuid>
 
+#include "navigation/Aircraft.h"
 #include "units/Distance.h"
 
 namespace Flightlog {
@@ -43,6 +44,14 @@ class Flight
 
     /*! \brief Unique identity of this flight entry (stable across sorting and edits) */
     Q_PROPERTY(QUuid uuid READ uuid)
+
+    /*! \brief Identity of this flight entry, as a string without braces
+     *
+     *  QML code identifies a flight by this string. It cannot use the property
+     *  uuid for that: QML converts a QUuid to a string with braces, which
+     *  differs from the format of FlightLog::displayedTrackUuid.
+     */
+    Q_PROPERTY(QString uuidString READ uuidString)
 
     /*! \brief ICAO code of the departure airport */
     Q_PROPERTY(QString departureICAO READ departureICAO WRITE setDepartureICAO)
@@ -100,6 +109,12 @@ public:
     //
 
     [[nodiscard]] auto uuid() const -> QUuid { return m_id; }
+
+    /*! \brief Getter function for property of the same name
+     *
+     *  @returns Property uuidString
+     */
+    [[nodiscard]] auto uuidString() const -> QString { return m_id.toString(QUuid::WithoutBraces); }
 
     /*! \brief Getter function for property of the same name
      *
@@ -191,15 +206,19 @@ public:
 
     /*! \brief Setter function for property of the same name
      *
+     *  The value is normalized, see normalizedAirfield().
+     *
      *  @param icao Property departureICAO
      */
-    void setDepartureICAO(const QString& icao) { m_departureICAO = icao; }
+    void setDepartureICAO(const QString& icao) { m_departureICAO = normalizedAirfield(icao); }
 
     /*! \brief Setter function for property of the same name
      *
+     *  The value is normalized, see normalizedAirfield().
+     *
      *  @param icao Property arrivalICAO
      */
-    void setArrivalICAO(const QString& icao) { m_arrivalICAO = icao; }
+    void setArrivalICAO(const QString& icao) { m_arrivalICAO = normalizedAirfield(icao); }
 
     /*! \brief Setter function for property of the same name
      *
@@ -310,7 +329,50 @@ public:
      */
     [[nodiscard]] Q_INVOKABLE qint64 flightTimeSeconds() const;
 
+    /*! \brief Calculated values for display
+     *
+     *  @param aircraft Aircraft whose settings determine the unit of the
+     *  distance
+     *
+     *  @returns Translated strings "Duration: …", "Block: …" and
+     *  "Distance: …", each only if the value is known. The distance is
+     *  omitted below 0.1 NM, as for a local flight.
+     */
+    [[nodiscard]] Q_INVOKABLE QStringList calculatedValues(const Navigation::Aircraft& aircraft) const;
+
+    /*! \brief Suggests a name for exporting this flight
+     *
+     *  The UTC date of the takeoff and the airfields, as in
+     *  "2026-11-25 KGTU-KEDC", without path and file extension. Airfields
+     *  that are not known are left out, as is the date if the takeoff time
+     *  is unknown. Characters that file systems reject are removed.
+     *
+     *  @returns Suggested file name. If no useful suggestion can be made,
+     *  a translation of "Flight".
+     */
+    [[nodiscard]] Q_INVOKABLE QString suggestedFilename() const;
+
+    /*! \brief Normalized airfield code or name
+     *
+     *  An airfield is given by its ICAO code or, if it has none, by its
+     *  name. Codes are stored in upper case, so that they are found in the
+     *  maps. Anything longer than a code is a name and is kept as entered.
+     *  Leading and trailing white space is removed.
+     *
+     *  @param text Airfield code or name
+     *
+     *  @returns Normalized code or name
+     */
+    [[nodiscard]] static QString normalizedAirfield(const QString& text);
+
     /*! \brief Comparison operator
+     *
+     *  Two flights are equal if they have the same identity and the same
+     *  content. The identity is compared on purpose: QML does not store an
+     *  assignment to a property of type flight if the new value equals the
+     *  old one. If the identity were ignored, the property would keep the old
+     *  flight, and with it the old identity, whenever a flight with the same
+     *  content is assigned.
      *
      *  @param other Flight to compare with
      *  @returns True if both flights are equal

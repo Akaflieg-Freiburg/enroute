@@ -115,10 +115,17 @@ void stopFlightLogService()
 
 Flightlog::FlightLog::FlightLog(QObject *parent)
     : GlobalObject(parent)
+    , m_model(new FlightLogModel(this))
     , m_recorder(std::make_unique<FlightRecorder>(this))
     , m_storage(std::make_unique<FlightLogStorage>(this))
 {
     connect(m_storage.get(), &FlightLogStorage::saveError, this, &FlightLog::saveError);
+
+    // Every change of the model is a change of the flight log
+    connect(m_model, &QAbstractItemModel::rowsInserted, this, &FlightLog::flightsChanged);
+    connect(m_model, &QAbstractItemModel::rowsRemoved, this, &FlightLog::flightsChanged);
+    connect(m_model, &QAbstractItemModel::dataChanged, this, &FlightLog::flightsChanged);
+    connect(m_model, &QAbstractItemModel::modelReset, this, &FlightLog::flightsChanged);
 
     load();
 
@@ -126,18 +133,8 @@ Flightlog::FlightLog::FlightLog(QObject *parent)
     m_detector = new AirplaneFlightDetector(this);
     connectDetector(m_detector);
 
-    m_currentFlightStartTime.setBinding([this]() -> QDateTime {
-        auto const uuid = m_currentFlightUuid.value();
-        if (uuid.isNull()) {
-            return {};
-        }
-        for (const auto& flight : m_flights.value()) {
-            if (flight.uuid() == uuid) {
-                return flight.startTime();
-            }
-        }
-        return {};
-    });
+    // Follow edits of the flight in progress
+    connect(this, &FlightLog::flightsChanged, this, &FlightLog::updateCurrentFlightStartTime);
 
     // Forward live track updates to the map when no saved track is selected
     connect(m_recorder.get(), &FlightRecorder::trackGeoPathChanged, this, [this]() {
@@ -148,11 +145,7 @@ Flightlog::FlightLog::FlightLog(QObject *parent)
 }
 
 
-Flightlog::FlightLog::~FlightLog()
-{
-    // Break the binding before the properties it reads are destroyed
-    m_currentFlightStartTime.takeBinding();
-}
+Flightlog::FlightLog::~FlightLog() = default;
 
 
 void Flightlog::FlightLog::deferredInitialization()
@@ -166,7 +159,10 @@ void Flightlog::FlightLog::deferredInitialization()
     // Forward GlobalSettings NOTIFY signals so FlightLog property bindings
     // stay consistent regardless of who writes the underlying setting.
     connect(GlobalObject::globalSettings(), &GlobalSettings::trackRecordingChanged,
-            this, &Flightlog::FlightLog::trackRecordingChanged);
+            this, [this]() {
+                emit trackRecordingChanged();
+                emit displayedTrackPathChanged();
+            });
     connect(GlobalObject::globalSettings(), &GlobalSettings::showCurrentFlightTraceChanged,
             this, [this]() {
                 emit showCurrentFlightTraceChanged();
@@ -234,7 +230,7 @@ auto Flightlog::FlightLog::displayedTrackUuid() const -> QString
     if (m_displayedTrackFile.isEmpty()) {
         return {};
     }
-    const auto& flights = m_flights.value();
+    const auto& flights = m_model->flights();
     auto it = std::ranges::find_if(flights, [&](const Flight& f) {
         return f.trackFile() == m_displayedTrackFile;
     });
@@ -258,19 +254,25 @@ auto Flightlog::FlightLog::detectionState() const -> FlightDetector::DetectionSt
 // CRUD operations
 //
 
-void Flightlog::FlightLog::addFlight(const Flightlog::Flight& flight)
+bool Flightlog::FlightLog::addFlight(const Flightlog::Flight& flight)
 {
+    // The UUID is the key of a flight, in the list and in the database:
+    // upsert() below would overwrite a stored flight with the same UUID, and
+    // the list would show two entries until the next start. Changes to a
+    // flight that is in the log go through updateFlight().
+    if (m_model->row(flight.uuid()) >= 0) {
+        return false;
+    }
+
     auto f = flight;
     resolveCoordinates(f);
     // Persist first. upsert() emits saveError() on failure; do not publish a
     // flight that would silently vanish on the next start.
     if (!m_storage->upsert(f)) {
-        return;
+        return false;
     }
-    auto flights = m_flights.value();
-    flights.prepend(f);
-    sortFlights(flights);
-    m_flights.setValue(std::move(flights));
+    m_model->add(f);
+    return true;
 }
 
 void Flightlog::FlightLog::setTrackRecording(bool enabled)
@@ -310,28 +312,26 @@ bool Flightlog::FlightLog::showCurrentFlightTrace() const
 }
 
 
-void Flightlog::FlightLog::removeFlight(const QString& uuid)
+bool Flightlog::FlightLog::removeFlight(const QString& uuid)
 {
     const auto id = QUuid::fromString(uuid);
     if (id.isNull()) {
-        return;
+        return false;
     }
-    auto flights = m_flights.value();
-    const auto it = std::ranges::find_if(flights, [&](const Flight& f) {
-        return f.uuid() == id;
-    });
-    if (it == flights.end()) {
-        return;
+    const auto row = m_model->row(id);
+    if (row < 0) {
+        return false;
     }
 
-    auto& flight = *it;
+    // A copy: the side effects below must not change the model behind its back
+    auto flight = m_model->flights().at(row);
 
     // Persist first. If the database row cannot be removed, keep the flight
     // and its track file: a leftover file is harmless, but a database row
     // pointing to a deleted file would resurrect a trackless flight on the
     // next start. remove() has already emitted saveError().
     if (!m_storage->remove(id)) {
-        return;
+        return false;
     }
 
     // If this flight's track is currently displayed, hide it first
@@ -341,8 +341,8 @@ void Flightlog::FlightLog::removeFlight(const QString& uuid)
     }
 
     // If the in-progress flight is being removed, reset tracking
-    if (flight.uuid() == m_currentFlightUuid.value()) {
-        m_currentFlightUuid = QUuid();
+    if (flight.uuid() == m_currentFlightUuid) {
+        setCurrentFlightUuid({});
         if (m_detector != nullptr && m_detector->detectionState() != FlightDetector::Idle) {
             m_detector->resetDetection();
         }
@@ -350,15 +350,13 @@ void Flightlog::FlightLog::removeFlight(const QString& uuid)
     }
 
     m_recorder->removeTrack(flight);
-    flights.erase(it);
-    m_flights.setValue(std::move(flights));
+    m_model->remove(row);
+    return true;
 }
 
 
-void Flightlog::FlightLog::removeFlights(const QStringList& uuids)
+bool Flightlog::FlightLog::removeFlights(const QStringList& uuids)
 {
-    auto flights = m_flights.value();
-
     // Collect the flights that actually exist
     QList<QUuid> removedIds;
     for (const QString& uuid : uuids) {
@@ -366,93 +364,87 @@ void Flightlog::FlightLog::removeFlights(const QStringList& uuids)
         if (id.isNull()) {
             continue;
         }
-        const bool exists = std::ranges::any_of(flights, [&](const Flight& f) {
-            return f.uuid() == id;
-        });
-        if (exists) {
+        if (m_model->row(id) >= 0) {
             removedIds.append(id);
         }
     }
     if (removedIds.isEmpty()) {
-        return;
+        return false;
     }
 
     // Persist first; see removeFlight() for the rationale. removeMany() is
     // transactional and has already emitted saveError() on failure.
     if (!m_storage->removeMany(removedIds)) {
-        return;
+        return false;
     }
 
     for (const auto& id : removedIds) {
-        auto it = std::ranges::find_if(flights, [&](const Flight& f) {
-            return f.uuid() == id;
-        });
-        if (it == flights.end()) {
+        // Look up the row again: it changes as flights are removed
+        const auto row = m_model->row(id);
+        if (row < 0) {
             continue;
         }
-        if (!m_displayedTrackFile.isEmpty() && it->trackFile() == m_displayedTrackFile) {
+        auto flight = m_model->flights().at(row);
+        if (!m_displayedTrackFile.isEmpty() && flight.trackFile() == m_displayedTrackFile) {
             hideTrack();
         }
-        if (it->uuid() == m_currentFlightUuid.value()) {
-            m_currentFlightUuid = QUuid();
+        if (flight.uuid() == m_currentFlightUuid) {
+            setCurrentFlightUuid({});
             if (m_detector != nullptr && m_detector->detectionState() != FlightDetector::Idle) {
                 m_detector->resetDetection();
             }
             m_recorder->clearTrack();
         }
-        m_recorder->removeTrack(*it);
-        flights.erase(it);
+        m_recorder->removeTrack(flight);
+        m_model->remove(row);
     }
-    m_flights.setValue(std::move(flights));
+    return true;
 }
 
 
-void Flightlog::FlightLog::clearFlights()
+bool Flightlog::FlightLog::clearFlights()
 {
-    auto flights = m_flights.value();
+    // A copy, to remove the track files once the log is cleared
+    auto flights = m_model->flights();
     if (flights.isEmpty()) {
-        return;
+        return false;
     }
     // Persist first; see removeFlight() for the rationale.
     if (!m_storage->removeAll()) {
-        return;
+        return false;
     }
     hideTrack();
     if (m_detector != nullptr && m_detector->detectionState() != FlightDetector::Idle) {
         m_detector->resetDetection();
     }
-    if (!m_currentFlightUuid.value().isNull()) {
-        m_currentFlightUuid = QUuid();
+    if (!m_currentFlightUuid.isNull()) {
+        setCurrentFlightUuid({});
         m_recorder->clearTrack();
     }
     for (auto& flight : flights) {
         m_recorder->removeTrack(flight);
     }
-    m_flights.setValue({});
+    m_model->reset({});
+    return true;
 }
 
 
 
-void Flightlog::FlightLog::updateFlight(const QString& uuid, const Flightlog::Flight& flight)
+bool Flightlog::FlightLog::updateFlight(const QString& uuid, const Flightlog::Flight& flight)
 {
-    auto targetUuid = QUuid::fromString(uuid);
-    auto flights = m_flights.value();
-    auto it = std::ranges::find_if(flights, [&](const Flight& f) {
-        return f.uuid() == targetUuid;
-    });
-    if (it == flights.end()) {
-        return;
+    const auto row = m_model->row(QUuid::fromString(uuid));
+    if (row < 0) {
+        return false;
     }
 
-    const auto f = applyEdits(*it, flight);
+    const auto f = applyEdits(m_model->flights().at(row), flight);
 
     // Persist first; see addFlight() for the rationale.
     if (!m_storage->upsert(f)) {
-        return;
+        return false;
     }
-    *it = f;
-    sortFlights(flights);
-    m_flights.setValue(std::move(flights));
+    m_model->replace(row, f);
+    return true;
 }
 
 
@@ -611,7 +603,7 @@ void Flightlog::FlightLog::endFlight()
 
 auto Flightlog::FlightLog::lastArrivalICAO(const QString& aircraftCallsign) const -> QString
 {
-    for (const auto& flight : m_flights.value()) {
+    for (const auto& flight : m_model->flights()) {
         if (flight.aircraftCallsign().compare(aircraftCallsign, Qt::CaseInsensitive) == 0 && !flight.arrivalICAO().isEmpty()) {
             return flight.arrivalICAO();
         }
@@ -660,10 +652,27 @@ auto Flightlog::FlightLog::nearestAirfield(const QGeoCoordinate& position, doubl
 }
 
 
+auto Flightlog::FlightLog::currentAirfield() const -> GeoMaps::Waypoint
+{
+    if (m_detector != nullptr && m_detector->detectionState() != FlightDetector::Idle) {
+        return {};
+    }
+    auto* positionProvider = GlobalObject::positionProvider();
+    if (positionProvider == nullptr) {
+        return {};
+    }
+    const auto groundSpeed = positionProvider->positionInfo().groundSpeed();
+    if (groundSpeed.isFinite() && groundSpeed >= AirplaneFlightDetector::takeoffSpeed()) {
+        return {};
+    }
+    return nearestAirfield();
+}
+
+
 auto Flightlog::FlightLog::exportToIGC(const QString& uuid) const -> QByteArray
 {
     auto targetUuid = QUuid::fromString(uuid);
-    const auto& flights = m_flights.value();
+    const auto& flights = m_model->flights();
     auto it = std::ranges::find_if(flights, [&](const Flight& f) {
         return f.uuid() == targetUuid;
     });
@@ -674,18 +683,51 @@ auto Flightlog::FlightLog::exportToIGC(const QString& uuid) const -> QByteArray
 }
 
 
+void Flightlog::FlightLog::setCurrentFlightUuid(const QUuid& uuid)
+{
+    m_currentFlightUuid = uuid;
+    updateCurrentFlightStartTime();
+}
+
+
+void Flightlog::FlightLog::updateCurrentFlightStartTime()
+{
+    QDateTime startTime;
+    if (!m_currentFlightUuid.isNull()) {
+        // The flight is not in the list if it could not be saved at takeoff
+        const auto row = m_model->row(m_currentFlightUuid);
+        if (row >= 0) {
+            startTime = m_model->flights().at(row).startTime();
+        } else if (m_takeoffFlight.uuid() == m_currentFlightUuid) {
+            startTime = m_takeoffFlight.startTime();
+        }
+    }
+    if (startTime == m_currentFlightStartTime) {
+        return;
+    }
+    m_currentFlightStartTime = startTime;
+    emit currentFlightStartTimeChanged();
+}
+
+
 auto Flightlog::FlightLog::flightsForUuids(const QStringList& uuids) const -> QList<Flight>
 {
+    const auto& allFlights = m_model->flights();
     if (uuids.isEmpty()) {
-        return m_flights.value();
+        return allFlights;
     }
-    const auto& allFlights = m_flights.value();
-    QList<Flight> result;
+    QSet<QUuid> ids;
+    ids.reserve(uuids.size());
     for (const QString& uuid : uuids) {
-        const auto id = QUuid::fromString(uuid);
-        const auto it = std::ranges::find_if(allFlights, [&](const Flight& f) { return f.uuid() == id; });
-        if (it != allFlights.end()) {
-            result.append(*it);
+        ids.insert(QUuid::fromString(uuid));
+    }
+
+    // Walk the log rather than the list, so that the result is in log order
+    // and not in the order in which the user selected the flights
+    QList<Flight> result;
+    for (const auto& flight : allFlights) {
+        if (ids.contains(flight.uuid())) {
+            result.append(flight);
         }
     }
     return result;
@@ -718,10 +760,10 @@ auto Flightlog::FlightLog::importFromJSON(const QString& fileName) -> QString
         return tr("The file does not contain a valid flight log.");
     }
 
-    auto flights = m_flights.value();
+    const auto& flights = m_model->flights();
     QSet<QUuid> existingUuids;
     existingUuids.reserve(flights.size());
-    for (const auto& f : std::as_const(flights)) {
+    for (const auto& f : flights) {
         existingUuids.insert(f.uuid());
     }
 
@@ -736,7 +778,6 @@ auto Flightlog::FlightLog::importFromJSON(const QString& fileName) -> QString
         // device's filesystem would not point to an existing file here.
         flight.setTrackFile({});
         resolveCoordinates(flight);
-        flights.append(flight);
         existingUuids.insert(flight.uuid());
         newFlights.append(flight);
     }
@@ -753,44 +794,55 @@ auto Flightlog::FlightLog::importFromJSON(const QString& fileName) -> QString
         return tr("Failed to save the imported flights to storage. Nothing was imported.");
     }
 
-    sortFlights(flights);
-    m_flights.setValue(std::move(flights));
+    for (const auto& flight : std::as_const(newFlights)) {
+        m_model->add(flight);
+    }
     return {};
 }
 
 
-void Flightlog::FlightLog::removeTrack(const QString& uuid)
+auto Flightlog::FlightLog::importedFlightsMessage(qsizetype count) -> QString
 {
-    auto targetUuid = QUuid::fromString(uuid);
-    auto flights = m_flights.value();
-    auto it = std::ranges::find_if(flights, [&](const Flight& f) {
-        return f.uuid() == targetUuid;
-    });
-    if (it == flights.end()) {
-        return;
+    if (count <= 0) {
+        return tr("No new flights to import — already in the log");
+    }
+    //: Toast after a flight log import. %1 is the number of imported
+    //: flights. Label form, so that the words do not depend on the number.
+    return tr("Flights imported: %1").arg(count);
+}
+
+
+bool Flightlog::FlightLog::removeTrack(const QString& uuid)
+{
+    const auto row = m_model->row(QUuid::fromString(uuid));
+    if (row < 0) {
+        return false;
     }
 
-    if (it->trackFile().isEmpty()) {
-        return;
+    auto flight = m_model->flights().at(row);
+    if (flight.trackFile().isEmpty()) {
+        return false;
     }
 
     // Persist the flight without its track reference first. Only then delete
     // the file, so a database failure cannot leave a row pointing to a
     // missing file. upsert() has already emitted saveError() on failure.
-    auto updatedFlight = *it;
+    auto updatedFlight = flight;
     updatedFlight.setTrackFile({});
     if (!m_storage->upsert(updatedFlight)) {
-        return;
+        return false;
     }
 
     // If this track is currently displayed, hide it first
     if (!m_displayedTrackFile.isEmpty()
-        && it->trackFile() == m_displayedTrackFile) {
+        && flight.trackFile() == m_displayedTrackFile) {
         hideTrack();
     }
 
-    m_recorder->removeTrack(*it);
-    m_flights.setValue(std::move(flights));
+    // Deletes the file and clears the track reference of the flight
+    m_recorder->removeTrack(flight);
+    m_model->replace(row, flight);
+    return true;
 }
 
 
@@ -801,8 +853,10 @@ auto Flightlog::FlightLog::displayedTrackPath() const -> QGeoPath
         return m_displayedTrackPath;
     }
 
-    // Otherwise return the live recording track when enabled
-    if (!showCurrentFlightTrace()) {
+    // Otherwise return the live recording track when enabled. While
+    // recording is off, the recorder keeps the track recorded so far, but it
+    // is not shown: it is saved at landing only if recording is on again.
+    if (!trackRecording() || !showCurrentFlightTrace()) {
         return {};
     }
 
@@ -811,28 +865,29 @@ auto Flightlog::FlightLog::displayedTrackPath() const -> QGeoPath
 }
 
 
-void Flightlog::FlightLog::showTrack(const QString& uuid)
+bool Flightlog::FlightLog::showTrack(const QString& uuid)
 {
     auto targetUuid = QUuid::fromString(uuid);
-    const auto& flights = m_flights.value();
+    const auto& flights = m_model->flights();
     auto it = std::ranges::find_if(flights, [&](const Flight& f) {
         return f.uuid() == targetUuid;
     });
     if (it == flights.end()) {
-        return;
+        return false;
     }
     if (!it->hasTrack()) {
-        return;
+        return false;
     }
 
     // Load into a local first — only commit state if successful
     auto path = m_recorder->loadTrackPath(*it);
     if (path.isEmpty()) {
-        return;
+        return false;
     }
     m_displayedTrackPath = QGeoPath(path);
     m_displayedTrackFile = it->trackFile();
     emit displayedTrackPathChanged();
+    return true;
 }
 
 
@@ -876,24 +931,13 @@ void Flightlog::FlightLog::resolveCoordinates(Flight& flight)
 }
 
 
-void Flightlog::FlightLog::sortFlights(QList<Flight>& flights)
-{
-    std::sort(flights.begin(), flights.end(),
-              [](const Flight& a, const Flight& b) {
-                  return a.startTime() > b.startTime();
-              });
-}
-
-
 //
 // Persistence
 //
 
 void Flightlog::FlightLog::load()
 {
-    auto newFlights = m_storage->loadAll();
-    sortFlights(newFlights);
-    m_flights.setValue(std::move(newFlights));
+    m_model->reset(m_storage->loadAll());
 }
 
 
@@ -953,11 +997,14 @@ void Flightlog::FlightLog::onTakeoffDetected(const QString& departureICAO,
     flight.setStartTime(startTime);
     flight.setAircraftCallsign(aircraftCallsign);
 
-    // Add the preliminary flight entry so it appears in the list immediately
+    // Add the preliminary flight entry so it appears in the list immediately.
+    // If it cannot be saved, addFlight() has emitted saveError(). The flight
+    // is then kept in m_takeoffFlight, and onLandingDetected() tries again.
     addFlight(flight);
 
     // Track which flight is in progress by its stable UUID
-    m_currentFlightUuid = flight.uuid();
+    m_takeoffFlight = flight;
+    setCurrentFlightUuid(flight.uuid());
 
 #ifdef Q_OS_ANDROID
     // Post a notification with sound so the pilot knows takeoff was detected,
@@ -987,13 +1034,14 @@ void Flightlog::FlightLog::onLandingDetected(const QString& arrivalICAO,
                                                 int landingCount)
 {
     auto timeStr = landingTime.toUTC().time().toString(u"HH:mm"_s);
-    // Complete the in-progress flight by UUID lookup
-    auto flights = m_flights.value();
-    auto it = std::ranges::find_if(flights, [this](const Flight& f) {
-        return f.uuid() == m_currentFlightUuid.value();
-    });
-    if (it != flights.end()) {
-        auto& flight = *it;
+    // Complete the in-progress flight by UUID lookup. It is not in the list
+    // if it could not be saved at takeoff; then complete the flight as
+    // created at takeoff, and try to add it now.
+    const auto row = m_model->row(m_currentFlightUuid);
+    const bool savedAtTakeoff = row >= 0;
+    if (savedAtTakeoff
+        || (!m_currentFlightUuid.isNull() && m_takeoffFlight.uuid() == m_currentFlightUuid)) {
+        auto flight = savedAtTakeoff ? m_model->flights().at(row) : m_takeoffFlight;
         if (!arrivalICAO.isEmpty()) {
             flight.setArrivalICAO(arrivalICAO);
         }
@@ -1012,18 +1060,25 @@ void Flightlog::FlightLog::onLandingDetected(const QString& arrivalICAO,
                 m_displayedTrackPath = m_recorder->trackGeoPath();
                 m_displayedTrackFile = m_displayedTrackPath.path().isEmpty() ? QString{} : flight.trackFile();
             } else {
-                emit saveError(tr("Failed to save GPS track for flight from %1.").arg(flight.departureICAO()));
+                emit saveError(tr("The GPS track of the flight from %1 could not be saved. The flight is in the log without a track.").arg(flight.departureICAO()));
             }
         }
         m_recorder->clearTrack();
-        auto updatedFlight = flight;
-        m_flights.setValue(std::move(flights));
-        m_storage->upsert(updatedFlight);
+        // Persist first, see addFlight(). On failure, saveError() has been
+        // emitted, and the list is unchanged.
+        if (savedAtTakeoff) {
+            if (m_storage->upsert(flight)) {
+                // The start time is unchanged, so the flight keeps its row
+                m_model->replace(row, flight);
+            }
+        } else {
+            addFlight(flight);
+        }
         emit displayedTrackPathChanged();
     }
 
     // Flight recording is complete
-    m_currentFlightUuid = QUuid();
+    setCurrentFlightUuid({});
 
     emit landingDetected(timeStr);
 
@@ -1117,9 +1172,9 @@ void Flightlog::FlightLog::onAutoFlightDetectionChanged([[maybe_unused]] bool us
         // it doesn't appear frozen on the map or bleed into the next flight.
         // The flight entry itself (with its start time) is kept in the log —
         // the pilot can edit it manually.
-        if (!m_currentFlightUuid.value().isNull()) {
+        if (!m_currentFlightUuid.isNull()) {
             m_recorder->clearTrack();
-            m_currentFlightUuid = QUuid();
+            setCurrentFlightUuid({});
             if (m_displayedTrackFile.isEmpty()) {
                 // Was showing the live trace — tell the map it's gone
                 emit displayedTrackPathChanged();

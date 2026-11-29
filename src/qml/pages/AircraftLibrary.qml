@@ -38,7 +38,38 @@ Page {
     // list responds to Return/Enter and Home/End navigation.
     property Item defaultFocusItem: wpList
 
-    header: StandardHeader {}
+    // Selection mode, keyed by the names of the library files, see
+    // ListSelection
+    ListSelection {
+        id: rowSelection
+
+        model: libraryProxy
+        keyRole: FileLibraryModel.NameRole
+    }
+
+    // Called by main.qml for Back and Escape before it pops the page
+    function handleBack(): bool {
+        return rowSelection.handleBack()
+    }
+
+    header: SelectionHeader {
+        selection: rowSelection
+        title: page.title
+        emptySelectionTitle: qsTr("Select aircraft")
+
+        selectionActions: [
+            SelectionActionButton {
+                selection: rowSelection
+                text: qsTr("Remove Selected Aircraft…")
+                icon.source: "/icons/material/ic_delete.svg"
+
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    removeSelectedDialog.open()
+                }
+            }
+        ]
+    }
 
     FilterField {
         id: textInput
@@ -108,6 +139,11 @@ Page {
                 RowLayout {
                     anchors.fill: parent
 
+                    SelectionCheckBox {
+                        selection: rowSelection
+                        key: entryRow.name
+                    }
+
                     SwipeToDeleteDelegate {
                         id: iDel
                         Layout.fillWidth: true
@@ -115,14 +151,33 @@ Page {
                         // Opaque by default, which would hide the frame
                         Material.background: "transparent"
 
+                        // No swipe to delete in selection mode
+                        swipe.enabled: !rowSelection.active
+
                         text: entryRow.name
                         font.weight: entryRow.active ? Font.Bold : Font.Normal
                         icon.source: entryRow.active ? "/icons/material/ic_airplanemode_active.svg"
                                                      : "/icons/material/ic_airplanemode_outline.svg"
 
+                        // Primary action: toggle the selection in selection
+                        // mode, select the aircraft otherwise
                         onClicked: {
                             PlatformAdaptor.vibrateBrief()
+                            if (rowSelection.active) {
+                                rowSelection.toggle(entryRow.name)
+                                return
+                            }
                             page.selectAircraft(entryRow.name)
+                        }
+
+                        // As on the Flight Log page: the delegate's own signal,
+                        // so that no click follows on release. Ignore a
+                        // cancelled press.
+                        onPressAndHold: {
+                            if (!iDel.pressed)
+                                return
+                            PlatformAdaptor.vibrateBrief()
+                            rowSelection.startWith(entryRow.name)
                         }
 
                         swipe.onCompleted: {
@@ -136,6 +191,8 @@ Page {
                     }
 
                     ToolButton {
+                        visible: !rowSelection.active
+
                         icon.source: "/icons/material/ic_mode_edit.svg"
                         onClicked: {
                             PlatformAdaptor.vibrateBrief()
@@ -143,17 +200,12 @@ Page {
                         }
                     }
 
-                    ToolButton {
+                    MenuToolButton {
                         id: cptMenuButton
 
-                        icon.source: "/icons/material/ic_more_horiz.svg"
+                        visible: !rowSelection.active
 
-                        onClicked: {
-                            PlatformAdaptor.vibrateBrief()
-                            cptMenu.open()
-                        }
-
-                        AutoSizingMenu {
+                        menu: AutoSizingMenu {
                             id: cptMenu
 
                             Action {
@@ -178,7 +230,6 @@ Page {
                                 }
                             } // removeAction
                         } // AutoSizingMenu
-
                     }
                 }
             }
@@ -192,6 +243,8 @@ Page {
             clip: true
 
             model: NameFilterProxyModel {
+                id: libraryProxy
+
                 sourceModel: Librarian.aircraftModel
                 filter: textInput.filter
             }
@@ -295,6 +348,23 @@ Page {
         }
         onRejected: removeDialog.close()
 
+    }
+
+    LongTextDialog {
+        id: removeSelectedDialog
+
+        title: qsTr("Remove Selected Aircraft?")
+        text: qsTr("Once removed, the selected aircraft cannot be restored.")
+        standardButtons: Dialog.No | Dialog.Yes
+
+        onAccepted: {
+            // Copy the keys first: the selection loses removed aircraft
+            const names = Array.from(rowSelection.keys)
+            for (const name of names)
+                Librarian.remove(Librarian.Aircraft, name)
+            Global.toast.doToast(qsTr("Aircraft removed from device"))
+            rowSelection.clear()
+        }
     }
 
     CenteringDialog {

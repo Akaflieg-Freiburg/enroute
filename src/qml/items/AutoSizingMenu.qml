@@ -38,6 +38,9 @@ Menu {
     rightMargin: SafeInsets.right
     topMargin: SafeInsets.top
 
+    // As wide as the widest entry, but no wider than the window: on narrow
+    // screens, long entries are elided instead of running off the screen and
+    // taking the submenu arrows with them.
     width: {
         var result = 0;
 
@@ -46,6 +49,9 @@ Menu {
             if (item.implicitWidth !== undefined) {
                 result = Math.max(item.implicitWidth, result);
             }
+        }
+        if (Global.appWindow !== null) {
+            result = Math.min(result, Global.appWindow.width - leftMargin - rightMargin);
         }
         return result;
     }

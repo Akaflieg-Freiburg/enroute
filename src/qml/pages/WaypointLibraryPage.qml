@@ -23,7 +23,6 @@ pragma ComponentBehavior: Bound
 import QtPositioning
 import QtQuick
 import QtQuick.Controls.Material
-import QtQuick.Templates as T
 import QtQuick.Dialogs
 import QtQuick.Layouts
 
@@ -33,11 +32,6 @@ import "../dialogs"
 import "../items"
 
 Page {
-    property bool isIos: Qt.platform.os === "ios"
-    property bool isAndroid: Qt.platform.os === "android"
-    property bool isAndroidOrIos: isAndroid || isIos
-
-
     id: page
     title: qsTr("Waypoint Library")
     focus: true
@@ -46,240 +40,332 @@ Page {
     // list responds to Return/Enter and Home/End navigation.
     property Item defaultFocusItem: wpList
 
-    header: PageHeader {
+    // Selection mode, keyed by the identities of the library entries, see
+    // ListSelection. Outside selection mode, the ⋮ menu exports or clears the
+    // whole library.
+    ListSelection {
+        id: rowSelection
 
-        height: 60 + SafeInsets.top
-        leftPadding: SafeInsets.left
-        rightPadding: SafeInsets.right
-        topPadding: SafeInsets.top
+        model: wpProxy
+        keyRole: WaypointLibrary.EntryIdRole
+    }
 
-        ToolButton {
-            id: backButton
+    // Called by main.qml for Back and Escape before it pops the page
+    function handleBack(): bool {
+        return rowSelection.handleBack()
+    }
 
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-
-            icon.source: "/icons/material/ic_arrow_back.svg"
-
-            onClicked: {
-                PlatformAdaptor.vibrateBrief()
-                Global.stackView.pop()
-            }
+    // Shares (Android, iOS) or exports (desktop) the selected waypoints, as
+    // "geojson" or "gpx". Leaves selection mode on success.
+    function shareSelection(format) {
+        const errorString = format === "gpx"
+                          ? FileExchange.shareContent(WaypointLibrary.toGpx(rowSelection.keys), "application/gpx+xml", "gpx", qsTr("Waypoints"))
+                          : FileExchange.shareContent(WaypointLibrary.toGeoJSON(rowSelection.keys), "application/geo+json", "geojson", qsTr("Waypoints"))
+        if (errorString === "abort") {
+            Global.toast.doToast(qsTr("Aborted"))
+            return
         }
-
-        Label {
-            id: lbl
-
-            anchors.verticalCenter: parent.verticalCenter
-
-            anchors.left: parent.left
-            anchors.leftMargin: 72
-            anchors.right: headerMenuToolButton.left
-
-            text: (Global.stackView.currentItem as T.Page).title
-            elide: Label.ElideRight
-            font.pixelSize: 20
-            verticalAlignment: Qt.AlignVCenter
+        if (errorString !== "") {
+            shareErrorDialog.text = errorString
+            shareErrorDialog.open()
+            return
         }
+        Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Waypoints shared") : qsTr("Waypoints exported"))
+        rowSelection.clear()
+    }
 
-        ToolButton {
-            id: headerMenuToolButton
+    // Saves (Android) the selected waypoints, as "geojson" or "gpx". The
+    // result arrives later; ImportManager shows the toast or error.
+    function saveSelection(format) {
+        if (format === "gpx")
+            FileExchange.saveContent(WaypointLibrary.toGpx(rowSelection.keys), "application/gpx+xml", "gpx", qsTr("Waypoints"))
+        else
+            FileExchange.saveContent(WaypointLibrary.toGeoJSON(rowSelection.keys), "application/geo+json", "geojson", qsTr("Waypoints"))
+    }
 
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
+    header: SelectionHeader {
+        selection: rowSelection
+        title: page.title
+        emptySelectionTitle: qsTr("Select waypoints")
 
-            icon.source: "/icons/material/ic_more_vert.svg"
-            onClicked: {
-                PlatformAdaptor.vibrateBrief()
-                headerMenuX.open()
-            }
+        normalActions: [
+            ToolButton {
+                id: headerMenuToolButton
 
-            AutoSizingMenu {
-                id: headerMenuX
-                cascade: true
-
-                // The 'Save…' submenu applies to Android only. Submenu entries
-                // cannot be hidden declaratively, so remove it on other platforms.
-                Component.onCompleted: if (!page.isAndroid) headerMenuX.removeMenu(saveMenu)
-
-                MenuItem {
-                    id: menuImport
-
-                    text: qsTr("Import…")
-
-                    onTriggered: {
-                        PlatformAdaptor.vibrateBrief()
-                        highlighted = false
-                        if (page.isIos) {
-                            Global.dialogLoader.active = false
-                            Global.dialogLoader.setSource("../dialogs/LongTextDialog.qml", {
-                                                              title: qsTr("Import files"),
-                                                              text: qsTr("Locate your file in the browser, then select 'Open with' from the share menu, and choose Enroute"),
-                                                              standardButtons: Dialog.Ok})
-                            Global.dialogLoader.active = true
-                        } else if (page.isAndroid) {
-                            FileExchange.openFilePicker("")
-                        } else {
-                            importFileDialog.open()
-                        }
-                    }
-
-                    FileDialog {
-                        id: importFileDialog
-
-                        acceptLabel: qsTr("Import")
-                        rejectLabel: qsTr("Cancel")
-
-                        fileMode: FileDialog.OpenFile
-
-                        // Setting a non-trivial name filter on Android means we cannot select any
-                        // files at all.
-                        nameFilters: Qt.platform.os === "android" ? undefined : [qsTr("CUP File (*.cup *.txt)"),
-                                                                                 qsTr("GeoJSON File (*.geojson *.json)"),
-                                                                                 qsTr("GPX File (*.gpx)")]
-
-                        onAccepted: {
-                            PlatformAdaptor.vibrateBrief()
-                            importFileDialog.close()
-                            FileExchange.processFileOpenRequest(importFileDialog.selectedFile)
-                        }
-                        onRejected: {
-                            PlatformAdaptor.vibrateBrief()
-                            importFileDialog.close()
-                        }
-                    }
+                icon.source: "/icons/material/ic_more_vert.svg"
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    headerMenuX.open()
                 }
 
                 AutoSizingMenu {
-                    title: Qt.platform.os === "android" ? qsTr("Share…") : qsTr("Export…")
-                    enabled: WaypointLibrary.waypoints.length > 0
+                    id: headerMenuX
+                    cascade: true
+
+                    // The 'Save…' submenu applies to Android only. Submenu entries
+                    // cannot be hidden declaratively, so remove it on other platforms.
+                    Component.onCompleted: if (!Global.isAndroid) headerMenuX.removeMenu(saveMenu)
+
+                    MenuItem {
+                        id: menuImport
+
+                        text: qsTr("Import…")
+
+                        onTriggered: {
+                            PlatformAdaptor.vibrateBrief()
+                            highlighted = false
+                            if (Global.isIos) {
+                                Global.dialogLoader.active = false
+                                Global.dialogLoader.setSource("../dialogs/LongTextDialog.qml", {
+                                                                  title: qsTr("Import files"),
+                                                                  text: qsTr("Locate your file in the browser, then select 'Open with' from the share menu, and choose Enroute"),
+                                                                  standardButtons: Dialog.Ok})
+                                Global.dialogLoader.active = true
+                            } else if (Global.isAndroid) {
+                                FileExchange.openFilePicker("")
+                            } else {
+                                importFileDialog.open()
+                            }
+                        }
+
+                        FileDialog {
+                            id: importFileDialog
+
+                            acceptLabel: qsTr("Import")
+                            rejectLabel: qsTr("Cancel")
+
+                            fileMode: FileDialog.OpenFile
+
+                            // Setting a non-trivial name filter on Android means we cannot select any
+                            // files at all.
+                            nameFilters: Qt.platform.os === "android" ? undefined : [qsTr("CUP File (*.cup *.txt)"),
+                                                                                     qsTr("GeoJSON File (*.geojson *.json)"),
+                                                                                     qsTr("GPX File (*.gpx)")]
+
+                            onAccepted: {
+                                PlatformAdaptor.vibrateBrief()
+                                importFileDialog.close()
+                                FileExchange.processFileOpenRequest(importFileDialog.selectedFile)
+                            }
+                            onRejected: {
+                                PlatformAdaptor.vibrateBrief()
+                                importFileDialog.close()
+                            }
+                        }
+                    }
+
+                    AutoSizingMenu {
+                        title: Qt.platform.os === "android" ? qsTr("Share…") : qsTr("Export…")
+                        enabled: WaypointLibrary.waypoints.length > 0
+
+                        MenuItem {
+                            text: qsTr("… to GeoJSON file")
+                            onTriggered: {
+                                headerMenuX.close()
+                                PlatformAdaptor.vibrateBrief()
+                                highlighted = false
+                                var errorString = FileExchange.shareContent(WaypointLibrary.GeoJSON, "application/geo+json", "geojson", qsTr("Waypoint Library"))
+                                if (errorString === "abort") {
+                                    Global.toast.doToast(qsTr("Aborted"))
+                                    return
+                                }
+                                if (errorString !== "") {
+                                    shareErrorDialog.text = errorString
+                                    shareErrorDialog.open()
+                                    return
+                                }
+                                if (Global.isAndroidOrIos)
+                                    Global.toast.doToast(qsTr("Waypoint library shared"))
+                                else
+                                    Global.toast.doToast(qsTr("Waypoint library exported"))
+                            }
+                        }
+
+                        MenuItem {
+                            text: qsTr("… to GPX file")
+                            onTriggered: {
+                                headerMenuX.close()
+                                PlatformAdaptor.vibrateBrief()
+                                highlighted = false
+                                var errorString = FileExchange.shareContent(WaypointLibrary.toGpx(), "application/gpx+xml", "gpx", qsTr("Waypoint Library"))
+                                if (errorString === "abort") {
+                                    Global.toast.doToast(qsTr("Aborted"))
+                                    return
+                                }
+                                if (errorString !== "") {
+                                    shareErrorDialog.text = errorString
+                                    shareErrorDialog.open()
+                                    return
+                                }
+                                if (Global.isAndroidOrIos)
+                                    Global.toast.doToast(qsTr("Waypoint library shared"))
+                                else
+                                    Global.toast.doToast(qsTr("Waypoint library exported"))
+                            }
+                        }
+                    }
+
+                    AutoSizingMenu {
+                        id: saveMenu
+                        title: qsTr("Save…")
+                        enabled: WaypointLibrary.waypoints.length > 0
+
+                        MenuItem {
+                            text: qsTr("… to GeoJSON file")
+                            onTriggered: {
+                                headerMenuX.close()
+                                PlatformAdaptor.vibrateBrief()
+                                highlighted = false
+                                FileExchange.saveContent(WaypointLibrary.GeoJSON, "application/geo+json", "geojson", qsTr("Waypoint Library"))
+                            }
+                        }
+
+                        MenuItem {
+                            text: qsTr("… to GPX file")
+                            onTriggered: {
+                                headerMenuX.close()
+                                PlatformAdaptor.vibrateBrief()
+                                highlighted = false
+                                FileExchange.saveContent(WaypointLibrary.toGpx(), "application/gpx+xml", "gpx", qsTr("Waypoint Library"))
+                            }
+                        }
+                    }
+
+                    AutoSizingMenu {
+                        title: qsTr("Open in Other App…")
+                        enabled: (Qt.platform.os !== "ios") && (WaypointLibrary.waypoints.length > 0)
+
+                        MenuItem {
+                            text: qsTr("… in GeoJSON format")
+
+                            onTriggered: {
+                                PlatformAdaptor.vibrateBrief()
+                                highlighted = false
+
+                                var errorString = FileExchange.viewContent(WaypointLibrary.GeoJSON, "application/geo+json", "geojson", "WaypointLibrary-%1.geojson")
+                                if (errorString !== "") {
+                                    shareErrorDialog.text = errorString
+                                    shareErrorDialog.open()
+                                } else
+                                    Global.toast.doToast(qsTr("Waypoint library opened in other app"))
+                            }
+                        }
+
+                        MenuItem {
+                            text: qsTr("… in GPX format")
+
+                            onTriggered: {
+                                PlatformAdaptor.vibrateBrief()
+                                highlighted = false
+
+                                var errorString = FileExchange.viewContent(WaypointLibrary.toGpx(), "application/gpx+xml", "gpx", "WaypointLibrary-%1.gpx")
+                                if (errorString !== "") {
+                                    shareErrorDialog.text = errorString
+                                    shareErrorDialog.open()
+                                } else
+                                    Global.toast.doToast(qsTr("Waypoint library opened in other app"))
+                            }
+                        }
+
+                    }
+
+                    MenuSeparator { }
+
+                    MenuItem {
+                        text: qsTr("Clear")
+                        enabled: WaypointLibrary.waypoints.length > 0
+
+                        onTriggered: {
+                            PlatformAdaptor.vibrateBrief()
+                            highlighted = false
+                            clearDialog.open()
+                        }
+
+                    }
+                }
+            }
+        ]
+
+        selectionActions: [
+            SelectionActionButton {
+                selection: rowSelection
+                text: Global.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
+                icon.source: Global.isAndroidOrIos ? "/icons/material/ic_share.svg" : "/icons/material/ic_file_upload.svg"
+
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    shareFormatMenu.open()
+                }
+
+                AutoSizingMenu {
+                    id: shareFormatMenu
 
                     MenuItem {
                         text: qsTr("… to GeoJSON file")
                         onTriggered: {
-                            headerMenuX.close()
                             PlatformAdaptor.vibrateBrief()
                             highlighted = false
-                            var errorString = FileExchange.shareContent(WaypointLibrary.GeoJSON, "application/geo+json", "geojson", qsTr("Waypoint Library"))
-                            if (errorString === "abort") {
-                                Global.toast.doToast(qsTr("Aborted"))
-                                return
-                            }
-                            if (errorString !== "") {
-                                shareErrorDialog.text = errorString
-                                shareErrorDialog.open()
-                                return
-                            }
-                            if (page.isAndroidOrIos)
-                                Global.toast.doToast(qsTr("Waypoint library shared"))
-                            else
-                                Global.toast.doToast(qsTr("Waypoint library exported"))
+                            page.shareSelection("geojson")
                         }
                     }
 
                     MenuItem {
                         text: qsTr("… to GPX file")
                         onTriggered: {
-                            headerMenuX.close()
                             PlatformAdaptor.vibrateBrief()
                             highlighted = false
-                            var errorString = FileExchange.shareContent(WaypointLibrary.toGpx(), "application/gpx+xml", "gpx", qsTr("Waypoint Library"))
-                            if (errorString === "abort") {
-                                Global.toast.doToast(qsTr("Aborted"))
-                                return
-                            }
-                            if (errorString !== "") {
-                                shareErrorDialog.text = errorString
-                                shareErrorDialog.open()
-                                return
-                            }
-                            if (page.isAndroidOrIos)
-                                Global.toast.doToast(qsTr("Waypoint library shared"))
-                            else
-                                Global.toast.doToast(qsTr("Waypoint library exported"))
+                            page.shareSelection("gpx")
                         }
                     }
                 }
+            },
+
+            SelectionActionButton {
+                selection: rowSelection
+                visible: Global.isAndroid
+                text: qsTr("Save…")
+                icon.source: "/icons/material/ic_save.svg"
+
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    saveFormatMenu.open()
+                }
 
                 AutoSizingMenu {
-                    id: saveMenu
-                    title: qsTr("Save…")
-                    enabled: WaypointLibrary.waypoints.length > 0
+                    id: saveFormatMenu
 
                     MenuItem {
                         text: qsTr("… to GeoJSON file")
                         onTriggered: {
-                            headerMenuX.close()
                             PlatformAdaptor.vibrateBrief()
                             highlighted = false
-                            FileExchange.saveContent(WaypointLibrary.GeoJSON, "application/geo+json", "geojson", qsTr("Waypoint Library"))
+                            page.saveSelection("geojson")
                         }
                     }
 
                     MenuItem {
                         text: qsTr("… to GPX file")
                         onTriggered: {
-                            headerMenuX.close()
                             PlatformAdaptor.vibrateBrief()
                             highlighted = false
-                            FileExchange.saveContent(WaypointLibrary.toGpx(), "application/gpx+xml", "gpx", qsTr("Waypoint Library"))
+                            page.saveSelection("gpx")
                         }
                     }
                 }
+            },
 
-                AutoSizingMenu {
-                    title: qsTr("Open in Other App…")
-                    enabled: (Qt.platform.os !== "ios") && (WaypointLibrary.waypoints.length > 0)
+            SelectionActionButton {
+                selection: rowSelection
+                text: rowSelection.count === 1 ? qsTr("Remove Selected Waypoint…")
+                                               : qsTr("Remove Selected Waypoints…")
+                icon.source: "/icons/material/ic_delete.svg"
 
-                    MenuItem {
-                        text: qsTr("… in GeoJSON format")
-
-                        onTriggered: {
-                            PlatformAdaptor.vibrateBrief()
-                            highlighted = false
-
-                            var errorString = FileExchange.viewContent(WaypointLibrary.GeoJSON, "application/geo+json", "geojson", "WaypointLibrary-%1.geojson")
-                            if (errorString !== "") {
-                                shareErrorDialog.text = errorString
-                                shareErrorDialog.open()
-                            } else
-                                Global.toast.doToast(qsTr("Waypoint library opened in other app"))
-                        }
-                    }
-
-                    MenuItem {
-                        text: qsTr("… in GPX format")
-
-                        onTriggered: {
-                            PlatformAdaptor.vibrateBrief()
-                            highlighted = false
-
-                            var errorString = FileExchange.viewContent(WaypointLibrary.toGpx(), "application/gpx+xml", "gpx", "WaypointLibrary-%1.gpx")
-                            if (errorString !== "") {
-                                shareErrorDialog.text = errorString
-                                shareErrorDialog.open()
-                            } else
-                                Global.toast.doToast(qsTr("Waypoint library opened in other app"))
-                        }
-                    }
-
-                }
-
-                MenuSeparator { }
-
-                MenuItem {
-                    text: qsTr("Clear")
-                    enabled: WaypointLibrary.waypoints.length > 0
-
-                    onTriggered: {
-                        PlatformAdaptor.vibrateBrief()
-                        highlighted = false
-                        clearDialog.open()
-                    }
-
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    removeSelectedDialog.open()
                 }
             }
-        }
+        ]
     }
 
     Component {
@@ -288,6 +374,7 @@ Page {
         RowLayout {
             id: entryRow
             required property waypoint waypoint
+            required property string entryId
             width: wpList.width
             height: iDel.height
 
@@ -296,17 +383,40 @@ Page {
             signal clicked()
             onClicked: iDel.clicked()
 
+            SelectionCheckBox {
+                selection: rowSelection
+                key: entryRow.entryId
+            }
+
             SwipeToDeleteDelegate {
                 id: iDel
                 Layout.fillWidth: true
 
+                // No swipe to delete in selection mode
+                swipe.enabled: !rowSelection.active
+
                 text: entryRow.waypoint.name
                 icon.source: entryRow.waypoint.icon
 
+                // Primary action: toggle the selection in selection mode,
+                // show the waypoint otherwise
                 onClicked: {
                     PlatformAdaptor.vibrateBrief()
+                    if (rowSelection.active) {
+                        rowSelection.toggle(entryRow.entryId)
+                        return
+                    }
                     waypointDescription.waypoint = entryRow.waypoint
                     waypointDescription.open()
+                }
+
+                // As on the Flight Log page: the delegate's own signal, so
+                // that no click follows on release. Ignore a cancelled press.
+                onPressAndHold: {
+                    if (!iDel.pressed)
+                        return
+                    PlatformAdaptor.vibrateBrief()
+                    rowSelection.startWith(entryRow.entryId)
                 }
 
                 swipe.onCompleted: {
@@ -322,6 +432,8 @@ Page {
             ToolButton {
                 id: editButton
 
+                visible: !rowSelection.active
+
                 icon.source: "/icons/material/ic_mode_edit.svg"
                 onClicked: {
                     PlatformAdaptor.vibrateBrief()
@@ -330,17 +442,12 @@ Page {
                 }
             }
 
-            ToolButton {
+            MenuToolButton {
                 id: cptMenuButton
 
-                icon.source: "/icons/material/ic_more_horiz.svg"
+                visible: !rowSelection.active
 
-                onClicked: {
-                    PlatformAdaptor.vibrateBrief()
-                    cptMenu.open()
-                }
-
-                AutoSizingMenu {
+                menu: AutoSizingMenu {
                     id: cptMenu
 
                     Action {
@@ -365,6 +472,7 @@ Page {
         anchors.fill: parent
         anchors.leftMargin: SafeInsets.left
         anchors.rightMargin: SafeInsets.right
+        anchors.bottomMargin: page.footer.visible ? 0 : SafeInsets.bottom
 
 
 
@@ -388,6 +496,8 @@ Page {
             clip: true
 
             model: NameFilterProxyModel {
+                id: wpProxy
+
                 sourceModel: WaypointLibrary
                 filter: textInput.filter
             }
@@ -416,7 +526,10 @@ Page {
 
 
 
+    // Hidden in selection mode, as on the Flight Log page
     footer: Footer {
+        visible: !rowSelection.active
+
         ColumnLayout {
             width: parent.width
 
@@ -462,6 +575,24 @@ Page {
             Global.toast.doToast(qsTr("Waypoint removed from device"))
         }
         onRejected: close()
+    }
+
+    LongTextDialog {
+        id: removeSelectedDialog
+
+        title: rowSelection.count === 1 ? qsTr("Remove Selected Waypoint?")
+                                        : qsTr("Remove Selected Waypoints?")
+        text: rowSelection.count === 1 ? qsTr("Once removed, the selected waypoint cannot be restored.")
+                                       : qsTr("Once removed, the selected waypoints cannot be restored.")
+        standardButtons: Dialog.No | Dialog.Yes
+
+        onAccepted: {
+            // Take the count first: the selection loses removed waypoints
+            const count = rowSelection.count
+            WaypointLibrary.removeEntries(rowSelection.keys)
+            Global.toast.doToast(count === 1 ? qsTr("Waypoint removed from device") : qsTr("Waypoints removed from device"))
+            rowSelection.clear()
+        }
     }
 
     LongTextDialog {

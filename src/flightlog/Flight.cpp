@@ -18,6 +18,9 @@
  *   59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.             *
  ***************************************************************************/
 
+#include <QCoreApplication>
+#include <QRegularExpression>
+
 #include "flightlog/Flight.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -68,9 +71,63 @@ auto Flightlog::Flight::flightTime() const -> QString
 }
 
 
+auto Flightlog::Flight::calculatedValues(const Navigation::Aircraft& aircraft) const -> QStringList
+{
+    QStringList result;
+    const auto flight = flightTime();
+    if (!flight.isEmpty()) {
+        result << QCoreApplication::translate("Flightlog::Flight", "Duration: %1").arg(flight);
+    }
+    const auto block = blockTime();
+    if (!block.isEmpty()) {
+        result << QCoreApplication::translate("Flightlog::Flight", "Block: %1").arg(block);
+    }
+    const auto dist = distance();
+    if (dist.isFinite() && (dist.toNM() >= 0.1)) {
+        result << QCoreApplication::translate("Flightlog::Flight", "Distance: %1").arg(aircraft.horizontalDistanceToString(dist));
+    }
+    return result;
+}
+
+
+auto Flightlog::Flight::suggestedFilename() const -> QString
+{
+    QStringList airfields;
+    for (const auto& airfield : {m_departureICAO, m_arrivalICAO}) {
+        if (!airfield.trimmed().isEmpty()) {
+            airfields << airfield.trimmed();
+        }
+    }
+
+    QStringList parts;
+    if (m_startTime.isValid()) {
+        parts << m_startTime.toUTC().toString(u"yyyy-MM-dd"_s);
+    }
+    if (!airfields.isEmpty()) {
+        parts << airfields.join(u'-');
+    }
+
+    // Remove characters that file systems reject
+    static const QRegularExpression forbidden(u"[/\\\\:*?\"<>|\\x00-\\x1f]"_s);
+    auto result = parts.join(u' ').remove(forbidden).simplified();
+    if (result.isEmpty()) {
+        return QCoreApplication::translate("Flightlog::Flight", "Flight");
+    }
+    return result;
+}
+
+
+auto Flightlog::Flight::normalizedAirfield(const QString& text) -> QString
+{
+    const auto trimmed = text.trimmed();
+    return (trimmed.size() <= 4) ? trimmed.toUpper() : trimmed;
+}
+
+
 auto Flightlog::Flight::operator==(const Flightlog::Flight& other) const -> bool
 {
-    return m_departureICAO == other.m_departureICAO
+    return m_id == other.m_id
+        && m_departureICAO == other.m_departureICAO
         && m_arrivalICAO == other.m_arrivalICAO
         && m_offBlockTime == other.m_offBlockTime
         && m_startTime == other.m_startTime

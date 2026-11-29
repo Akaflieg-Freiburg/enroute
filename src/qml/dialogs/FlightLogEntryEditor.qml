@@ -27,9 +27,12 @@ import "../items"
 
 /* Flight log entry editor dialog
  *
- * Usage: set property editFlight and flightUuid, then open().
- * On accepted, call resultFlight() to get the edited Flight value. This is
- * editFlight with the user's changes applied, see FlightLog.applyEdits().
+ * Usage: set property editFlight, then open(). OK emits applied() and leaves
+ * the dialog open. The handler calls resultFlight() to get the edited flight:
+ * editFlight with the user's changes applied, see FlightLog.applyEdits(). It
+ * has the UUID of editFlight. The handler saves the flight and calls accept()
+ * if that succeeds. Otherwise the dialog stays open with the user's input, so
+ * that the user can try again or cancel.
  *
  * All dates and times are UTC. The date is the date of the takeoff. The other
  * times are placed around the takeoff by FlightLog.createFlight(), and a
@@ -40,24 +43,12 @@ import "../items"
 CenteringDialog {
     id: flightEditorDialog
 
-    property string flightUuid: ""
     property flight editFlight
 
-    // Output values read by the caller
-    readonly property string newDepartureICAO: codeOrName(depField.text)
-    readonly property string newArrivalICAO: codeOrName(arrField.text)
-    readonly property string newDate: dateField.date
-    readonly property string newOffBlockTime: offBlockField.text
-    readonly property string newStartTime: startField.text
-    readonly property string newLandingTime: landingField.text
-    readonly property string newOnBlockTime: onBlockField.text
-    readonly property string newPilotName: pilotField.text
-    readonly property string newAircraftCallsign: callsignField.text
-    readonly property string newComments: commentsField.text
-
     // The flight as it will be saved. The day markers and the lines at the
-    // bottom of the dialog show this flight.
-    readonly property flight preview: resultFlight()
+    // bottom of the dialog show this flight. Not readonly: the Connections
+    // below re-creates the binding when the maps change.
+    property flight preview: resultFlight()
 
     // Problems that keep the flight from being saved, in the order of the
     // fields. Date and takeoff time are mandatory. The other times may be
@@ -69,7 +60,7 @@ CenteringDialog {
             result.push(qsTr("Invalid takeoff date"))
         if (!offBlockField.acceptableTime)
             result.push(qsTr("Invalid off-block time"))
-        if (startField.text.trim() === "")
+        if (startField.missing)
             result.push(qsTr("No takeoff time"))
         else if (!startField.acceptableTime)
             result.push(qsTr("Invalid takeoff time"))
@@ -128,16 +119,17 @@ CenteringDialog {
     property bool autoDate: false
 
     modal: true
-    title: qsTr("Edit Flight")
 
-    // The airfield fields hold an ICAO code or, for an airfield without one,
-    // its name: flight detection and the "Add Flight" button fill in
-    // Waypoint.shortName. Codes are stored in upper case, so that they are
-    // found in the maps. Anything longer than a code is a name and is kept as
-    // entered.
-    function codeOrName(text: string): string {
-        const trimmed = text.trim()
-        return trimmed.length <= 4 ? trimmed.toUpperCase() : trimmed
+    // FlightLog.applyEdits() looks up the coordinates of the airfields in the
+    // maps, which can finish loading or change while the dialog is open. The
+    // binding of preview cannot see that dependency. Re-create the binding,
+    // which evaluates it again.
+    Connections {
+        target: GeoMapProvider
+
+        function onWaypointsChanged() {
+            flightEditorDialog.preview = Qt.binding(function() { return flightEditorDialog.resultFlight() })
+        }
     }
 
     // Format a QDateTime as UTC time string "HH:mm", or "" if it is invalid
@@ -167,19 +159,21 @@ CenteringDialog {
     }
 
     // The flight as it will be saved: editFlight with the content of the
-    // fields applied
+    // fields applied. The airfield fields hold an ICAO code or, for an
+    // airfield without one, its name; Flight normalizes them, see
+    // Flight::normalizedAirfield().
     function resultFlight(): flight {
         const edited = FlightLog.createFlight(
-            newDepartureICAO,
-            newArrivalICAO,
-            newDate,
-            newOffBlockTime,
-            newStartTime,
-            newLandingTime,
-            newOnBlockTime,
-            newPilotName,
-            newAircraftCallsign,
-            newComments
+            depField.text,
+            arrField.text,
+            dateField.date,
+            offBlockField.text,
+            startField.text,
+            landingField.text,
+            onBlockField.text,
+            pilotField.text,
+            callsignField.text,
+            commentsField.text
         )
         // A flight has at least one landing. An empty field means one.
         edited.landingCount = Math.max(1, parseInt(landingsField.text) || 1)
@@ -237,6 +231,13 @@ CenteringDialog {
         // Field that gets the focus next, or null
         property Item nextField: null
 
+        // If true, the time must be given
+        property bool mandatory: false
+
+        // True if a mandatory time is not given. The placeholder is then
+        // red, like the text of a time that is not valid.
+        readonly property bool missing: mandatory && text.trim() === ""
+
         // True if the text is empty or a valid time
         readonly property bool acceptableTime: text.trim() === "" || FlightLog.isValidTime(text)
 
@@ -267,7 +268,14 @@ CenteringDialog {
         rightPadding: clearButtonSpace + (dayMarker.text === "" ? 0 : dayMarker.implicitWidth + 0.5 * font.pixelSize)
 
         placeholderText: qsTr("hh:mm")
-        inputMethodHints: Qt.ImhTime
+        inputMethodHints: Global.timeInputHint
+
+        // Digits and colon only. This filters the input; whether the text is
+        // a time is decided by FlightLog.isValidTime(). Do not put the format
+        // of a time here: half-typed input would then not be acceptable, and
+        // editingFinished() would not be emitted for it.
+        validator: RegularExpressionValidator { regularExpression: /[0-9:]{0,5}/ }
+
         EnterKey.type: nextField === null ? Qt.EnterKeyDefault : Qt.EnterKeyNext
         color: acceptableTime && !inFuture ? Material.foreground : "red"
 
@@ -286,6 +294,12 @@ CenteringDialog {
         }
         Keys.onReturnPressed: event => event.accepted = advance()
         Keys.onEnterPressed: event => event.accepted = advance()
+
+        // Otherwise the colour of the style applies
+        Binding on placeholderTextColor {
+            when: timeField.missing
+            value: "red"
+        }
 
         // Width of a time, to decide whether the long day marker fits
         TextMetrics {
@@ -477,6 +491,7 @@ CenteringDialog {
                     time: flightEditorDialog.preview.startTime
                     takeoff: flightEditorDialog.preview.startTime
                     nextField: landingField
+                    mandatory: true
                     onTextChanged: flightEditorDialog.followTakeoff()
                 }
 
@@ -518,7 +533,7 @@ CenteringDialog {
                     id: pilotField
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignBaseline
-                    placeholderText: qsTr("Pilot name (optional)")
+                    placeholderText: qsTr("Name")
                 }
 
                 Label {
@@ -540,7 +555,6 @@ CenteringDialog {
                     id: commentsField
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignBaseline
-                    placeholderText: qsTr("Optional comments")
                 }
 
                 Label {
@@ -551,7 +565,7 @@ CenteringDialog {
                     id: landingsField
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignBaseline
-                    placeholderText: "1"
+                    placeholderText: qsTr("Number of landings")
                     inputMethodHints: Global.digitsInputHint
                     validator: IntValidator { bottom: 1; top: 99 }
                     color: text === "" || landingsField.acceptableInput ? dateLabel.color : "red"
@@ -598,17 +612,7 @@ CenteringDialog {
             text: {
                 if (flightEditorDialog.errors.length > 0)
                     return ""
-                const f = flightEditorDialog.preview
-                let parts = []
-                const ft = f.flightTime()
-                if (ft !== "")
-                    parts.push(qsTr("Duration: %1").arg(ft))
-                const bt = f.blockTime()
-                if (bt !== "")
-                    parts.push(qsTr("Block: %1").arg(bt))
-                const dist = f.distance()
-                if (dist.isFinite() && dist.toNM() >= 0.1)
-                    parts.push(qsTr("Distance: %1").arg(Navigator.aircraft.horizontalDistanceToString(dist)))
+                const parts = flightEditorDialog.preview.calculatedValues(Navigator.aircraft)
                 // Separated by " • " as elsewhere in the app. As in the list
                 // of flights, the space after the "•" is the only place for a
                 // line break.
@@ -628,7 +632,9 @@ CenteringDialog {
         Button {
             text: qsTr("OK")
             flat: true
-            DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
+            // Not AcceptRole: that would close the dialog before the flight is
+            // saved, see the usage note at the top of this file
+            DialogButtonBox.buttonRole: DialogButtonBox.ApplyRole
             enabled: flightEditorDialog.acceptableInput
         }
     }

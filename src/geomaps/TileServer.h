@@ -181,9 +181,13 @@ private:
 
 #if defined(Q_OS_ANDROID)
     // Name of the local socket. QLocalServer places simple names in the
-    // temporary directory; the PID keeps parallel instances apart. Lowercase
-    // letters, digits, hyphens and dots only, because the name doubles as the
-    // host part of the server URL.
+    // temporary directory. Lowercase letters, digits, hyphens and dots only,
+    // because the name doubles as the host part of the server URL.
+    //
+    // The name is fixed. Android runs an app in a single process, so there
+    // are no parallel instances to keep apart. Android usually kills the app,
+    // which leaves the socket file behind; with a fixed name, the next start
+    // removes it.
     //
     // The name must start with "localhost.". QNetworkAccessManager asks for a
     // proxy for every URL, including unix+http URLs, and Qt's HTTP code (Qt
@@ -195,7 +199,7 @@ private:
     // starts with "localhost.". An application proxy factory is not an
     // alternative: MapLibre calls QNetworkProxyFactory::setUseSystemConfiguration(),
     // which removes it.
-    const QString m_socketName {QStringLiteral("localhost.enroute-tiles-%1").arg(QCoreApplication::applicationPid())};
+    const QString m_socketName {QStringLiteral("localhost.enroute-tiles")};
 #endif
 
     // List of tile handlers

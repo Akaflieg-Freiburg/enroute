@@ -22,7 +22,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls.Material
-import QtQuick.Templates as T
 import QtQuick.Dialogs
 import QtQuick.Layouts
 
@@ -35,133 +34,125 @@ Page {
     title: qsTr("Flight Route Library")
     focus: true
 
-    property bool isIos: Qt.platform.os === "ios"
-    property bool isAndroid: Qt.platform.os === "android"
-    property bool isAndroidOrIos: isAndroid || isIos
-
     // Receives active focus when the page becomes current (see main.qml), so the
     // list responds to Return/Enter and Home/End navigation.
     property Item defaultFocusItem: wpList
 
-    header: PageHeader {
+    // Selection mode, keyed by the names of the library files, see
+    // ListSelection
+    ListSelection {
+        id: rowSelection
 
-        height: 60 + SafeInsets.top
-        leftPadding: SafeInsets.left
-        rightPadding: SafeInsets.right
-        topPadding: SafeInsets.top
+        model: libraryProxy
+        keyRole: FileLibraryModel.NameRole
+    }
 
-        ToolButton {
-            id: backButton
+    // Called by main.qml for Back and Escape before it pops the page
+    function handleBack(): bool {
+        return rowSelection.handleBack()
+    }
 
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
+    header: SelectionHeader {
+        selection: rowSelection
+        title: page.title
+        emptySelectionTitle: qsTr("Select flight routes")
 
-            icon.source: "/icons/material/ic_arrow_back.svg"
+        normalActions: [
+            ToolButton {
+                id: headerMenuToolButton
 
-            onClicked: {
-                PlatformAdaptor.vibrateBrief()
-                Global.stackView.pop()
-            }
-        }
+                visible: !Global.isIos
 
-        Label {
-            anchors.verticalCenter: parent.verticalCenter
+                icon.source: "/icons/material/ic_more_vert.svg"
+                icon.color: "white"
 
-            anchors.left: parent.left
-            anchors.leftMargin: 72
-            anchors.right: headerMenuToolButton.left
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    headerMenuX.open()
+                }
 
-            text: (Global.stackView.currentItem as T.Page).title
-            elide: Label.ElideRight
-            font.pixelSize: 20
-            verticalAlignment: Qt.AlignVCenter
-        }
+                AutoSizingMenu{
+                    id: headerMenuX
 
-        ToolButton {
-            id: headerMenuToolButton
+                    MenuItem {
+                        id: menuImport
 
-            visible: !page.isIos
+                        text: qsTr("Import…")
 
-            anchors.verticalCenter: parent.verticalCenter
-
-            anchors.right: parent.right
-
-            icon.source: "/icons/material/ic_more_vert.svg"
-            icon.color: "white"
-
-            onClicked: {
-                PlatformAdaptor.vibrateBrief()
-                headerMenuX.open()
-            }
-
-            AutoSizingMenu{
-                id: headerMenuX
-
-                MenuItem {
-                    id: menuImport
-
-                    text: qsTr("Import…")
-
-                    onTriggered: {
-                        PlatformAdaptor.vibrateBrief()
-                        highlighted = false
-                        if (page.isIos) {
-                            Global.dialogLoader.active = false
-                            Global.dialogLoader.setSource("../dialogs/LongTextDialog.qml", {
-                                                              title: qsTr("Import files"),
-                                                              text: qsTr("Locate your file in the browser, then select 'Open with' from the share menu, and choose Enroute"),
-                                                              standardButtons: Dialog.Ok})
-                            Global.dialogLoader.active = true
-                        } else if (page.isAndroid) {
-                            FileExchange.openFilePicker("")
-                        } else {
-                            importFileDialog.open()
-                        }
-                    }
-
-                    FileDialog {
-                        id: importFileDialog
-
-                        acceptLabel: qsTr("Import")
-                        rejectLabel: qsTr("Cancel")
-
-                        fileMode: FileDialog.OpenFile
-
-                        // Setting a non-trivial name filter on Android means we cannot select any
-                        // files at all.
-                        nameFilters: Qt.platform.os === "android" ? undefined : [qsTr("GeoJSON File (*.geojson *.json)"),
-                                                                                 qsTr("GPX File (*.gpx)")]
-
-                        onAccepted: {
+                        onTriggered: {
                             PlatformAdaptor.vibrateBrief()
-                            var errorString = Librarian.import(Librarian.Routes, importFileDialog.selectedFile)
-                            if (errorString !== "")
-                            {
+                            highlighted = false
+                            if (Global.isIos) {
                                 Global.dialogLoader.active = false
                                 Global.dialogLoader.setSource("../dialogs/LongTextDialog.qml", {
-                                                                  title: qsTr("File Import Error"),
-                                                                  text: errorString,
-                                                                  standardButtons: Dialog.Ok
-                                                              })
+                                                                  title: qsTr("Import files"),
+                                                                  text: qsTr("Locate your file in the browser, then select 'Open with' from the share menu, and choose Enroute"),
+                                                                  standardButtons: Dialog.Ok})
                                 Global.dialogLoader.active = true
-                            }
-                            else
-                            {
-                                Global.toast.doToast(qsTr("Flight Route Imported"))
+                            } else if (Global.isAndroid) {
+                                FileExchange.openFilePicker("")
+                            } else {
+                                importFileDialog.open()
                             }
                         }
-                        onRejected: {
-                            PlatformAdaptor.vibrateBrief()
-                            importFileDialog.close()
+
+                        FileDialog {
+                            id: importFileDialog
+
+                            acceptLabel: qsTr("Import")
+                            rejectLabel: qsTr("Cancel")
+
+                            fileMode: FileDialog.OpenFile
+
+                            // Setting a non-trivial name filter on Android means we cannot select any
+                            // files at all.
+                            nameFilters: Qt.platform.os === "android" ? undefined : [qsTr("GeoJSON File (*.geojson *.json)"),
+                                                                                     qsTr("GPX File (*.gpx)")]
+
+                            onAccepted: {
+                                PlatformAdaptor.vibrateBrief()
+                                var errorString = Librarian.import(Librarian.Routes, importFileDialog.selectedFile)
+                                if (errorString !== "")
+                                {
+                                    Global.dialogLoader.active = false
+                                    Global.dialogLoader.setSource("../dialogs/LongTextDialog.qml", {
+                                                                      title: qsTr("File Import Error"),
+                                                                      text: errorString,
+                                                                      standardButtons: Dialog.Ok
+                                                                  })
+                                    Global.dialogLoader.active = true
+                                }
+                                else
+                                {
+                                    Global.toast.doToast(qsTr("Flight Route Imported"))
+                                }
+                            }
+                            onRejected: {
+                                PlatformAdaptor.vibrateBrief()
+                                importFileDialog.close()
+                            }
                         }
+
                     }
 
                 }
 
             }
+        ]
 
-        }
+        selectionActions: [
+            SelectionActionButton {
+                selection: rowSelection
+                text: rowSelection.count === 1 ? qsTr("Remove Selected Flight Route…")
+                                               : qsTr("Remove Selected Flight Routes…")
+                icon.source: "/icons/material/ic_delete.svg"
 
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    removeSelectedDialog.open()
+                }
+            }
+        ]
     }
 
     FilterField {
@@ -208,20 +199,44 @@ Page {
                 signal clicked()
                 onClicked: iDel.clicked()
 
+                SelectionCheckBox {
+                    selection: rowSelection
+                    key: entryRow.name
+                }
+
                 SwipeToDeleteDelegate {
                     id: iDel
                     Layout.fillWidth: true
 
+                    // No swipe to delete in selection mode
+                    swipe.enabled: !rowSelection.active
+
                     text: entryRow.name
                     icon.source: "/icons/material/ic_directions.svg"
 
+                    // Primary action: toggle the selection in selection
+                    // mode, load the route otherwise
                     onClicked: {
                         PlatformAdaptor.vibrateBrief()
+                        if (rowSelection.active) {
+                            rowSelection.toggle(entryRow.name)
+                            return
+                        }
                         page.finalFileName = entryRow.name
                         if ((Navigator.flightRoute.size > 0) && !Librarian.contains(Navigator.flightRoute))
                             overwriteDialog.open()
                         else
                             page.openFromLibrary()
+                    }
+
+                    // As on the Flight Log page: the delegate's own signal,
+                    // so that no click follows on release. Ignore a
+                    // cancelled press.
+                    onPressAndHold: {
+                        if (!iDel.pressed)
+                            return
+                        PlatformAdaptor.vibrateBrief()
+                        rowSelection.startWith(entryRow.name)
                     }
 
                     swipe.onCompleted: {
@@ -235,25 +250,25 @@ Page {
 
                 }
 
-                ToolButton {
+                MenuToolButton {
                     id: cptMenuButton
 
-                    icon.source: "/icons/material/ic_more_horiz.svg"
+                    visible: !rowSelection.active
 
-                    onClicked: {
-                        PlatformAdaptor.vibrateBrief()
-                        cptMenu.open()
-                    }
-
-                    AutoSizingMenu {
+                    menu: AutoSizingMenu {
                         id: cptMenu
+
+                        // Cascade the submenus. A submenu that replaces its
+                        // menu does not take the Android Back key: Back would
+                        // close the page instead of the submenu.
+                        cascade: true
 
                         // The 'Save…' submenu applies to Android only. Submenu entries
                         // cannot be hidden declaratively, so remove it on other platforms.
-                        Component.onCompleted: if (!page.isAndroid) cptMenu.removeMenu(saveMenu)
+                        Component.onCompleted: if (!Global.isAndroid) cptMenu.removeMenu(saveMenu)
 
                         AutoSizingMenu {
-                            title: page.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
+                            title: Global.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
 
                             MenuItem {
                                 text: qsTr("… to GeoJSON file")
@@ -272,9 +287,9 @@ Page {
                                         shareErrorDialog.open()
                                         return
                                     }
-                                    if (page.isAndroid)
+                                    if (Global.isAndroid)
                                         Global.toast.doToast(qsTr("Flight route shared"))
-                                    else if(!page.isIos)
+                                    else if(!Global.isIos)
                                         Global.toast.doToast(qsTr("Flight route exported"))
                                 }
                             }
@@ -296,9 +311,9 @@ Page {
                                         shareErrorDialog.open()
                                         return
                                     }
-                                    if (page.isAndroid)
+                                    if (Global.isAndroid)
                                         Global.toast.doToast(qsTr("Flight route shared"))
-                                    else if (!page.isIos)
+                                    else if (!Global.isIos)
                                         Global.toast.doToast(qsTr("Flight route exported"))
                                 }
                             }
@@ -408,6 +423,8 @@ Page {
             clip: true
 
             model: NameFilterProxyModel {
+                id: libraryProxy
+
                 sourceModel: Librarian.routesModel
                 filter: textInput.filter
             }
@@ -482,6 +499,25 @@ Page {
             Global.toast.doToast(qsTr("Flight route removed from device"))
         }
         onRejected: removeDialog.close()
+    }
+
+    LongTextDialog {
+        id: removeSelectedDialog
+
+        title: rowSelection.count === 1 ? qsTr("Remove Selected Flight Route?")
+                                        : qsTr("Remove Selected Flight Routes?")
+        text: rowSelection.count === 1 ? qsTr("Once removed, the selected flight route cannot be restored.")
+                                       : qsTr("Once removed, the selected flight routes cannot be restored.")
+        standardButtons: Dialog.No | Dialog.Yes
+
+        onAccepted: {
+            // Copy the keys first: the selection loses removed routes
+            const names = Array.from(rowSelection.keys)
+            for (const name of names)
+                Librarian.remove(Librarian.Routes, name)
+            Global.toast.doToast(names.length === 1 ? qsTr("Flight route removed from device") : qsTr("Flight routes removed from device"))
+            rowSelection.clear()
+        }
     }
 
     CenteringDialog {

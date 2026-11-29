@@ -38,6 +38,12 @@ Item {
     property StackView stackView
     property Toast toast
 
+    // Platform flags. The platform does not change at run time.
+    readonly property bool isAndroid: Qt.platform.os === "android"
+    readonly property bool isIos: Qt.platform.os === "ios"
+    readonly property bool isAndroidOrIos: isAndroid || isIos
+    readonly property bool isDesktop: !isAndroidOrIos
+
     // Open the manual page pageUrl (relative to the manual root). This uses
     // the external browser where possible and an in-app viewer otherwise.
     function openManual(pageUrl) {

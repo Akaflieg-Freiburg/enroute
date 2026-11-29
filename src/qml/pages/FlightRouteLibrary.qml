@@ -35,10 +35,6 @@ Page {
     title: qsTr("Flight Route Library")
     focus: true
 
-    property bool isIos: Qt.platform.os === "ios"
-    property bool isAndroid: Qt.platform.os === "android"
-    property bool isAndroidOrIos: isAndroid || isIos
-
     // Receives active focus when the page becomes current (see main.qml), so the
     // list responds to Return/Enter and Home/End navigation.
     property Item defaultFocusItem: wpList
@@ -80,7 +76,7 @@ Page {
         ToolButton {
             id: headerMenuToolButton
 
-            visible: !page.isIos
+            visible: !Global.isIos
 
             anchors.verticalCenter: parent.verticalCenter
 
@@ -105,14 +101,14 @@ Page {
                     onTriggered: {
                         PlatformAdaptor.vibrateBrief()
                         highlighted = false
-                        if (page.isIos) {
+                        if (Global.isIos) {
                             Global.dialogLoader.active = false
                             Global.dialogLoader.setSource("../dialogs/LongTextDialog.qml", {
                                                               title: qsTr("Import files"),
                                                               text: qsTr("Locate your file in the browser, then select 'Open with' from the share menu, and choose Enroute"),
                                                               standardButtons: Dialog.Ok})
                             Global.dialogLoader.active = true
-                        } else if (page.isAndroid) {
+                        } else if (Global.isAndroid) {
                             FileExchange.openFilePicker("")
                         } else {
                             importFileDialog.open()
@@ -255,10 +251,10 @@ Page {
 
                         // The 'Save…' submenu applies to Android only. Submenu entries
                         // cannot be hidden declaratively, so remove it on other platforms.
-                        Component.onCompleted: if (!page.isAndroid) cptMenu.removeMenu(saveMenu)
+                        Component.onCompleted: if (!Global.isAndroid) cptMenu.removeMenu(saveMenu)
 
                         AutoSizingMenu {
-                            title: page.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
+                            title: Global.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
 
                             MenuItem {
                                 text: qsTr("… to GeoJSON file")
@@ -277,9 +273,9 @@ Page {
                                         shareErrorDialog.open()
                                         return
                                     }
-                                    if (page.isAndroid)
+                                    if (Global.isAndroid)
                                         Global.toast.doToast(qsTr("Flight route shared"))
-                                    else if(!page.isIos)
+                                    else if(!Global.isIos)
                                         Global.toast.doToast(qsTr("Flight route exported"))
                                 }
                             }
@@ -301,9 +297,9 @@ Page {
                                         shareErrorDialog.open()
                                         return
                                     }
-                                    if (page.isAndroid)
+                                    if (Global.isAndroid)
                                         Global.toast.doToast(qsTr("Flight route shared"))
-                                    else if (!page.isIos)
+                                    else if (!Global.isIos)
                                         Global.toast.doToast(qsTr("Flight route exported"))
                                 }
                             }

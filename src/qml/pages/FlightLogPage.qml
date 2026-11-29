@@ -34,10 +34,6 @@ Page {
     id: page
     title: qsTr("Flight Log")
 
-    property bool isAndroid: Qt.platform.os === "android"
-    property bool isIos: Qt.platform.os === "ios"
-    property bool isAndroidOrIos: isAndroid || isIos
-
     // Selection state
     property bool selectionMode: false
     property var selectedUuids: []
@@ -115,7 +111,7 @@ Page {
     // error dialog itself; emptyText if there is no data. Returns true on
     // success.
     function shareData(data, format, fileName, emptyText) {
-        const title = page.isAndroidOrIos ? qsTr("Error Sharing Data") : qsTr("Error Exporting Data")
+        const title = Global.isAndroidOrIos ? qsTr("Error Sharing Data") : qsTr("Error Exporting Data")
         if (data.byteLength === 0) {
             page.showError(title, emptyText)
             return false
@@ -252,7 +248,7 @@ Page {
 
                 // The 'Save…' submenu applies to Android only. Submenu entries
                 // cannot be hidden declaratively, so remove it on other platforms.
-                Component.onCompleted: if (!page.isAndroid) headerMenuX.removeMenu(headerSaveMenu)
+                Component.onCompleted: if (!Global.isAndroid) headerMenuX.removeMenu(headerSaveMenu)
 
                 MenuItem {
                     text: qsTr("Automatic flight detection")
@@ -290,7 +286,7 @@ Page {
 
                 // Formats in submenus, as in the route editor
                 AutoSizingMenu {
-                    title: page.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
+                    title: Global.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
                     enabled: page.hasActionTarget
 
                     MenuItem {
@@ -301,7 +297,7 @@ Page {
                             highlighted = false
                             if (page.shareData(FlightLog.exportToForeFlight(page.selectedUuids), "csv",
                                                qsTr("Flight Log"), qsTr("No data to export."))) {
-                                Global.toast.doToast(page.isAndroidOrIos ? qsTr("Flight log shared") : qsTr("Flight log exported"))
+                                Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Flight log shared") : qsTr("Flight log exported"))
                                 page.exitSelectionMode()
                             }
                         }
@@ -315,7 +311,7 @@ Page {
                             highlighted = false
                             if (page.shareData(FlightLog.exportToJSON(page.selectedUuids), "json",
                                                qsTr("Flight Log"), qsTr("No data to export."))) {
-                                Global.toast.doToast(page.isAndroidOrIos ? qsTr("Flight log shared") : qsTr("Flight log exported"))
+                                Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Flight log shared") : qsTr("Flight log exported"))
                                 page.exitSelectionMode()
                             }
                         }
@@ -357,14 +353,14 @@ Page {
                     onTriggered: {
                         PlatformAdaptor.vibrateBrief()
                         highlighted = false
-                        if (page.isIos) {
+                        if (Global.isIos) {
                             Global.dialogLoader.active = false
                             Global.dialogLoader.setSource("../dialogs/LongTextDialog.qml", {
                                                               title: qsTr("Import files"),
                                                               text: qsTr("Locate your file in the browser, then select 'Open with' from the share menu, and choose Enroute"),
                                                               standardButtons: Dialog.Ok})
                             Global.dialogLoader.active = true
-                        } else if (page.isAndroid) {
+                        } else if (Global.isAndroid) {
                             FileExchange.openFilePicker("")
                         } else {
                             importFlightLogDialog.open()
@@ -751,7 +747,7 @@ Page {
 
                     // The 'Save…' submenu applies to Android only. Submenu entries
                     // cannot be hidden declaratively, so remove it on other platforms.
-                    Component.onCompleted: if (!page.isAndroid) cptMenu.removeMenu(rowSaveMenu)
+                    Component.onCompleted: if (!Global.isAndroid) cptMenu.removeMenu(rowSaveMenu)
 
                     Action {
                         text: FlightLog.displayedTrackUuid === flightRow.flight.uuidString ? qsTr("Hide from Map") : qsTr("Show on Map")
@@ -768,7 +764,7 @@ Page {
                     }
 
                     AutoSizingMenu {
-                        title: page.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
+                        title: Global.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
 
                         MenuItem {
                             text: qsTr("… to ForeFlight CSV file")
@@ -777,7 +773,7 @@ Page {
                                 PlatformAdaptor.vibrateBrief()
                                 if (page.shareData(FlightLog.exportToForeFlight([flightRow.flight.uuidString]), "csv",
                                                    flightRow.flight.suggestedFilename(), qsTr("No data to export."))) {
-                                    Global.toast.doToast(page.isAndroidOrIos ? qsTr("Flight shared") : qsTr("Flight exported"))
+                                    Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Flight shared") : qsTr("Flight exported"))
                                 }
                             }
                         }
@@ -789,7 +785,7 @@ Page {
                                 PlatformAdaptor.vibrateBrief()
                                 if (page.shareData(FlightLog.exportToJSON([flightRow.flight.uuidString]), "json",
                                                    flightRow.flight.suggestedFilename(), qsTr("No data to export."))) {
-                                    Global.toast.doToast(page.isAndroidOrIos ? qsTr("Flight shared") : qsTr("Flight exported"))
+                                    Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Flight shared") : qsTr("Flight exported"))
                                 }
                             }
                         }
@@ -802,7 +798,7 @@ Page {
                                 PlatformAdaptor.vibrateBrief()
                                 if (page.shareData(FlightLog.exportToIGC(flightRow.flight.uuidString), "igc",
                                                    flightRow.flight.suggestedFilename(), qsTr("Track data could not be read."))) {
-                                    Global.toast.doToast(page.isAndroidOrIos ? qsTr("Track shared") : qsTr("Track exported"))
+                                    Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Track shared") : qsTr("Track exported"))
                                 }
                             }
                         }

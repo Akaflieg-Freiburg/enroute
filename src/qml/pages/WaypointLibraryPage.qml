@@ -33,11 +33,6 @@ import "../dialogs"
 import "../items"
 
 Page {
-    property bool isIos: Qt.platform.os === "ios"
-    property bool isAndroid: Qt.platform.os === "android"
-    property bool isAndroidOrIos: isAndroid || isIos
-
-
     id: page
     title: qsTr("Waypoint Library")
     focus: true
@@ -100,7 +95,7 @@ Page {
 
                 // The 'Save…' submenu applies to Android only. Submenu entries
                 // cannot be hidden declaratively, so remove it on other platforms.
-                Component.onCompleted: if (!page.isAndroid) headerMenuX.removeMenu(saveMenu)
+                Component.onCompleted: if (!Global.isAndroid) headerMenuX.removeMenu(saveMenu)
 
                 MenuItem {
                     id: menuImport
@@ -110,14 +105,14 @@ Page {
                     onTriggered: {
                         PlatformAdaptor.vibrateBrief()
                         highlighted = false
-                        if (page.isIos) {
+                        if (Global.isIos) {
                             Global.dialogLoader.active = false
                             Global.dialogLoader.setSource("../dialogs/LongTextDialog.qml", {
                                                               title: qsTr("Import files"),
                                                               text: qsTr("Locate your file in the browser, then select 'Open with' from the share menu, and choose Enroute"),
                                                               standardButtons: Dialog.Ok})
                             Global.dialogLoader.active = true
-                        } else if (page.isAndroid) {
+                        } else if (Global.isAndroid) {
                             FileExchange.openFilePicker("")
                         } else {
                             importFileDialog.open()
@@ -170,7 +165,7 @@ Page {
                                 shareErrorDialog.open()
                                 return
                             }
-                            if (page.isAndroidOrIos)
+                            if (Global.isAndroidOrIos)
                                 Global.toast.doToast(qsTr("Waypoint library shared"))
                             else
                                 Global.toast.doToast(qsTr("Waypoint library exported"))
@@ -193,7 +188,7 @@ Page {
                                 shareErrorDialog.open()
                                 return
                             }
-                            if (page.isAndroidOrIos)
+                            if (Global.isAndroidOrIos)
                                 Global.toast.doToast(qsTr("Waypoint library shared"))
                             else
                                 Global.toast.doToast(qsTr("Waypoint library exported"))

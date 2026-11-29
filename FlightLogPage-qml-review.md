@@ -24,7 +24,7 @@ The page is clean at the type level: the project's `all_qmllint` target reports 
 | F-13 | ScrollIndicator override | Low | Code read | Done |
 | F-14 | Row has no `clicked()` contract and no primary action | Low | Code read | Done |
 | F-15 | Dead code | Low | Analysis trace | Done |
-| F-16 | Missing `readonly` on platform flags | Low | Analysis trace | Open |
+| F-16 | Missing `readonly` on platform flags | Low | Analysis trace | Done |
 | F-17 | iOS: after a resume on a new tile-server port, the map keeps a style that points at the old port. **iOS test list also covers the FilterField Enter key (F-14).** | Medium | Code read | Fixed, not tested on iOS |
 
 "Code read" means I checked the decisive lines myself. "Analysis trace" means the finding rests on a traced reading of the project and Qt 6.12.1 sources that I did not repeat. The app itself was not launched for this review.
@@ -341,10 +341,13 @@ Four further points need a run to settle and are listed under [To verify](#to-ve
 - **Done (2026-11-28)**: removed the four empty `onRejected` handlers (`removeTrackDialog`, `removeDialog`, `removeSelectedDialog`, `endFlightDialog`; CenteringDialog's own `onRejected` still vibrates, as both handlers run) and the five unused ids (`backButton`, `lbl`, `detectionStatusLabel`, `editButton`, `cptMenuButton`); 18 lines removed, none added. The `onRejected` of the file dialog stays: that dialog is no CenteringDialog and needs its own vibration. The `cascade: true` point was resolved by F-12: the header menu now has submenus and needs it. Sibling pages with similar unused ids were not touched.
 - **Test**: build and `all_qmllint` clean. Emulator: swipe → "Remove Flight?" → No: dialog closes, row back in place, flight kept; selection mode → "Remove Selected Flight…" → No: dialog closes, selection mode and selection kept; pencil button opens the editor; ⋮ opens the row menu. No QML warnings; database unchanged; in the settings only the map position the app saves at each start changed.
 
-### F-16 Missing `readonly` on platform flags
+### F-16 Missing `readonly` on platform flags — done
 
 - **Where**: [FlightLogPage.qml:37-39](src/qml/pages/FlightLogPage.qml#L37-L39)
 - `isAndroid`, `isIos` and `isAndroidOrIos` are bound once and never assigned. The sibling pages carry the same non-readonly pattern, so this is a codebase-wide nit rather than a defect of this page.
+- **Done (2026-11-29)**: the flags now live once in the [Global](src/qml/items/Global.qml) singleton, as `readonly` properties `isAndroid`, `isIos`, `isAndroidOrIos` and `isDesktop`. The five pages that declared their own copies (FlightLogPage, FlightRouteLibrary, FlightRouteEditor, WaypointLibraryPage, DataManagerPage) lost their declarations and use `Global.isAndroid` etc. [DecoratedListView](src/qml/items/DecoratedListView.qml) keeps its read-only `isDesktop` property, now bound to `Global.isDesktop`. Not changed: the inline `Qt.platform.os` comparisons elsewhere (main.qml, WaypointEditor, Global's own `openManual()` and others); they could move to the flags in a separate, mechanical step.
+- **Test**: build and `all_qmllint` clean. Emulator: Flight Log header and row menus show "Share…" and "Save…" (the `Global.isAndroid` removal of "Save…" did not trigger); row "Share…" → "… to ForeFlight CSV file" opens the share sheet with "2026-11-21 FGHT.csv"; the route editor and the waypoint library show "Save…"; "Import…" in the route library and in the Map and Data Library opens the Android file picker (the `Global.isAndroid` branch). No QML warnings in the app's log. Not tested at run time: desktop and iOS; there the flags are false and the code paths are unchanged. The share toast was not captured (it expired behind the share sheet).
+- **Side finding (open)**: `openManual()` in [Global.qml](src/qml/items/Global.qml) tests `Qt.application.version < "6.7.0"`. That is the app's version (3.5.16), not Qt's, so on Android the manual always opens in the in-app viewer. Not investigated further.
 
 ### F-17 iOS: after a resume on a new tile-server port, the map keeps a style that points at the old port — fixed, not tested on iOS
 

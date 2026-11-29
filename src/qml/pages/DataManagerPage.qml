@@ -32,9 +32,6 @@ Page {
     id: pg
     objectName: "DataManagerPage"
 
-    property bool isIos: Qt.platform.os === "ios"
-    property bool isAndroid: Qt.platform.os === "android"
-
     title: qsTr("Map and Data Library")
 
     // Focus the SwipeView when the page becomes current (see main.qml). Its rows
@@ -237,14 +234,14 @@ Page {
                     onTriggered: {
                         PlatformAdaptor.vibrateBrief()
                         highlighted = false
-                        if (pg.isIos) {
+                        if (Global.isIos) {
                             Global.dialogLoader.active = false
                             Global.dialogLoader.setSource("../dialogs/LongTextDialog.qml", {
                                                               title: qsTr("Import files"),
                                                               text: qsTr("Locate your file in the browser, then select 'Open with' from the share menu, and choose Enroute"),
                                                               standardButtons: Dialog.Ok})
                             Global.dialogLoader.active = true
-                        } else if (pg.isAndroid) {
+                        } else if (Global.isAndroid) {
                             FileExchange.openFilePicker("")
                         } else {
                             importFileDialog.open()

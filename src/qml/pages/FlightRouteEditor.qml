@@ -38,9 +38,6 @@ Page {
     id: flightRoutePage
     title: qsTr("Route and Wind")
 
-    property bool isIos: Qt.platform.os === "ios"
-    property bool isAndroid: Qt.platform.os === "android"
-    property bool isAndroidOrIos: isAndroid || isIos
     property angle staticAngle
     property speed staticSpeed
 
@@ -103,7 +100,7 @@ Page {
 
                 // The 'Save…' submenu applies to Android only. Submenu entries
                 // cannot be hidden declaratively, so remove it on other platforms.
-                Component.onCompleted: if (!flightRoutePage.isAndroid) headerMenuX.removeMenu(saveMenu)
+                Component.onCompleted: if (!Global.isAndroid) headerMenuX.removeMenu(saveMenu)
 
                 MenuItem {
                     text: qsTr("View Library…")
@@ -136,14 +133,14 @@ Page {
                     onTriggered: {
                         PlatformAdaptor.vibrateBrief()
                         highlighted = false
-                        if (flightRoutePage.isIos) {
+                        if (Global.isIos) {
                             Global.dialogLoader.active = false
                             Global.dialogLoader.setSource("../dialogs/LongTextDialog.qml", {
                                                               title: qsTr("Import files"),
                                                               text: qsTr("Locate your file in the browser, then select 'Open with' from the share menu, and choose Enroute"),
                                                               standardButtons: Dialog.Ok})
                             Global.dialogLoader.active = true
-                        } else if (flightRoutePage.isAndroid) {
+                        } else if (Global.isAndroid) {
                             FileExchange.openFilePicker("")
                         } else {
                             importFileDialog.open()
@@ -178,7 +175,7 @@ Page {
                 }
 
                 AutoSizingMenu {
-                    title: flightRoutePage.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
+                    title: Global.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
                     enabled: (Navigator.flightRoute.size > 0) && (sv.currentIndex === 0)
 
                     MenuItem {
@@ -197,9 +194,9 @@ Page {
                                 shareErrorDialog.open()
                                 return
                             }
-                            if (flightRoutePage.isAndroid)
+                            if (Global.isAndroid)
                                 Global.toast.doToast(qsTr("Flight route shared"))
-                            else if (!flightRoutePage.isIos)
+                            else if (!Global.isIos)
                                 Global.toast.doToast(qsTr("Flight route exported"))
                         }
                     }
@@ -220,7 +217,7 @@ Page {
                                 shareErrorDialog.open()
                                 return
                             }
-                            if (flightRoutePage.isAndroid)
+                            if (Global.isAndroid)
                                 Global.toast.doToast(qsTr("Flight route shared"))
                             else
                                 Global.toast.doToast(qsTr("Flight route exported"))
@@ -243,7 +240,7 @@ Page {
                                 shareErrorDialog.open()
                                 return
                             }
-                            if (flightRoutePage.isAndroid)
+                            if (Global.isAndroid)
                                 Global.toast.doToast(qsTr("Flight route shared"))
                             else
                                 Global.toast.doToast(qsTr("Flight route exported"))
@@ -266,7 +263,7 @@ Page {
                                 shareErrorDialog.open()
                                 return
                             }
-                            if (flightRoutePage.isAndroid)
+                            if (Global.isAndroid)
                                 Global.toast.doToast(qsTr("Flight route shared"))
                             else
                                 Global.toast.doToast(qsTr("Flight route exported"))

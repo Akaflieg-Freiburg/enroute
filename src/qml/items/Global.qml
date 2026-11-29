@@ -233,6 +233,15 @@ Item {
     // gives the regular keyboard on its number layer instead.
     readonly property int digitsInputHint: (Qt.platform.os === "ios") ? Qt.ImhPreferNumbers : Qt.ImhDigitsOnly
 
+    // Input method hint for time fields ("hh:mm"). Qt on iOS ignores ImhTime
+    // and would show the letter keyboard with word suggestions; ImhPreferNumbers
+    // gives the numbers-and-punctuation keyboard (digits, colon, Return). Not on
+    // Android: there, ImhPreferNumbers takes precedence over ImhTime and gives a
+    // number pad, often without a colon. ImhNoPredictiveText is for iOS; Android
+    // ignores it for time fields.
+    readonly property int timeInputHint: (Qt.platform.os === "ios") ? (Qt.ImhTime | Qt.ImhPreferNumbers | Qt.ImhNoPredictiveText)
+                                                                     : (Qt.ImhTime | Qt.ImhNoPredictiveText)
+
 
     //
     // Permissions

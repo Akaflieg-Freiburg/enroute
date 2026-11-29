@@ -25,7 +25,7 @@ The page is clean at the type level: the project's `all_qmllint` target reports 
 | F-14 | Row has no `clicked()` contract and no primary action | Low | Code read | Done |
 | F-15 | Dead code | Low | Analysis trace | Done |
 | F-16 | Missing `readonly` on platform flags | Low | Analysis trace | Done |
-| F-17 | iOS: after a resume on a new tile-server port, the map keeps a style that points at the old port. **iOS test list also covers the FilterField Enter key (F-14).** | Medium | Code read | Fixed, not tested on iOS |
+| F-17 | iOS: after a resume on a new tile-server port, the map keeps a style that points at the old port. **iOS test list also covers the FilterField Enter key (F-14).** | Medium | Code read | **Done**, tested on iOS Simulator |
 
 "Code read" means I checked the decisive lines myself. "Analysis trace" means the finding rests on a traced reading of the project and Qt 6.12.1 sources that I did not repeat. The app itself was not launched for this review.
 
@@ -121,7 +121,7 @@ Four further points need a run to settle and are listed under [To verify](#to-ve
   - Selection mode with the filter field focused and the keyboard open: the first Back closes the keyboard and keeps the selection; the second leaves selection mode.
   - Settings page (no hook), Back: back to the map.
   - No QML warnings in logcat.
-  - Not tested: Escape on the desktop.
+  - **Tested on macOS** (2026-11-29; offscreen, Qt test-mode data, three flights, real key and mouse events): with the map focused, as after closing the drawer, open the page, long-press a row (selection mode, one row selected), Escape → selection mode ends, the page stays. Same with the filter field focused, and after closing the flight editor with Escape. A second Escape outside selection mode does nothing.
 - **Still open**: [Manual.qml:113](src/qml/pages/Manual.qml#L113) has the same focus problem for its WebView "go back" and could move to `handleBack()`.
 - **To discuss**: The `onClosing` fallback in `main.qml` bypasses page-level key handlers when the window rather than the StackView has focus. Is a page-level "can go back" hook worth adding for both paths?
 
@@ -256,7 +256,7 @@ Four further points need a run to settle and are listed under [To verify](#to-ve
   - One flight selected: "Selected: 1", "Remove Selected Flight…", "Remove Selected Flight?" with "…the selected flight record…", toast "Flight removed".
   - Two flights selected: "Selected: 2", "Remove Selected Flights…", the plural dialog, toast "Flights removed".
   - No QML warnings in logcat.
-  - Not tested at runtime: the desktop import dialog in FlightLogPage.qml (same call as `ImportManager.qml`) and the Decoder strings (rare METAR groups).
+  - Not tested at runtime: the Decoder strings (rare METAR groups). The desktop import is tested, see F-12.
 
 ### F-11 Long comments break mid-word; time line has loose ends — done
 
@@ -312,7 +312,7 @@ Four further points need a run to settle and are listed under [To verify](#to-ve
   - Header "Save as ForeFlight CSV…" in selection mode: suggests "Flight Log.csv"; after saving, the page leaves selection mode; after cancelling, it stays in selection mode (F-04).
   - "Share IGC Track…" with the track file unreadable (`chmod 000`): dialog "Error Sharing Data" / "Track data could not be read.".
   - No QML warnings in logcat.
-  - Not tested at runtime: the desktop export and import dialogs (titles "Error Exporting Data", "Error Importing Data").
+  - **Tested on macOS** (2026-11-29; offscreen, Qt test-mode data): export via `shareData()` with the Qt file dialog — cancel shows no error; a read-only folder gives "Error Exporting Data" with file name and reason; empty data gives the same title; JSON and CSV files are written. Import through the FileDialog's `accepted()` handler (the native macOS panel itself cannot be scripted): a broken file gives "Error Importing Data"; flights already in the log are not added again; removed flights come back, also from a path with spaces and umlauts.
 - **Note**: `FileExchange_Android::contentToTempFile()` applies `QString::arg()` to the file name. A "%1" in a free-text airfield name would be replaced by a timestamp in the shared file name. Pre-existing, and harmless otherwise.
 
 ### F-13 ScrollIndicator override — done
@@ -349,7 +349,7 @@ Four further points need a run to settle and are listed under [To verify](#to-ve
 - **Test**: build and `all_qmllint` clean. Emulator: Flight Log header and row menus show "Share…" and "Save…" (the `Global.isAndroid` removal of "Save…" did not trigger); row "Share…" → "… to ForeFlight CSV file" opens the share sheet with "2026-11-21 FGHT.csv"; the route editor and the waypoint library show "Save…"; "Import…" in the route library and in the Map and Data Library opens the Android file picker (the `Global.isAndroid` branch). No QML warnings in the app's log. Not tested at run time: desktop and iOS; there the flags are false and the code paths are unchanged. The share toast was not captured (it expired behind the share sheet).
 - **Side finding**: `openManual()` in [Global.qml](src/qml/items/Global.qml) tested `Qt.application.version < "6.7.0"`. That is the app's version (3.5.16), not Qt's; as a string comparison it was always true, also when the line came in (June 2024, app 2.x), so on Android the manual always opened in the in-app viewer. Read as a Qt-version test it would always be false, since the project requires Qt 6.9. **Done (2026-11-29):** the test is now `global.isAndroidOrIos`, which keeps the shipped behaviour: Android and iOS use the in-app viewer (Manual.qml), as does "Read manual" in the main menu; the desktop uses the external browser. The comment above the function says so. Test: build and `all_qmllint` clean. Emulator: the Settings help button opens the in-app manual at "Settings"; Back returns to Settings; "Connect to a traffic receiver…" opens it at "Sense and Avoid"; the app stays in front throughout. No QML warnings. Desktop not run (path unchanged; it would open the real browser).
 
-### F-17 iOS: after a resume on a new tile-server port, the map keeps a style that points at the old port — fixed, not tested on iOS
+### F-17 iOS: after a resume on a new tile-server port, the map keeps a style that points at the old port — done, tested on iOS Simulator
 
 Found on 2026-11-28 while fixing the leftover style files (side finding under F-12). The finding is not in FlightLogPage.qml.
 
@@ -371,6 +371,13 @@ Found on 2026-11-28 while fixing the leftover style files (side finding under F-
      - Map and Data Library, Maps tab: type "Ken". Return reads "Done" and only closes the keyboard; no download starts.
      - Flight editor: Departure → Return still moves on (or closes the keyboard) as before the change.
      - FilterField inherits the iOS input-method event filter of TextInputField (QTBUG-80790); check that it does not swallow Return. If Return does nothing on iOS, compare with a build without the `EnterKey.type` line to see whether the line or the filter is at fault.
+- **Tested (2026-11-29)**: iOS Simulator (iPhone 18 Pro, Qt 6.12.1, Debug, `-DFLIGHTLOG=ON`) with the installed Germany/France maps, and the macOS desktop. Temporary in-app harness (removed afterwards); suspension by bringing Settings to the front for 25 s (application state Suspended, then Active), then the map moved to a new place.
+  1. macOS, real launch: the map shows; one file in `~/Library/Caches/<org>/<app>/mapStyles/`; night mode on and off each replace it (new name, old file gone); the folder is empty after quitting.
+  2. iOS, forced port change: each resume gives a new port and a new style file; only one file remains; the base map loads at the new place. With the old handler, the style keeps the old port after the resume, and the aviation layers (airspaces, airfields) disappear; the base map showed only where MapLibre had cached tiles. So the symptom differs from step 4 of the description, and the fix is confirmed.
+  3. iOS, normal resume, three times: port and style file unchanged, the base map loads at each new place.
+  4. iOS, Enter key (via `insertText:` on the first responder, which is what UIKit does when the key is tapped): Weather "L" + Return (key shows →, "Go") opens the METAR dialog of the first station; Flight Log "EDN" + Return opens the editor for EDNY; Maps tab "Ken" + Return (key shows ✓, "Done") closes the keyboard, no download. Flight editor: Return (›, "Next") moves Departure → Arrival → Off-block, typing "1150" advances to Takeoff, Return moves on to On-block, whose key is ✓ and closes the keyboard. The focused field always stayed above the keyboard. The input-method filter of TextInputField does not swallow Return.
+  5. iOS, first start: the map shows; the style file is in `Library/Caches/<org>/<app>/mapStyles/`.
+- **Side finding (iOS)**: the editor's time fields bring up the full letter keyboard with word suggestions. Qt's iOS plugin ignores `Qt.ImhTime` (qiostextresponder.mm maps only Url, Email, Digits, Dialable, Latin, PreferNumbers/FormattedNumbers, DecimalNumbers). `Qt.ImhPreferNumbers` would give the numbers-and-punctuation keyboard (digits, colon, Return); `Qt.ImhNoPredictiveText` would drop the suggestions. **Fixed (2026-11-29)**: new `Global.timeInputHint` in [Global.qml](src/qml/items/Global.qml), used by the editor's TimeField: `ImhTime | ImhPreferNumbers | ImhNoPredictiveText` on iOS, `ImhTime | ImhNoPredictiveText` elsewhere. Not on Android, because Qt's Android plugin (QtEditText.java) checks ImhPreferNumbers before ImhTime and would give a number pad without a colon; ImhNoPredictiveText has no effect on Android's date/time input type. Simulator: the time fields now show the numbers-and-punctuation keyboard with colon, Next (›) and Done (✓), no suggestion bar; typing "1150" still advances, Return still moves on. `all_qmllint` clean, smoke test passes.
 - **Related iOS notes**:
   - The style files now live in `<CacheLocation>/mapStyles/` on all platforms, and the directory is emptied at each start. On iOS this is `Library/Caches` inside the app container; check that the map shows on the first start.
   - Style files left by earlier versions in the iOS temporary directory are not removed (that clean-up is Android-only). iOS purges the temporary directory itself, so this needs no action.

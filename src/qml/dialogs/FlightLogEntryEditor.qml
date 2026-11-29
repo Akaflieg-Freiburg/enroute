@@ -268,7 +268,7 @@ CenteringDialog {
         rightPadding: clearButtonSpace + (dayMarker.text === "" ? 0 : dayMarker.implicitWidth + 0.5 * font.pixelSize)
 
         placeholderText: qsTr("hh:mm")
-        inputMethodHints: Qt.ImhTime
+        inputMethodHints: Global.timeInputHint
 
         // Digits and colon only. This filters the input; whether the text is
         // a time is decided by FlightLog.isValidTime(). Do not put the format

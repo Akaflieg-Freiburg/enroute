@@ -23,7 +23,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 // The selection of a page's selection mode, as on the Flight Log page: a long
-// press on a row starts the mode with that row selected, taps then add or
+// press on a row starts the mode with that row selected (startWith()), a
+// header button starts it with nothing selected (start()), taps then add or
 // remove rows, and the header (SelectionHeader) shows an X, the number of
 // selected rows and the actions on them.
 //
@@ -67,6 +68,11 @@ QtObject {
             selection.keys = selection.keys.filter(k => k !== key)
         else
             selection.keys = selection.keys.concat([key])
+    }
+
+    // Starts the selection mode with nothing selected; for a header button
+    function start() {
+        selection.active = true
     }
 
     // Starts the selection mode with key selected; for a long press on a row

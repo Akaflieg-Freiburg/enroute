@@ -865,14 +865,17 @@ Page {
             // list: there it left no room for the list on landscape phones.
             // On narrow screens both buttons shrink and elide their text. The
             // spacers center the buttons; they take the space left over once
-            // the buttons have their full width.
+            // the buttons have their full width. The layout rounds sizes down
+            // to whole pixels, so round the maximum up: with a fractional
+            // implicitWidth as maximum, the text was elided by a fraction of
+            // a pixel.
             RowLayout {
                 Item { Layout.fillWidth: true }
 
                 Button {
                     flat: true
                     Layout.fillWidth: true
-                    Layout.maximumWidth: implicitWidth
+                    Layout.maximumWidth: Math.ceil(implicitWidth)
                     text: qsTr("Add Flight")
                     icon.source: "/icons/material/ic_add_circle.svg"
 
@@ -908,7 +911,7 @@ Page {
                 // ICAO airport, GPS issues).
                 Button {
                     Layout.fillWidth: true
-                    Layout.maximumWidth: implicitWidth
+                    Layout.maximumWidth: Math.ceil(implicitWidth)
 
                     visible: FlightLog.detectionState === FlightDetector.InFlight
                           || FlightLog.detectionState === FlightDetector.LandingPhase

@@ -33,7 +33,8 @@ namespace GeoMaps
     /*! \brief Library of user-defined waypoints
      *
      *  This class holds the list of user-defined waypoints, sorted by name, and
-     *  exposes it as a list model with the roles 'waypoint' and 'name'. The
+     *  exposes it as a list model with the roles 'waypoint', 'name' and
+     *  'entryId'. The
      *  library is loaded from a GeoJSON file on construction and saved every
      *  time that a change is made.
      *
@@ -77,8 +78,19 @@ namespace GeoMaps
             WaypointRole = Qt::UserRole + 1,
 
             /*! \brief Name of the waypoint, a QString */
-            NameRole
+            NameRole,
+
+            /*! \brief Identity of the library entry, a QString
+             *
+             *  The identity is assigned when the entry is added or the
+             *  library is loaded, and kept when the entry is edited with
+             *  replace(). It is not stored in the file, so it changes
+             *  between runs of the app. It identifies an entry among equal
+             *  waypoints, for instance in a selection of rows.
+             */
+            EntryIdRole
         };
+        Q_ENUM(Role)
 
 
         //
@@ -115,7 +127,10 @@ namespace GeoMaps
          *
          * @returns Property GeoJSON
          */
-        [[nodiscard]] QByteArray GeoJSON() const;
+        [[nodiscard]] QByteArray GeoJSON() const
+        {
+            return toGeoJSON();
+        }
 
 
         //
@@ -221,6 +236,17 @@ namespace GeoMaps
          */
         Q_INVOKABLE bool remove(const GeoMaps::Waypoint &waypoint);
 
+        /*! \brief Remove entries
+         *
+         *  Removes the entries with the given identities, see EntryIdRole.
+         *  Identities that are not in the library are ignored.
+         *
+         *  @param entryIds Identities of the entries to be removed
+         *
+         *  @returns Number of entries removed
+         */
+        Q_INVOKABLE qsizetype removeEntries(const QStringList& entryIds);
+
         /*! \brief Replace waypoint
          *
          * Replaces the first waypoint from the list that matches the given
@@ -249,15 +275,28 @@ namespace GeoMaps
          */
         [[nodiscard]] Q_INVOKABLE QString save(QString fileName = {}) const;
 
+        /*! \brief Serialize into GeoJSON document
+         *
+         * @param entryIds Identities of the entries to include, see
+         * EntryIdRole. If empty, the whole library is included.
+         *
+         * @returns QByteArray containing a GeoJSON document, in the format
+         * of the library file
+         */
+        [[nodiscard]] Q_INVOKABLE QByteArray toGeoJSON(const QStringList& entryIds = {}) const;
+
         /*! \brief Serialize into GPX document
          *
-         * This method serialises the current library as a GPX document. The
+         * This method serialises the library as a GPX document. The
          * document conforms to the specification outlined
          * [here](https://www.topografix.com/gpx.asp)
          *
-         * @returns QByteArray containing GPX data describing the flight route
+         * @param entryIds Identities of the entries to include, see
+         * EntryIdRole. If empty, the whole library is included.
+         *
+         * @returns QByteArray containing GPX data describing the waypoints
          */
-        [[nodiscard]] Q_INVOKABLE QByteArray toGpx() const;
+        [[nodiscard]] Q_INVOKABLE QByteArray toGpx(const QStringList& entryIds = {}) const;
 
     signals:
         /*! \brief Notification signal for the property with the same name
@@ -277,11 +316,28 @@ namespace GeoMaps
         // Sorts a list of waypoints by name
         static void sortByName(QList<GeoMaps::Waypoint>& waypoints);
 
+        // A new identity for a library entry, see EntryIdRole
+        [[nodiscard]] QString newEntryId();
+
+        // Assigns new identities to all entries. Call between
+        // beginResetModel() and endResetModel().
+        void assignNewEntryIds();
+
+        // Waypoints of the entries with the given identities, in library
+        // order; all waypoints if entryIds is empty
+        [[nodiscard]] QList<GeoMaps::Waypoint> waypointsFor(const QStringList& entryIds) const;
+
         // Standard file name for save() and loadFromGeoJGON() methods
         QString stdFileName{QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/waypoint library.geojson"};
 
         // Acutual list of waypoints, sorted by name
         QList<GeoMaps::Waypoint> m_waypoints;
+
+        // Identities of the entries, parallel to m_waypoints
+        QStringList m_entryIds;
+
+        // Counter for newEntryId()
+        quint64 m_nextEntryId {1};
     };
 
 } // namespace GeoMaps

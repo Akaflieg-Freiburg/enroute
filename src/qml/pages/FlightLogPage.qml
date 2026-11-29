@@ -34,30 +34,28 @@ Page {
     id: page
     title: qsTr("Flight Log")
 
-    // Selection state
-    property bool selectionMode: false
-    property var selectedUuids: []
+    // Receives active focus when the page becomes current (see main.qml), so the
+    // list responds to Return/Enter and Home/End navigation, and Escape reaches
+    // handleBack() on the desktop.
+    property Item defaultFocusItem: flightList
+
+    // Selection mode, keyed by the UUIDs of the flights. The selection
+    // follows the list: a flight that leaves the list is deselected, so that
+    // the actions in selection mode only operate on flights that are on
+    // screen. A flight leaves the list when the filter hides it, or when it
+    // is removed from the flight log. Outside selection mode, export and
+    // clear operate on the whole flight log, regardless of the filter.
+    ListSelection {
+        id: rowSelection
+
+        model: flightProxy
+        keyRole: FlightLogModel.UuidRole
+    }
 
     // True if the export and remove actions have flights to operate on: the
     // selection in selection mode, the whole flight log otherwise.
-    readonly property bool hasActionTarget: selectionMode ? selectedUuids.length > 0
-                                                          : FlightLog.count > 0
-
-    function toggleSelection(uuid) {
-        var arr = page.selectedUuids.slice()
-        var pos = arr.indexOf(uuid)
-        if (pos >= 0) {
-            arr.splice(pos, 1)
-        } else {
-            arr.push(uuid)
-        }
-        page.selectedUuids = arr
-    }
-
-    function exitSelectionMode() {
-        page.selectionMode = false
-        page.selectedUuids = []
-    }
+    readonly property bool hasActionTarget: rowSelection.active ? rowSelection.count > 0
+                                                                : FlightLog.count > 0
 
     // Flights cannot be edited while a flight is being recorded. This also
     // keeps the editor from overwriting a landing that is detected while it is
@@ -91,7 +89,7 @@ Page {
             }
             page.savePending = false
             if (result === "") {
-                page.exitSelectionMode()
+                rowSelection.clear()
             }
         }
     }
@@ -154,11 +152,11 @@ Page {
     // whole flight log outside selection mode, as "csv" (ForeFlight) or
     // "json" (Flight Log JSON). Leaves selection mode on success.
     function shareFlights(format) {
-        const data = format === "csv" ? FlightLog.exportToForeFlight(page.selectedUuids)
-                                      : FlightLog.exportToJSON(page.selectedUuids)
+        const data = format === "csv" ? FlightLog.exportToForeFlight(rowSelection.keys)
+                                      : FlightLog.exportToJSON(rowSelection.keys)
         if (page.shareData(data, format, qsTr("Flight Log"), qsTr("No data to export."))) {
             Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Flight log shared") : qsTr("Flight log exported"))
-            page.exitSelectionMode()
+            rowSelection.clear()
         }
     }
 
@@ -166,8 +164,8 @@ Page {
     // selection mode, as "csv" or "json". Leaves selection mode once the save
     // has succeeded.
     function saveFlights(format) {
-        const data = format === "csv" ? FlightLog.exportToForeFlight(page.selectedUuids)
-                                      : FlightLog.exportToJSON(page.selectedUuids)
+        const data = format === "csv" ? FlightLog.exportToForeFlight(rowSelection.keys)
+                                      : FlightLog.exportToJSON(rowSelection.keys)
         page.saveData(data, format, qsTr("Flight Log"), qsTr("No data to export."), true)
     }
 
@@ -175,204 +173,19 @@ Page {
     // it pops the page. In selection mode, Back leaves selection mode, like the
     // X in the header. Returns true if the key was handled.
     function handleBack(): bool {
-        if (page.selectionMode) {
-            page.exitSelectionMode()
-            return true
-        }
-        return false
+        return rowSelection.handleBack()
     }
 
-    // The selection follows the list: a flight that leaves the list is
-    // deselected, so that the count in the header and the flights that the
-    // export and remove actions operate on in selection mode are always ones on
-    // screen. A flight leaves the list when the filter hides it, or when it is
-    // removed from the flight log. Outside selection mode, export and clear
-    // operate on the whole flight log, regardless of the filter.
-    Connections {
-        target: flightProxy
+    header: SelectionHeader {
+        selection: rowSelection
+        title: page.title
+        emptySelectionTitle: qsTr("Select flights")
 
-        function onRowsAboutToBeRemoved(parent, first, last) {
-            if (page.selectedUuids.length === 0) {
-                return
-            }
-            const leaving = []
-            for (let row = first; row <= last; ++row) {
-                leaving.push(flightProxy.data(flightProxy.index(row, 0), FlightLogModel.UuidRole))
-            }
-            page.selectedUuids = page.selectedUuids.filter((uuid) => leaving.indexOf(uuid) < 0)
-        }
-
-        function onModelAboutToBeReset() {
-            page.selectedUuids = []
-        }
-    }
-
-    header: PageHeader {
-
-        height: 60 + SafeInsets.top
-        leftPadding: SafeInsets.left
-        rightPadding: SafeInsets.right
-        topPadding: SafeInsets.top
-
-        // Back arrow; in selection mode an X that ends the selection, as in
-        // the selection bars of mail apps
-        ToolButton {
-            id: headerLeftButton
-
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-
-            display: AbstractButton.IconOnly
-            text: page.selectionMode ? qsTr("End Selection") : qsTr("Back")
-            icon.source: page.selectionMode ? "/icons/material/ic_clear.svg" : "/icons/material/ic_arrow_back.svg"
-            ToolTip.visible: hovered
-            ToolTip.text: text
-            ToolTip.delay: Application.styleHints.mousePressAndHoldInterval
-
-            onClicked: {
-                PlatformAdaptor.vibrateBrief()
-                if (page.selectionMode) {
-                    page.exitSelectionMode()
-                } else {
-                    Global.stackView.pop()
-                }
-            }
-        }
-
-        Label {
-            id: headerTitle
-
-            anchors.verticalCenter: parent.verticalCenter
-
-            anchors.left: parent.left
-            anchors.leftMargin: 72
-            anchors.right: headerButtons.left
-
-            text: page.selectionMode
-                  ? (page.selectedUuids.length === 0
-                     ? qsTr("Select flights")
-                       //: Page header in selection mode. %1 is the number of
-                       //: selected flights. Label form, so that the words do
-                       //: not depend on the number.
-                     : qsTr("Selected: %1").arg(page.selectedUuids.length))
-                  : page.title
-            elide: Label.ElideRight
-            font.pixelSize: 20
-            verticalAlignment: Qt.AlignVCenter
-        }
-
-        // In selection mode, the actions on the selection are icons in the
-        // header and the ⋮ menu is hidden. Its other entries (settings,
-        // import, hide track) do not depend on the selection.
-        Row {
-            id: headerButtons
-
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-
-            ToolButton {
-                id: headerShareButton
-
-                visible: page.selectionMode
-                enabled: page.hasActionTarget
-
-                display: AbstractButton.IconOnly
-                text: Global.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
-                icon.source: Global.isAndroidOrIos ? "/icons/material/ic_share.svg" : "/icons/material/ic_file_upload.svg"
-                ToolTip.visible: hovered
-                ToolTip.text: text
-                ToolTip.delay: Application.styleHints.mousePressAndHoldInterval
-
-                onClicked: {
-                    PlatformAdaptor.vibrateBrief()
-                    shareFormatMenu.open()
-                }
-
-                AutoSizingMenu {
-                    id: shareFormatMenu
-
-                    MenuItem {
-                        text: qsTr("… to ForeFlight CSV file")
-                        onTriggered: {
-                            PlatformAdaptor.vibrateBrief()
-                            highlighted = false
-                            page.shareFlights("csv")
-                        }
-                    }
-
-                    MenuItem {
-                        text: qsTr("… to Flight Log JSON file")
-                        onTriggered: {
-                            PlatformAdaptor.vibrateBrief()
-                            highlighted = false
-                            page.shareFlights("json")
-                        }
-                    }
-                }
-            }
-
-            ToolButton {
-                id: headerSaveButton
-
-                visible: page.selectionMode && Global.isAndroid
-                enabled: page.hasActionTarget
-
-                display: AbstractButton.IconOnly
-                text: qsTr("Save…")
-                icon.source: "/icons/material/ic_save.svg"
-
-                onClicked: {
-                    PlatformAdaptor.vibrateBrief()
-                    saveFormatMenu.open()
-                }
-
-                AutoSizingMenu {
-                    id: saveFormatMenu
-
-                    MenuItem {
-                        text: qsTr("… to ForeFlight CSV file")
-                        onTriggered: {
-                            PlatformAdaptor.vibrateBrief()
-                            highlighted = false
-                            page.saveFlights("csv")
-                        }
-                    }
-
-                    MenuItem {
-                        text: qsTr("… to Flight Log JSON file")
-                        onTriggered: {
-                            PlatformAdaptor.vibrateBrief()
-                            highlighted = false
-                            page.saveFlights("json")
-                        }
-                    }
-                }
-            }
-
-            ToolButton {
-                id: headerRemoveButton
-
-                visible: page.selectionMode
-                enabled: page.hasActionTarget
-
-                display: AbstractButton.IconOnly
-                text: page.selectedUuids.length === 1 ? qsTr("Remove Selected Flight…")
-                                                      : qsTr("Remove Selected Flights…")
-                icon.source: "/icons/material/ic_delete.svg"
-                ToolTip.visible: hovered
-                ToolTip.text: text
-                ToolTip.delay: Application.styleHints.mousePressAndHoldInterval
-
-                onClicked: {
-                    PlatformAdaptor.vibrateBrief()
-                    removeSelectedDialog.open()
-                }
-            }
-
+        // Outside selection mode: the ⋮ menu. Its actions operate on the
+        // whole flight log.
+        normalActions: [
             ToolButton {
                 id: headerMenuToolButton
-
-                visible: !page.selectionMode
 
                 icon.source: "/icons/material/ic_more_vert.svg"
                 onClicked: {
@@ -553,7 +366,91 @@ Page {
                     }
                 }
             }
-        }
+        ]
+
+        // In selection mode: the actions on the selection, as icons. The
+        // other entries of the ⋮ menu (settings, import, hide track) do not
+        // depend on the selection.
+        selectionActions: [
+            SelectionActionButton {
+                selection: rowSelection
+                text: Global.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
+                icon.source: Global.isAndroidOrIos ? "/icons/material/ic_share.svg" : "/icons/material/ic_file_upload.svg"
+
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    shareFormatMenu.open()
+                }
+
+                AutoSizingMenu {
+                    id: shareFormatMenu
+
+                    MenuItem {
+                        text: qsTr("… to ForeFlight CSV file")
+                        onTriggered: {
+                            PlatformAdaptor.vibrateBrief()
+                            highlighted = false
+                            page.shareFlights("csv")
+                        }
+                    }
+
+                    MenuItem {
+                        text: qsTr("… to Flight Log JSON file")
+                        onTriggered: {
+                            PlatformAdaptor.vibrateBrief()
+                            highlighted = false
+                            page.shareFlights("json")
+                        }
+                    }
+                }
+            },
+
+            SelectionActionButton {
+                selection: rowSelection
+                visible: Global.isAndroid
+                text: qsTr("Save…")
+                icon.source: "/icons/material/ic_save.svg"
+
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    saveFormatMenu.open()
+                }
+
+                AutoSizingMenu {
+                    id: saveFormatMenu
+
+                    MenuItem {
+                        text: qsTr("… to ForeFlight CSV file")
+                        onTriggered: {
+                            PlatformAdaptor.vibrateBrief()
+                            highlighted = false
+                            page.saveFlights("csv")
+                        }
+                    }
+
+                    MenuItem {
+                        text: qsTr("… to Flight Log JSON file")
+                        onTriggered: {
+                            PlatformAdaptor.vibrateBrief()
+                            highlighted = false
+                            page.saveFlights("json")
+                        }
+                    }
+                }
+            },
+
+            SelectionActionButton {
+                selection: rowSelection
+                text: rowSelection.count === 1 ? qsTr("Remove Selected Flight…")
+                                               : qsTr("Remove Selected Flights…")
+                icon.source: "/icons/material/ic_delete.svg"
+
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    removeSelectedDialog.open()
+                }
+            }
+        ]
     }
 
     ColumnLayout {
@@ -674,19 +571,17 @@ Page {
             signal clicked()
             onClicked: iDel.clicked()
 
-            // Checkbox visible in selection mode
-            CheckBox {
-                visible: page.selectionMode
-                checked: page.selectedUuids.indexOf(flightRow.flight.uuidString) >= 0
-                onClicked: {
-                    PlatformAdaptor.vibrateBrief()
-                    page.toggleSelection(flightRow.flight.uuidString)
-                }
+            SelectionCheckBox {
+                selection: rowSelection
+                key: flightRow.flight.uuidString
             }
 
             SwipeToDeleteDelegate {
                 id: iDel
                 Layout.fillWidth: true
+
+                // No swipe to delete in selection mode
+                swipe.enabled: !rowSelection.active
 
                 // Horizontal margins must come from the delegate's padding, not
                 // from anchors on the contentItem: a SwipeDelegate moves its
@@ -800,9 +695,9 @@ Page {
                 // the flight otherwise. While a flight is being recorded, the
                 // flights cannot be edited and a tap does nothing.
                 onClicked: {
-                    if (page.selectionMode) {
+                    if (rowSelection.active) {
                         PlatformAdaptor.vibrateBrief()
-                        page.toggleSelection(flightRow.flight.uuidString)
+                        rowSelection.toggle(flightRow.flight.uuidString)
                     } else if (page.canEditFlights) {
                         page.editFlight(flightRow.flight)
                     }
@@ -821,8 +716,7 @@ Page {
                     if (!iDel.pressed)
                         return
                     PlatformAdaptor.vibrateBrief()
-                    page.selectionMode = true
-                    page.toggleSelection(flightRow.flight.uuidString)
+                    rowSelection.startWith(flightRow.flight.uuidString)
                 }
 
                 swipe.onCompleted: {
@@ -836,13 +730,13 @@ Page {
             }
 
             ToolButton {
-                visible: !page.selectionMode && page.canEditFlights
+                visible: !rowSelection.active && page.canEditFlights
                 icon.source: "/icons/material/ic_mode_edit.svg"
                 onClicked: page.editFlight(flightRow.flight)
             }
 
             MenuToolButton {
-                visible: !page.selectionMode
+                visible: !rowSelection.active
 
                 menu: AutoSizingMenu {
                     id: cptMenu
@@ -979,7 +873,7 @@ Page {
     footer: Footer {
         // Not addFlightButton.visible: a child of a hidden item reads as
         // invisible, so the footer would never show again
-        visible: !page.selectionMode || page.inFlight
+        visible: !rowSelection.active || page.inFlight
 
         ColumnLayout {
             width: parent.width
@@ -998,7 +892,7 @@ Page {
                 Button {
                     id: addFlightButton
 
-                    visible: !page.selectionMode
+                    visible: !rowSelection.active
                     flat: true
                     Layout.fillWidth: true
                     Layout.maximumWidth: Math.ceil(implicitWidth)
@@ -1118,19 +1012,19 @@ Page {
     LongTextDialog {
         id: removeSelectedDialog
 
-        title: page.selectedUuids.length === 1 ? qsTr("Remove Selected Flight?")
-                                               : qsTr("Remove Selected Flights?")
-        text: page.selectedUuids.length === 1 ? qsTr("Once removed, the selected flight record cannot be restored.")
+        title: rowSelection.count === 1 ? qsTr("Remove Selected Flight?")
+                                        : qsTr("Remove Selected Flights?")
+        text: rowSelection.count === 1 ? qsTr("Once removed, the selected flight record cannot be restored.")
                                               : qsTr("Once removed, the selected flight records cannot be restored.")
         standardButtons: Dialog.No | Dialog.Yes
 
         onAccepted: {
             // Take the count first: the selection loses removed flights
-            const count = page.selectedUuids.length
+            const count = rowSelection.count
             // On failure, keep the selection, so that the user can try again
-            if (FlightLog.removeFlights(page.selectedUuids)) {
+            if (FlightLog.removeFlights(rowSelection.keys)) {
                 Global.toast.doToast(count === 1 ? qsTr("Flight removed") : qsTr("Flights removed"))
-                page.exitSelectionMode()
+                rowSelection.clear()
             }
         }
     }

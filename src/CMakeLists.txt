@@ -670,6 +670,7 @@ qt_add_qml_module(${PROJECT_NAME}
     qml/items/Footer.qml
     qml/items/Global.qml
     qml/items/Icon.qml
+    qml/items/ListSelection.qml
     qml/items/ImportManager.qml
     qml/items/MapButton.qml
     qml/items/MapSet.qml
@@ -683,6 +684,9 @@ qt_add_qml_module(${PROJECT_NAME}
     qml/items/RemainingRouteBar.qml
     qml/items/RouteMenu.qml
     qml/items/SafeInsets.qml
+    qml/items/SelectionActionButton.qml
+    qml/items/SelectionCheckBox.qml
+    qml/items/SelectionHeader.qml
     qml/items/Sideview.qml
     qml/items/StandardHeader.qml
     qml/items/SwipeToDeleteDelegate.qml

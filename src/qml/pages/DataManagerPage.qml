@@ -22,7 +22,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls.Material
-import QtQuick.Templates as T
 import QtQuick.Dialogs
 import QtQuick.Layouts
 
@@ -69,6 +68,10 @@ Page {
 
             required property vac vac
 
+            // Only manually imported charts can be uninstalled one by one;
+            // the others belong to a downloaded collection
+            readonly property bool removable: element.vac.collection === ""
+
             GridLayout {
                 id: gridLayout
 
@@ -81,14 +84,42 @@ Page {
                 anchors.leftMargin: 0
                 columns: 6
 
+                SelectionCheckBox {
+                    selection: vacSelection
+                    key: element.vac.name
+                    enabled: element.removable
+                }
+
                 WordWrappingItemDelegate {
+                    id: vacItem
+
                     text: element.vac.name + `<br><font color="#606060" size="2">${element.vac.infoText}</font>`
                     icon.source: "/icons/material/ic_map.svg"
                     Layout.fillWidth: true
+
+                    onClicked: {
+                        if (vacSelection.active && element.removable) {
+                            PlatformAdaptor.vibrateBrief()
+                            vacSelection.toggle(element.vac.name)
+                        }
+                    }
+
+                    // As on the Flight Log page: the delegate's own signal,
+                    // so that no click follows on release. Ignore a
+                    // cancelled press. Charts of a collection cannot be
+                    // selected.
+                    onPressAndHold: {
+                        if (!vacItem.pressed || !element.removable)
+                            return
+                        PlatformAdaptor.vibrateBrief()
+                        vacSelection.startWith(element.vac.name)
+                    }
                 }
 
                 MenuToolButton {
                     id: mapSetMenuButton
+
+                    visible: !vacSelection.active
 
                     menu: AutoSizingMenu {
                         id: mapSetMenu
@@ -138,155 +169,207 @@ Page {
         }
     }
 
-    header: PageHeader {
+    // Selection modes of the Maps and the VAC tab, see ListSelection. The
+    // map sets are keyed by object name, the charts by name. Switching the
+    // tab ends the selection mode.
+    ListSelection {
+        id: mapSelection
+    }
 
-        height: 60 + SafeInsets.top
-        leftPadding: SafeInsets.left
-        rightPadding: SafeInsets.right
-        topPadding: SafeInsets.top
+    ListSelection {
+        id: vacSelection
 
-        ToolButton {
-            id: backButton
+        model: vacProxy
+        keyRole: VACLibrary.NameRole
+    }
 
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
+    // Selection of the current tab. The Data tab has none.
+    readonly property ListSelection currentSelection: sv.currentIndex === 1 ? vacSelection : mapSelection
 
-            icon.source: "/icons/material/ic_arrow_back.svg"
+    // Called by main.qml for Back and Escape before it pops the page
+    function handleBack(): bool {
+        return mapSelection.handleBack() || vacSelection.handleBack()
+    }
 
-            onClicked: {
-                PlatformAdaptor.vibrateBrief()
-                Global.stackView.pop()
-            }
-        }
+    // The selected map sets
+    function selectedMapSets() {
+        return Array.from(DataManager.mapSets.downloadables) // qmllint disable unresolved-type
+            .filter((mapSet) => mapSelection.contains(mapSet.objectName))
+    }
 
-        Label {
-            id: lbl
+    // True if the map set can be downloaded or updated now
+    function canDownload(mapSet): bool {
+        return !mapSet.downloading && (!mapSet.hasFile || !mapSet.updateSize.isNull())
+    }
 
-            anchors.verticalCenter: parent.verticalCenter
+    // True if the map set can be uninstalled now
+    function canUninstall(mapSet): bool {
+        return mapSet.hasFile && !mapSet.downloading
+    }
 
-            anchors.left: parent.left
-            anchors.leftMargin: 72
-            anchors.right: headerMenuToolButton.left
+    header: SelectionHeader {
+        selection: pg.currentSelection
+        title: pg.title
+        emptySelectionTitle: sv.currentIndex === 1 ? qsTr("Select approach charts") : qsTr("Select maps")
 
-            text: (Global.stackView.currentItem as T.Page).title
-            elide: Label.ElideRight
-            font.pixelSize: 20
-            verticalAlignment: Qt.AlignVCenter
-        }
+        normalActions: [
+            ToolButton {
+                id: headerMenuToolButton
 
-        ToolButton {
-            id: headerMenuToolButton
+                icon.source: "/icons/material/ic_more_vert.svg"
+                icon.color: "white"
 
-            anchors.verticalCenter: parent.verticalCenter
-
-            anchors.right: parent.right
-
-            icon.source: "/icons/material/ic_more_vert.svg"
-            icon.color: "white"
-
-            onClicked: {
-                PlatformAdaptor.vibrateBrief()
-                headerMenuX.open()
-            }
-
-
-            AutoSizingMenu {
-                id: headerMenuX
-
-                MenuItem {
-                    id: updateMenu
-
-                    text: qsTr("Update list of maps and data")
-
-                    onTriggered: {
-                        PlatformAdaptor.vibrateBrief()
-                        highlighted = false
-                        DataManager.mapList.startDownload()
-                    }
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    headerMenuX.open()
                 }
 
-                MenuItem {
-                    id: downloadUpdatesMenu
+                AutoSizingMenu {
+                    id: headerMenuX
 
-                    text: qsTr("Download all updates…")
-                    enabled: (!DataManager.items.updateSize.isNull())
+                    MenuItem {
+                        id: updateMenu
 
-                    onTriggered: {
-                        PlatformAdaptor.vibrateBrief()
-                        highlighted = false
-                        DataManager.items.update()
-                    }
-                }
+                        text: qsTr("Update list of maps and data")
 
-                MenuSeparator { }
-
-                MenuItem {
-                    id: menuImport
-
-                    text: qsTr("Import…")
-
-                    onTriggered: {
-                        PlatformAdaptor.vibrateBrief()
-                        highlighted = false
-                        if (Global.isIos) {
-                            Global.dialogLoader.active = false
-                            Global.dialogLoader.setSource("../dialogs/LongTextDialog.qml", {
-                                                              title: qsTr("Import files"),
-                                                              text: qsTr("Locate your file in the browser, then select 'Open with' from the share menu, and choose Enroute"),
-                                                              standardButtons: Dialog.Ok})
-                            Global.dialogLoader.active = true
-                        } else if (Global.isAndroid) {
-                            FileExchange.openFilePicker("")
-                        } else {
-                            importFileDialog.open()
-                        }
-                    }
-
-                    FileDialog {
-                        id: importFileDialog
-
-                        acceptLabel: qsTr("Import")
-                        rejectLabel: qsTr("Cancel")
-
-                        fileMode: FileDialog.OpenFile
-
-                        // Setting a non-trivial name filter on Android means we cannot select any
-                        // files at all.
-                        nameFilters: Qt.platform.os === "android" ? undefined : [qsTr("OpenAir Airspace Data (*.txt)"),
-                                                                                 qsTr("CUB Airspace Data (*.cub)"),
-                                                                                 qsTr("Raster and Vector Maps (*.mbtiles)"),
-                                                                                 qsTr("Trip Kits (*.zip)"),
-                                                                                 qsTr("Visual Approach Charts (*.tif *.tiff)")]
-
-                        onAccepted: {
+                        onTriggered: {
                             PlatformAdaptor.vibrateBrief()
-                            importFileDialog.close()
-                            FileExchange.processFileOpenRequest(importFileDialog.selectedFile)
+                            highlighted = false
+                            DataManager.mapList.startDownload()
                         }
-                        onRejected: {
+                    }
+
+                    MenuItem {
+                        id: downloadUpdatesMenu
+
+                        text: qsTr("Download all updates…")
+                        enabled: (!DataManager.items.updateSize.isNull())
+
+                        onTriggered: {
                             PlatformAdaptor.vibrateBrief()
-                            importFileDialog.close()
+                            highlighted = false
+                            DataManager.items.update()
                         }
                     }
-                }
 
-                MenuSeparator { }
+                    MenuSeparator { }
 
-                MenuItem {
-                    text: qsTr("Clear VAC library…")
-                    enabled: VACLibrary.hasManuallyImported
+                    MenuItem {
+                        id: menuImport
 
-                    onTriggered: {
-                        PlatformAdaptor.vibrateBrief()
-                        highlighted = false
-                        clearVACDialog.open()
+                        text: qsTr("Import…")
+
+                        onTriggered: {
+                            PlatformAdaptor.vibrateBrief()
+                            highlighted = false
+                            if (Global.isIos) {
+                                Global.dialogLoader.active = false
+                                Global.dialogLoader.setSource("../dialogs/LongTextDialog.qml", {
+                                                                  title: qsTr("Import files"),
+                                                                  text: qsTr("Locate your file in the browser, then select 'Open with' from the share menu, and choose Enroute"),
+                                                                  standardButtons: Dialog.Ok})
+                                Global.dialogLoader.active = true
+                            } else if (Global.isAndroid) {
+                                FileExchange.openFilePicker("")
+                            } else {
+                                importFileDialog.open()
+                            }
+                        }
+
+                        FileDialog {
+                            id: importFileDialog
+
+                            acceptLabel: qsTr("Import")
+                            rejectLabel: qsTr("Cancel")
+
+                            fileMode: FileDialog.OpenFile
+
+                            // Setting a non-trivial name filter on Android means we cannot select any
+                            // files at all.
+                            nameFilters: Qt.platform.os === "android" ? undefined : [qsTr("OpenAir Airspace Data (*.txt)"),
+                                                                                     qsTr("CUB Airspace Data (*.cub)"),
+                                                                                     qsTr("Raster and Vector Maps (*.mbtiles)"),
+                                                                                     qsTr("Trip Kits (*.zip)"),
+                                                                                     qsTr("Visual Approach Charts (*.tif *.tiff)")]
+
+                            onAccepted: {
+                                PlatformAdaptor.vibrateBrief()
+                                importFileDialog.close()
+                                FileExchange.processFileOpenRequest(importFileDialog.selectedFile)
+                            }
+                            onRejected: {
+                                PlatformAdaptor.vibrateBrief()
+                                importFileDialog.close()
+                            }
+                        }
+                    }
+
+                    MenuSeparator { }
+
+                    MenuItem {
+                        text: qsTr("Clear VAC library…")
+                        enabled: VACLibrary.hasManuallyImported
+
+                        onTriggered: {
+                            PlatformAdaptor.vibrateBrief()
+                            highlighted = false
+                            clearVACDialog.open()
+                        }
+
                     }
 
                 }
-
             }
-        }
+        ]
 
+        selectionActions: [
+            SelectionActionButton {
+                selection: mapSelection
+                visible: sv.currentIndex === 0
+                enabled: pg.selectedMapSets().some((mapSet) => pg.canDownload(mapSet))
+                text: qsTr("Download or Update Selected Maps")
+                icon.source: "/icons/material/ic_file_download.svg"
+
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    for (const mapSet of pg.selectedMapSets()) {
+                        if (!pg.canDownload(mapSet))
+                            continue
+                        if (mapSet.hasFile)
+                            mapSet.update()
+                        else
+                            mapSet.startDownload()
+                    }
+                    // The rows show the progress
+                    mapSelection.clear()
+                }
+            },
+
+            SelectionActionButton {
+                selection: mapSelection
+                visible: sv.currentIndex === 0
+                enabled: pg.selectedMapSets().some((mapSet) => pg.canUninstall(mapSet))
+                text: qsTr("Uninstall Selected Maps…")
+                icon.source: "/icons/material/ic_delete.svg"
+
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    uninstallMapsDialog.open()
+                }
+            },
+
+            SelectionActionButton {
+                selection: vacSelection
+                visible: sv.currentIndex === 1
+                text: qsTr("Uninstall Selected Approach Charts…")
+                icon.source: "/icons/material/ic_delete.svg"
+
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    uninstallVACsDialog.open()
+                }
+            }
+        ]
     }
 
 
@@ -323,6 +406,10 @@ Page {
         focus: true
 
         currentIndex: bar.currentIndex
+        onCurrentIndexChanged: {
+            mapSelection.clear()
+            vacSelection.clear()
+        }
         anchors.top: bar.bottom
         anchors.left: parent.left
         anchors.right: parent.right
@@ -358,7 +445,12 @@ Page {
                 focus: mapsTab.SwipeView.isCurrentItem
                 model: Array.from(DataManager.mapSets.downloadables) // qmllint disable unresolved-type
                             .filter((mapSet) => Librarian.matches(mapSet.objectName, mapsFilter.filter))
-                delegate: MapSet {}
+                delegate: MapSet {
+                    selection: mapSelection
+                }
+
+                // The selection follows the list, see ListSelection
+                onModelChanged: mapSelection.retainOnly(Array.from(mapsList.model).map((mapSet) => mapSet.objectName))
 
                 section.property: "section"
                 section.delegate: sectionHeading
@@ -413,6 +505,8 @@ Page {
                 clip: true
                 focus: vacTab.SwipeView.isCurrentItem
                 model: NameFilterProxyModel {
+                    id: vacProxy
+
                     sourceModel: VACLibrary
                     filter: vacFilter.filter
                 }
@@ -593,7 +687,9 @@ Page {
     footer: Footer {
         width: parent.width
 
-        visible: (!DataManager.mapList.downloading && !DataManager.mapList.hasFile) || ((!DataManager.items.downloading) && !DataManager.mapsAndData.updateSize.isNull())
+        // Hidden in selection mode, as on the Flight Log page
+        visible: !mapSelection.active && !vacSelection.active
+                 && ((!DataManager.mapList.downloading && !DataManager.mapList.hasFile) || ((!DataManager.items.downloading) && !DataManager.mapsAndData.updateSize.isNull()))
         contentHeight: Math.max(downloadMapListActionButton.height, downloadUpdatesActionButton.height)
         bottomPadding: SafeInsets.bottom
 
@@ -635,6 +731,40 @@ Page {
             Global.textDialogLoader.text = qsTr("<p>Failed to download the list of aviation maps.</p><p>Reason: %1.</p>").arg(message)
             Global.textDialogLoader.source = "dialogs/ErrorDialog.qml"
             Global.textDialogLoader.active = true
+        }
+    }
+
+    LongTextDialog {
+        id: uninstallMapsDialog
+
+        title: qsTr("Uninstall Selected Maps?")
+        text: qsTr("The selected maps will be removed from this device. You can download them again later.")
+        standardButtons: Dialog.No | Dialog.Yes
+
+        onAccepted: {
+            for (const mapSet of pg.selectedMapSets()) {
+                if (pg.canUninstall(mapSet))
+                    mapSet.deleteFiles()
+            }
+            Global.toast.doToast(qsTr("Maps uninstalled"))
+            mapSelection.clear()
+        }
+    }
+
+    LongTextDialog {
+        id: uninstallVACsDialog
+
+        title: qsTr("Uninstall Selected Approach Charts?")
+        text: qsTr("Once uninstalled, the selected approach charts cannot be restored.")
+        standardButtons: Dialog.No | Dialog.Yes
+
+        onAccepted: {
+            // Copy the keys first: the selection loses removed charts
+            const names = Array.from(vacSelection.keys)
+            for (const name of names)
+                VACLibrary.remove(name)
+            Global.toast.doToast(qsTr("Approach charts uninstalled"))
+            vacSelection.clear()
         }
     }
 

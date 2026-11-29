@@ -18,6 +18,8 @@
  *   59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.             *
  ***************************************************************************/
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
@@ -96,17 +98,12 @@ Item {
             }
         }
 
-        ToolButton {
+        MenuToolButton {
             id: mapSetMenuButton
-            icon.source: "/icons/material/ic_more_horiz.svg"
 
             visible: element.model.modelData.hasFile & !element.model.modelData.downloading
-            onClicked: {
-                PlatformAdaptor.vibrateBrief()
-                mapSetMenu.open()
-            }
 
-            AutoSizingMenu {
+            menu: AutoSizingMenu {
                 id: mapSetMenu
 
                 Action {

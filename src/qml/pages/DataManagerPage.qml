@@ -87,16 +87,10 @@ Page {
                     Layout.fillWidth: true
                 }
 
-                ToolButton {
+                MenuToolButton {
                     id: mapSetMenuButton
-                    icon.source: "/icons/material/ic_more_horiz.svg"
 
-                    onClicked: {
-                        PlatformAdaptor.vibrateBrief()
-                        mapSetMenu.open()
-                    }
-
-                    AutoSizingMenu {
+                    menu: AutoSizingMenu {
                         id: mapSetMenu
 
                         Action {

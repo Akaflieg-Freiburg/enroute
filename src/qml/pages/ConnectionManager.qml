@@ -162,18 +162,12 @@ Page {
                     }
                 }
 
-                ToolButton {
+                MenuToolButton {
                     id: cptMenuButton
 
-                    icon.source: "/icons/material/ic_more_horiz.svg"
                     enabled: !connectionItem.model.modelData.canonical
 
-                    onClicked: {
-                        PlatformAdaptor.vibrateBrief()
-                        cptMenu.open()
-                    }
-
-                    AutoSizingMenu {
+                    menu: AutoSizingMenu {
                         id: cptMenu
 
                         Action {

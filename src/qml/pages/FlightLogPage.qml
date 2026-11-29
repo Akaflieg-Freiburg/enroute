@@ -710,146 +710,131 @@ Page {
                 onClicked: page.editFlight(flightRow.flight)
             }
 
-            ToolButton {
+            MenuToolButton {
                 visible: !page.selectionMode
-                icon.source: "/icons/material/ic_more_horiz.svg"
-                onClicked: {
-                    PlatformAdaptor.vibrateBrief()
-                    rowMenuLoader.active = true
-                    const rowMenu = rowMenuLoader.item as AutoSizingMenu
-                    rowMenu.open()
-                }
 
-                // The menu is created on first use. Created with every row, it
-                // made up most of a row's creation cost and slowed down
-                // scrolling through a long flight log.
-                Loader {
-                    id: rowMenuLoader
+                menu: AutoSizingMenu {
+                    id: cptMenu
 
-                    active: false
-                    sourceComponent: AutoSizingMenu {
-                        id: cptMenu
+                    // Cascade, as the header menu. A submenu that replaces its
+                    // menu does not take the Android Back key: Back would
+                    // close the page instead of the submenu.
+                    cascade: true
 
-                        // Cascade, as the header menu. A submenu that replaces its
-                        // menu does not take the Android Back key: Back would
-                        // close the page instead of the submenu.
-                        cascade: true
+                    // The 'Save…' submenu applies to Android only. Submenu entries
+                    // cannot be hidden declaratively, so remove it on other platforms.
+                    Component.onCompleted: if (!Global.isAndroid) cptMenu.removeMenu(rowSaveMenu)
 
-                        // The 'Save…' submenu applies to Android only. Submenu entries
-                        // cannot be hidden declaratively, so remove it on other platforms.
-                        Component.onCompleted: if (!Global.isAndroid) cptMenu.removeMenu(rowSaveMenu)
+                    Action {
+                        text: FlightLog.displayedTrackUuid === flightRow.flight.uuidString ? qsTr("Hide from Map") : qsTr("Show on Map")
+                        enabled: flightRow.flight.hasTrack
 
-                        Action {
-                            text: FlightLog.displayedTrackUuid === flightRow.flight.uuidString ? qsTr("Hide from Map") : qsTr("Show on Map")
+                        onTriggered: {
+                            PlatformAdaptor.vibrateBrief()
+                            if (FlightLog.displayedTrackUuid === flightRow.flight.uuidString) {
+                                FlightLog.hideTrack()
+                            } else if (!FlightLog.showTrack(flightRow.flight.uuidString)) {
+                                Global.toast.doToast(qsTr("Track data could not be read."))
+                            }
+                        }
+                    }
+
+                    AutoSizingMenu {
+                        title: Global.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
+
+                        MenuItem {
+                            text: qsTr("… to ForeFlight CSV file")
+                            onTriggered: {
+                                cptMenu.close()
+                                PlatformAdaptor.vibrateBrief()
+                                if (page.shareData(FlightLog.exportToForeFlight([flightRow.flight.uuidString]), "csv",
+                                                   flightRow.flight.suggestedFilename(), qsTr("No data to export."))) {
+                                    Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Flight shared") : qsTr("Flight exported"))
+                                }
+                            }
+                        }
+
+                        MenuItem {
+                            text: qsTr("… to Flight Log JSON file")
+                            onTriggered: {
+                                cptMenu.close()
+                                PlatformAdaptor.vibrateBrief()
+                                if (page.shareData(FlightLog.exportToJSON([flightRow.flight.uuidString]), "json",
+                                                   flightRow.flight.suggestedFilename(), qsTr("No data to export."))) {
+                                    Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Flight shared") : qsTr("Flight exported"))
+                                }
+                            }
+                        }
+
+                        MenuItem {
+                            text: qsTr("… to IGC file")
                             enabled: flightRow.flight.hasTrack
-
                             onTriggered: {
+                                cptMenu.close()
                                 PlatformAdaptor.vibrateBrief()
-                                if (FlightLog.displayedTrackUuid === flightRow.flight.uuidString) {
-                                    FlightLog.hideTrack()
-                                } else if (!FlightLog.showTrack(flightRow.flight.uuidString)) {
-                                    Global.toast.doToast(qsTr("Track data could not be read."))
+                                if (page.shareData(FlightLog.exportToIGC(flightRow.flight.uuidString), "igc",
+                                                   flightRow.flight.suggestedFilename(), qsTr("Track data could not be read."))) {
+                                    Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Track shared") : qsTr("Track exported"))
                                 }
                             }
                         }
+                    }
 
-                        AutoSizingMenu {
-                            title: Global.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
+                    AutoSizingMenu {
+                        id: rowSaveMenu
 
-                            MenuItem {
-                                text: qsTr("… to ForeFlight CSV file")
-                                onTriggered: {
-                                    cptMenu.close()
-                                    PlatformAdaptor.vibrateBrief()
-                                    if (page.shareData(FlightLog.exportToForeFlight([flightRow.flight.uuidString]), "csv",
-                                                       flightRow.flight.suggestedFilename(), qsTr("No data to export."))) {
-                                        Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Flight shared") : qsTr("Flight exported"))
-                                    }
-                                }
-                            }
+                        title: qsTr("Save…")
 
-                            MenuItem {
-                                text: qsTr("… to Flight Log JSON file")
-                                onTriggered: {
-                                    cptMenu.close()
-                                    PlatformAdaptor.vibrateBrief()
-                                    if (page.shareData(FlightLog.exportToJSON([flightRow.flight.uuidString]), "json",
-                                                       flightRow.flight.suggestedFilename(), qsTr("No data to export."))) {
-                                        Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Flight shared") : qsTr("Flight exported"))
-                                    }
-                                }
-                            }
-
-                            MenuItem {
-                                text: qsTr("… to IGC file")
-                                enabled: flightRow.flight.hasTrack
-                                onTriggered: {
-                                    cptMenu.close()
-                                    PlatformAdaptor.vibrateBrief()
-                                    if (page.shareData(FlightLog.exportToIGC(flightRow.flight.uuidString), "igc",
-                                                       flightRow.flight.suggestedFilename(), qsTr("Track data could not be read."))) {
-                                        Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Track shared") : qsTr("Track exported"))
-                                    }
-                                }
+                        MenuItem {
+                            text: qsTr("… to ForeFlight CSV file")
+                            onTriggered: {
+                                cptMenu.close()
+                                PlatformAdaptor.vibrateBrief()
+                                page.saveData(FlightLog.exportToForeFlight([flightRow.flight.uuidString]), "csv",
+                                              flightRow.flight.suggestedFilename(), qsTr("No data to export."), false)
                             }
                         }
 
-                        AutoSizingMenu {
-                            id: rowSaveMenu
-
-                            title: qsTr("Save…")
-
-                            MenuItem {
-                                text: qsTr("… to ForeFlight CSV file")
-                                onTriggered: {
-                                    cptMenu.close()
-                                    PlatformAdaptor.vibrateBrief()
-                                    page.saveData(FlightLog.exportToForeFlight([flightRow.flight.uuidString]), "csv",
-                                                  flightRow.flight.suggestedFilename(), qsTr("No data to export."), false)
-                                }
-                            }
-
-                            MenuItem {
-                                text: qsTr("… to Flight Log JSON file")
-                                onTriggered: {
-                                    cptMenu.close()
-                                    PlatformAdaptor.vibrateBrief()
-                                    page.saveData(FlightLog.exportToJSON([flightRow.flight.uuidString]), "json",
-                                                  flightRow.flight.suggestedFilename(), qsTr("No data to export."), false)
-                                }
-                            }
-
-                            MenuItem {
-                                text: qsTr("… to IGC file")
-                                enabled: flightRow.flight.hasTrack
-                                onTriggered: {
-                                    cptMenu.close()
-                                    PlatformAdaptor.vibrateBrief()
-                                    page.saveData(FlightLog.exportToIGC(flightRow.flight.uuidString), "igc",
-                                                  flightRow.flight.suggestedFilename(), qsTr("Track data could not be read."), false)
-                                }
+                        MenuItem {
+                            text: qsTr("… to Flight Log JSON file")
+                            onTriggered: {
+                                cptMenu.close()
+                                PlatformAdaptor.vibrateBrief()
+                                page.saveData(FlightLog.exportToJSON([flightRow.flight.uuidString]), "json",
+                                              flightRow.flight.suggestedFilename(), qsTr("No data to export."), false)
                             }
                         }
 
-                        Action {
-                            text: qsTr("Delete IGC Track…")
+                        MenuItem {
+                            text: qsTr("… to IGC file")
                             enabled: flightRow.flight.hasTrack
-
                             onTriggered: {
+                                cptMenu.close()
                                 PlatformAdaptor.vibrateBrief()
-                                removeTrackDialog.flightUuid = flightRow.flight.uuidString
-                                removeTrackDialog.open()
+                                page.saveData(FlightLog.exportToIGC(flightRow.flight.uuidString), "igc",
+                                              flightRow.flight.suggestedFilename(), qsTr("Track data could not be read."), false)
                             }
                         }
+                    }
 
-                        Action {
-                            text: qsTr("Remove…")
+                    Action {
+                        text: qsTr("Delete IGC Track…")
+                        enabled: flightRow.flight.hasTrack
 
-                            onTriggered: {
-                                PlatformAdaptor.vibrateBrief()
-                                removeDialog.flightUuid = flightRow.flight.uuidString
-                                removeDialog.open()
-                            }
+                        onTriggered: {
+                            PlatformAdaptor.vibrateBrief()
+                            removeTrackDialog.flightUuid = flightRow.flight.uuidString
+                            removeTrackDialog.open()
+                        }
+                    }
+
+                    Action {
+                        text: qsTr("Remove…")
+
+                        onTriggered: {
+                            PlatformAdaptor.vibrateBrief()
+                            removeDialog.flightUuid = flightRow.flight.uuidString
+                            removeDialog.open()
                         }
                     }
                 }

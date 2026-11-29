@@ -109,17 +109,10 @@ Page {
                     }
                 }
 
-                ToolButton {
+                MenuToolButton {
                     id: cptMenuButton
 
-                    icon.source: "/icons/material/ic_more_horiz.svg"
-
-                    onClicked: {
-                        PlatformAdaptor.vibrateBrief()
-                        cptMenu.open()
-                    }
-
-                    AutoSizingMenu {
+                    menu: AutoSizingMenu {
                         id: cptMenu
 
                         Action {

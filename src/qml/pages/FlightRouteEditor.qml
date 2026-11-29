@@ -735,16 +735,10 @@ Page {
                                         }
                                     }
 
-                                    ToolButton {
+                                    MenuToolButton {
                                         id: wpMenuTB
 
-                                        icon.source: "/icons/material/ic_more_horiz.svg"
-                                        onClicked: {
-                                            PlatformAdaptor.vibrateBrief()
-                                            wpMenu.open()
-                                        }
-
-                                        AutoSizingMenu {
+                                        menu: AutoSizingMenu {
                                             id: wpMenu
 
                                             // The library changes while this delegate exists. The

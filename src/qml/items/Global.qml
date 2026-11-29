@@ -44,13 +44,11 @@ Item {
     readonly property bool isAndroidOrIos: isAndroid || isIos
     readonly property bool isDesktop: !isAndroidOrIos
 
-    // Open the manual page pageUrl (relative to the manual root). This uses
-    // the external browser where possible and an in-app viewer otherwise.
+    // Open the manual page pageUrl (relative to the manual root). On Android
+    // and iOS this uses the in-app viewer (Manual.qml), as does "Read manual"
+    // in the main menu; the desktop platforms use the external browser.
     function openManual(pageUrl) {
-
-        if ((Qt.platform.os === "ios") ||
-                ((Qt.platform.os === "android") && (Qt.application.version < "6.7.0")))
-        {
+        if (global.isAndroidOrIos) {
             stackView.push(Qt.resolvedUrl("../pages/Manual.qml"), {"fileName": pageUrl})
             return
         }

@@ -67,6 +67,10 @@ Page {
     // "Unknown" before the landing is written.
     readonly property bool canEditFlights: FlightLog.detectionState === FlightDetector.Idle
 
+    // True while a flight is recorded and can be ended by hand
+    readonly property bool inFlight: FlightLog.detectionState === FlightDetector.InFlight
+                                     || FlightLog.detectionState === FlightDetector.LandingPhase
+
     function editFlight(flight) {
         PlatformAdaptor.vibrateBrief()
         flightEditor.editFlight = flight
@@ -146,9 +150,30 @@ Page {
                                  page.exportFormats[format].suffix, fileName)
     }
 
+    // Shares (Android, iOS) or exports (desktop) the selected flights, or the
+    // whole flight log outside selection mode, as "csv" (ForeFlight) or
+    // "json" (Flight Log JSON). Leaves selection mode on success.
+    function shareFlights(format) {
+        const data = format === "csv" ? FlightLog.exportToForeFlight(page.selectedUuids)
+                                      : FlightLog.exportToJSON(page.selectedUuids)
+        if (page.shareData(data, format, qsTr("Flight Log"), qsTr("No data to export."))) {
+            Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Flight log shared") : qsTr("Flight log exported"))
+            page.exitSelectionMode()
+        }
+    }
+
+    // Saves (Android) the selected flights, or the whole flight log outside
+    // selection mode, as "csv" or "json". Leaves selection mode once the save
+    // has succeeded.
+    function saveFlights(format) {
+        const data = format === "csv" ? FlightLog.exportToForeFlight(page.selectedUuids)
+                                      : FlightLog.exportToJSON(page.selectedUuids)
+        page.saveData(data, format, qsTr("Flight Log"), qsTr("No data to export."), true)
+    }
+
     // Called by main.qml for system Back (Android) and Escape (desktop) before
     // it pops the page. In selection mode, Back leaves selection mode, like the
-    // arrow in the header. Returns true if the key was handled.
+    // X in the header. Returns true if the key was handled.
     function handleBack(): bool {
         if (page.selectionMode) {
             page.exitSelectionMode()
@@ -189,11 +214,20 @@ Page {
         rightPadding: SafeInsets.right
         topPadding: SafeInsets.top
 
+        // Back arrow; in selection mode an X that ends the selection, as in
+        // the selection bars of mail apps
         ToolButton {
+            id: headerLeftButton
+
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
 
-            icon.source: "/icons/material/ic_arrow_back.svg"
+            display: AbstractButton.IconOnly
+            text: page.selectionMode ? qsTr("End Selection") : qsTr("Back")
+            icon.source: page.selectionMode ? "/icons/material/ic_clear.svg" : "/icons/material/ic_arrow_back.svg"
+            ToolTip.visible: hovered
+            ToolTip.text: text
+            ToolTip.delay: Application.styleHints.mousePressAndHoldInterval
 
             onClicked: {
                 PlatformAdaptor.vibrateBrief()
@@ -206,11 +240,13 @@ Page {
         }
 
         Label {
+            id: headerTitle
+
             anchors.verticalCenter: parent.verticalCenter
 
             anchors.left: parent.left
             anchors.leftMargin: 72
-            anchors.right: headerMenuToolButton.left
+            anchors.right: headerButtons.left
 
             text: page.selectionMode
                   ? (page.selectedUuids.length === 0
@@ -225,199 +261,293 @@ Page {
             verticalAlignment: Qt.AlignVCenter
         }
 
-        ToolButton {
-            id: headerMenuToolButton
+        // In selection mode, the actions on the selection are icons in the
+        // header and the ⋮ menu is hidden. Its other entries (settings,
+        // import, hide track) do not depend on the selection.
+        Row {
+            id: headerButtons
 
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
 
-            icon.source: "/icons/material/ic_more_vert.svg"
-            onClicked: {
-                PlatformAdaptor.vibrateBrief()
-                headerMenuX.open()
+            ToolButton {
+                id: headerShareButton
+
+                visible: page.selectionMode
+                enabled: page.hasActionTarget
+
+                display: AbstractButton.IconOnly
+                text: Global.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
+                icon.source: Global.isAndroidOrIos ? "/icons/material/ic_share.svg" : "/icons/material/ic_file_upload.svg"
+                ToolTip.visible: hovered
+                ToolTip.text: text
+                ToolTip.delay: Application.styleHints.mousePressAndHoldInterval
+
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    shareFormatMenu.open()
+                }
+
+                AutoSizingMenu {
+                    id: shareFormatMenu
+
+                    MenuItem {
+                        text: qsTr("… to ForeFlight CSV file")
+                        onTriggered: {
+                            PlatformAdaptor.vibrateBrief()
+                            highlighted = false
+                            page.shareFlights("csv")
+                        }
+                    }
+
+                    MenuItem {
+                        text: qsTr("… to Flight Log JSON file")
+                        onTriggered: {
+                            PlatformAdaptor.vibrateBrief()
+                            highlighted = false
+                            page.shareFlights("json")
+                        }
+                    }
+                }
             }
 
-            // Menu texts: actions in Title Case ("Clear Flight Log…"), the
-            // checkable settings in sentence case ("Record GPS track"). An
-            // ellipsis marks an action that opens a dialog, a file picker or
-            // a submenu. Submenu entries continue the submenu title, as in
-            // the route editor ("Share…" → "… to GPX file").
-            AutoSizingMenu {
-                id: headerMenuX
-                cascade: true
+            ToolButton {
+                id: headerSaveButton
 
-                // The 'Save…' submenu applies to Android only. Submenu entries
-                // cannot be hidden declaratively, so remove it on other platforms.
-                Component.onCompleted: if (!Global.isAndroid) headerMenuX.removeMenu(headerSaveMenu)
+                visible: page.selectionMode && Global.isAndroid
+                enabled: page.hasActionTarget
 
-                MenuItem {
-                    text: qsTr("Automatic flight detection")
-                    checkable: true
-                    checked: GlobalSettings.autoFlightDetection
-                    onTriggered: {
-                        PlatformAdaptor.vibrateBrief()
-                        GlobalSettings.autoFlightDetection = checked
-                    }
+                display: AbstractButton.IconOnly
+                text: qsTr("Save…")
+                icon.source: "/icons/material/ic_save.svg"
+
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    saveFormatMenu.open()
                 }
 
-                MenuItem {
-                    text: qsTr("Record GPS track")
-                    checkable: true
-                    enabled: GlobalSettings.autoFlightDetection
-                    checked: GlobalSettings.autoFlightDetection && FlightLog.trackRecording
-                    onTriggered: {
-                        PlatformAdaptor.vibrateBrief()
-                        FlightLog.trackRecording = checked
-                    }
-                }
-
-                MenuItem {
-                    text: qsTr("Show live flight trace on map")
-                    checkable: true
-                    enabled: GlobalSettings.autoFlightDetection && FlightLog.trackRecording
-                    checked: GlobalSettings.autoFlightDetection && FlightLog.trackRecording && FlightLog.showCurrentFlightTrace
-                    onTriggered: {
-                        PlatformAdaptor.vibrateBrief()
-                        FlightLog.showCurrentFlightTrace = checked
-                    }
-                }
-
-                MenuSeparator {}
-
-                // Formats in submenus, as in the route editor
                 AutoSizingMenu {
-                    title: Global.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
-                    enabled: page.hasActionTarget
+                    id: saveFormatMenu
 
                     MenuItem {
                         text: qsTr("… to ForeFlight CSV file")
                         onTriggered: {
-                            headerMenuX.close()
                             PlatformAdaptor.vibrateBrief()
                             highlighted = false
-                            if (page.shareData(FlightLog.exportToForeFlight(page.selectedUuids), "csv",
-                                               qsTr("Flight Log"), qsTr("No data to export."))) {
-                                Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Flight log shared") : qsTr("Flight log exported"))
-                                page.exitSelectionMode()
-                            }
+                            page.saveFlights("csv")
                         }
                     }
 
                     MenuItem {
                         text: qsTr("… to Flight Log JSON file")
                         onTriggered: {
-                            headerMenuX.close()
                             PlatformAdaptor.vibrateBrief()
                             highlighted = false
-                            if (page.shareData(FlightLog.exportToJSON(page.selectedUuids), "json",
-                                               qsTr("Flight Log"), qsTr("No data to export."))) {
-                                Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Flight log shared") : qsTr("Flight log exported"))
-                                page.exitSelectionMode()
-                            }
+                            page.saveFlights("json")
                         }
                     }
                 }
+            }
 
+            ToolButton {
+                id: headerRemoveButton
+
+                visible: page.selectionMode
+                enabled: page.hasActionTarget
+
+                display: AbstractButton.IconOnly
+                text: page.selectedUuids.length === 1 ? qsTr("Remove Selected Flight…")
+                                                      : qsTr("Remove Selected Flights…")
+                icon.source: "/icons/material/ic_delete.svg"
+                ToolTip.visible: hovered
+                ToolTip.text: text
+                ToolTip.delay: Application.styleHints.mousePressAndHoldInterval
+
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    removeSelectedDialog.open()
+                }
+            }
+
+            ToolButton {
+                id: headerMenuToolButton
+
+                visible: !page.selectionMode
+
+                icon.source: "/icons/material/ic_more_vert.svg"
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    headerMenuX.open()
+                }
+
+                // Menu texts: actions in Title Case ("Clear Flight Log…"), the
+                // checkable settings in sentence case ("Record GPS track"). An
+                // ellipsis marks an action that opens a dialog, a file picker or
+                // a submenu. Submenu entries continue the submenu title, as in
+                // the route editor ("Share…" → "… to GPX file"). The menu is
+                // only shown outside selection mode, so its actions operate on
+                // the whole flight log.
                 AutoSizingMenu {
-                    id: headerSaveMenu
+                    id: headerMenuX
+                    cascade: true
 
-                    title: qsTr("Save…")
-                    enabled: page.hasActionTarget
-
-                    MenuItem {
-                        text: qsTr("… to ForeFlight CSV file")
-                        onTriggered: {
-                            headerMenuX.close()
-                            PlatformAdaptor.vibrateBrief()
-                            highlighted = false
-                            page.saveData(FlightLog.exportToForeFlight(page.selectedUuids), "csv",
-                                          qsTr("Flight Log"), qsTr("No data to export."), true)
-                        }
-                    }
+                    // The 'Save…' submenu applies to Android only. Submenu entries
+                    // cannot be hidden declaratively, so remove it on other platforms.
+                    Component.onCompleted: if (!Global.isAndroid) headerMenuX.removeMenu(headerSaveMenu)
 
                     MenuItem {
-                        text: qsTr("… to Flight Log JSON file")
+                        text: qsTr("Automatic flight detection")
+                        checkable: true
+                        checked: GlobalSettings.autoFlightDetection
                         onTriggered: {
-                            headerMenuX.close()
                             PlatformAdaptor.vibrateBrief()
-                            highlighted = false
-                            page.saveData(FlightLog.exportToJSON(page.selectedUuids), "json",
-                                          qsTr("Flight Log"), qsTr("No data to export."), true)
-                        }
-                    }
-                }
-
-                MenuItem {
-                    text: qsTr("Import Flight Log JSON…")
-
-                    onTriggered: {
-                        PlatformAdaptor.vibrateBrief()
-                        highlighted = false
-                        if (Global.isIos) {
-                            Global.dialogLoader.active = false
-                            Global.dialogLoader.setSource("../dialogs/LongTextDialog.qml", {
-                                                              title: qsTr("Import files"),
-                                                              text: qsTr("Locate your file in the browser, then select 'Open with' from the share menu, and choose Enroute"),
-                                                              standardButtons: Dialog.Ok})
-                            Global.dialogLoader.active = true
-                        } else if (Global.isAndroid) {
-                            FileExchange.openFilePicker("")
-                        } else {
-                            importFlightLogDialog.open()
+                            GlobalSettings.autoFlightDetection = checked
                         }
                     }
 
-                    FileDialog {
-                        id: importFlightLogDialog
-
-                        acceptLabel: qsTr("Import")
-                        rejectLabel: qsTr("Cancel")
-
-                        fileMode: FileDialog.OpenFile
-
-                        // This dialog is only ever opened on desktop (see onTriggered above),
-                        // so a name filter is always safe to set here.
-                        nameFilters: [qsTr("Flight Log JSON File (*.json)")]
-
-                        onAccepted: {
+                    MenuItem {
+                        text: qsTr("Record GPS track")
+                        checkable: true
+                        enabled: GlobalSettings.autoFlightDetection
+                        checked: GlobalSettings.autoFlightDetection && FlightLog.trackRecording
+                        onTriggered: {
                             PlatformAdaptor.vibrateBrief()
-                            var countBefore = FlightLog.count
-                            var errorString = FlightLog.importFromJSON(importFlightLogDialog.selectedFile)
-                            if (errorString !== "") {
-                                page.showError(qsTr("Error Importing Data"), errorString)
-                                return
+                            FlightLog.trackRecording = checked
+                        }
+                    }
+
+                    MenuItem {
+                        text: qsTr("Show live flight trace on map")
+                        checkable: true
+                        enabled: GlobalSettings.autoFlightDetection && FlightLog.trackRecording
+                        checked: GlobalSettings.autoFlightDetection && FlightLog.trackRecording && FlightLog.showCurrentFlightTrace
+                        onTriggered: {
+                            PlatformAdaptor.vibrateBrief()
+                            FlightLog.showCurrentFlightTrace = checked
+                        }
+                    }
+
+                    MenuSeparator {}
+
+                    // Formats in submenus, as in the route editor
+                    AutoSizingMenu {
+                        title: Global.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
+                        enabled: page.hasActionTarget
+
+                        MenuItem {
+                            text: qsTr("… to ForeFlight CSV file")
+                            onTriggered: {
+                                headerMenuX.close()
+                                PlatformAdaptor.vibrateBrief()
+                                highlighted = false
+                                page.shareFlights("csv")
                             }
-                            Global.toast.doToast(FlightLog.importedFlightsMessage(FlightLog.count - countBefore))
                         }
-                        onRejected: {
+
+                        MenuItem {
+                            text: qsTr("… to Flight Log JSON file")
+                            onTriggered: {
+                                headerMenuX.close()
+                                PlatformAdaptor.vibrateBrief()
+                                highlighted = false
+                                page.shareFlights("json")
+                            }
+                        }
+                    }
+
+                    AutoSizingMenu {
+                        id: headerSaveMenu
+
+                        title: qsTr("Save…")
+                        enabled: page.hasActionTarget
+
+                        MenuItem {
+                            text: qsTr("… to ForeFlight CSV file")
+                            onTriggered: {
+                                headerMenuX.close()
+                                PlatformAdaptor.vibrateBrief()
+                                highlighted = false
+                                page.saveFlights("csv")
+                            }
+                        }
+
+                        MenuItem {
+                            text: qsTr("… to Flight Log JSON file")
+                            onTriggered: {
+                                headerMenuX.close()
+                                PlatformAdaptor.vibrateBrief()
+                                highlighted = false
+                                page.saveFlights("json")
+                            }
+                        }
+                    }
+
+                    MenuItem {
+                        text: qsTr("Import Flight Log JSON…")
+
+                        onTriggered: {
                             PlatformAdaptor.vibrateBrief()
+                            highlighted = false
+                            if (Global.isIos) {
+                                Global.dialogLoader.active = false
+                                Global.dialogLoader.setSource("../dialogs/LongTextDialog.qml", {
+                                                                  title: qsTr("Import files"),
+                                                                  text: qsTr("Locate your file in the browser, then select 'Open with' from the share menu, and choose Enroute"),
+                                                                  standardButtons: Dialog.Ok})
+                                Global.dialogLoader.active = true
+                            } else if (Global.isAndroid) {
+                                FileExchange.openFilePicker("")
+                            } else {
+                                importFlightLogDialog.open()
+                            }
+                        }
+
+                        FileDialog {
+                            id: importFlightLogDialog
+
+                            acceptLabel: qsTr("Import")
+                            rejectLabel: qsTr("Cancel")
+
+                            fileMode: FileDialog.OpenFile
+
+                            // This dialog is only ever opened on desktop (see onTriggered above),
+                            // so a name filter is always safe to set here.
+                            nameFilters: [qsTr("Flight Log JSON File (*.json)")]
+
+                            onAccepted: {
+                                PlatformAdaptor.vibrateBrief()
+                                var countBefore = FlightLog.count
+                                var errorString = FlightLog.importFromJSON(importFlightLogDialog.selectedFile)
+                                if (errorString !== "") {
+                                    page.showError(qsTr("Error Importing Data"), errorString)
+                                    return
+                                }
+                                Global.toast.doToast(FlightLog.importedFlightsMessage(FlightLog.count - countBefore))
+                            }
+                            onRejected: {
+                                PlatformAdaptor.vibrateBrief()
+                            }
                         }
                     }
-                }
 
-                MenuItem {
-                    text: qsTr("Hide Track from Map")
-                    enabled: FlightLog.displayedTrackUuid !== ""
+                    MenuItem {
+                        text: qsTr("Hide Track from Map")
+                        enabled: FlightLog.displayedTrackUuid !== ""
 
-                    onTriggered: {
-                        PlatformAdaptor.vibrateBrief()
-                        highlighted = false
-                        FlightLog.hideTrack()
+                        onTriggered: {
+                            PlatformAdaptor.vibrateBrief()
+                            highlighted = false
+                            FlightLog.hideTrack()
+                        }
                     }
-                }
 
-                MenuItem {
-                    text: !page.selectionMode ? qsTr("Clear Flight Log…")
-                          : page.selectedUuids.length === 1 ? qsTr("Remove Selected Flight…")
-                          : qsTr("Remove Selected Flights…")
-                    enabled: page.hasActionTarget
+                    MenuItem {
+                        text: qsTr("Clear Flight Log…")
+                        enabled: page.hasActionTarget
 
-                    onTriggered: {
-                        PlatformAdaptor.vibrateBrief()
-                        highlighted = false
-                        if (page.selectionMode) {
-                            removeSelectedDialog.open()
-                        } else {
+                        onTriggered: {
+                            PlatformAdaptor.vibrateBrief()
+                            highlighted = false
                             clearDialog.open()
                         }
                     }
@@ -430,6 +560,7 @@ Page {
         anchors.fill: parent
         anchors.leftMargin: SafeInsets.left
         anchors.rightMargin: SafeInsets.right
+        anchors.bottomMargin: page.footer.visible ? 0 : SafeInsets.bottom
 
         // Detection status indicator
         Label {
@@ -842,7 +973,14 @@ Page {
         }
     }
 
+    // In selection mode, "Add Flight" is hidden: the header shows the actions
+    // on the selection. "End Flight" stays. Without a button, the footer is
+    // hidden as a whole, and the list takes the bottom safe-area inset.
     footer: Footer {
+        // Not addFlightButton.visible: a child of a hidden item reads as
+        // invisible, so the footer would never show again
+        visible: !page.selectionMode || page.inFlight
+
         ColumnLayout {
             width: parent.width
 
@@ -858,6 +996,9 @@ Page {
                 Item { Layout.fillWidth: true }
 
                 Button {
+                    id: addFlightButton
+
+                    visible: !page.selectionMode
                     flat: true
                     Layout.fillWidth: true
                     Layout.maximumWidth: Math.ceil(implicitWidth)
@@ -895,11 +1036,12 @@ Page {
                 // auto-detection cannot detect the landing (e.g. no nearby
                 // ICAO airport, GPS issues).
                 Button {
+                    id: endFlightButton
+
                     Layout.fillWidth: true
                     Layout.maximumWidth: Math.ceil(implicitWidth)
 
-                    visible: FlightLog.detectionState === FlightDetector.InFlight
-                          || FlightLog.detectionState === FlightDetector.LandingPhase
+                    visible: page.inFlight
                     text: qsTr("End Flight")
                     icon.source: "/icons/material/ic_flight_land.svg"
                     highlighted: true

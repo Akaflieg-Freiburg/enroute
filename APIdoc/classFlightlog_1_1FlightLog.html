@@ -86,9 +86,8 @@ Inheritance diagram for Flightlog::FlightLog:</div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-signals" class="groupheader"><a id="signals" name="signals"></a>
 Signals</h2></td></tr>
-<tr class="memitem:a05df8a8cdb8aa725562f3113299bc5ca" id="r_a05df8a8cdb8aa725562f3113299bc5ca"><td class="memItemLeft"><a id="a05df8a8cdb8aa725562f3113299bc5ca" name="a05df8a8cdb8aa725562f3113299bc5ca"></a>
-void&#160;</td><td class="memItemRight"><b>flightsChanged</b> ()</td></tr>
-<tr class="memdesc:a05df8a8cdb8aa725562f3113299bc5ca"><td class="mdescLeft">&#160;</td><td class="mdescRight">Notifier signal. <br /></td></tr>
+<tr class="memitem:a05df8a8cdb8aa725562f3113299bc5ca" id="r_a05df8a8cdb8aa725562f3113299bc5ca"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a05df8a8cdb8aa725562f3113299bc5ca">flightsChanged</a> ()</td></tr>
+<tr class="memdesc:a05df8a8cdb8aa725562f3113299bc5ca"><td class="mdescLeft">&#160;</td><td class="mdescRight">Notifier signal.  <br /></td></tr>
 <tr class="memitem:a2e0982233ac69ae848d942e20b6aeb70" id="r_a2e0982233ac69ae848d942e20b6aeb70"><td class="memItemLeft"><a id="a2e0982233ac69ae848d942e20b6aeb70" name="a2e0982233ac69ae848d942e20b6aeb70"></a>
 void&#160;</td><td class="memItemRight"><b>detectionStateChanged</b> ()</td></tr>
 <tr class="memdesc:a2e0982233ac69ae848d942e20b6aeb70"><td class="mdescLeft">&#160;</td><td class="mdescRight">Notifier signal. <br /></td></tr>
@@ -106,7 +105,7 @@ void&#160;</td><td class="memItemRight"><b>showCurrentFlightTraceChanged</b> ()<
 <tr class="memitem:ad7a71a52cb6e2e25cd6487c137eb87a2" id="r_ad7a71a52cb6e2e25cd6487c137eb87a2"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ad7a71a52cb6e2e25cd6487c137eb87a2">landingDetected</a> (const QString &amp;time)</td></tr>
 <tr class="memdesc:ad7a71a52cb6e2e25cd6487c137eb87a2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Emitted when a landing is detected.  <br /></td></tr>
 <tr class="memitem:a5f3ec3368d657de60412daa08866c697" id="r_a5f3ec3368d657de60412daa08866c697"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a5f3ec3368d657de60412daa08866c697">saveError</a> (const QString &amp;message)</td></tr>
-<tr class="memdesc:a5f3ec3368d657de60412daa08866c697"><td class="mdescLeft">&#160;</td><td class="mdescRight">Emitted when saving the flight log database fails.  <br /></td></tr>
+<tr class="memdesc:a5f3ec3368d657de60412daa08866c697"><td class="mdescLeft">&#160;</td><td class="mdescRight">Emitted when the flight log or a track cannot be read or saved.  <br /></td></tr>
 <tr class="memitem:a856a37f22cef0f9b527d16d18d465e12" id="r_a856a37f22cef0f9b527d16d18d465e12"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a856a37f22cef0f9b527d16d18d465e12">backgroundLocationUnavailable</a> (const QString &amp;message)</td></tr>
 <tr class="memdesc:a856a37f22cef0f9b527d16d18d465e12"><td class="mdescLeft">&#160;</td><td class="mdescRight">Emitted when background location access is missing or insufficient.  <br /></td></tr>
 </table><table class="memberdecls">
@@ -119,20 +118,22 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:ab573045f616c056179e2677b03ce3724" id="r_ab573045f616c056179e2677b03ce3724"><td class="memItemLeft"><a id="ab573045f616c056179e2677b03ce3724" name="ab573045f616c056179e2677b03ce3724"></a>
 &#160;</td><td class="memItemRight"><b>~FlightLog</b> () override</td></tr>
 <tr class="memdesc:ab573045f616c056179e2677b03ce3724"><td class="mdescLeft">&#160;</td><td class="mdescRight">Standard destructor. <br /></td></tr>
-<tr class="memitem:ac7bfdf17956fb2f5813da91a798d8003" id="r_ac7bfdf17956fb2f5813da91a798d8003"><td class="memItemLeft">Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#ac7bfdf17956fb2f5813da91a798d8003">addFlight</a> (const <a class="el" href="classFlightlog_1_1Flight.html">Flightlog::Flight</a> &amp;flight)</td></tr>
-<tr class="memdesc:ac7bfdf17956fb2f5813da91a798d8003"><td class="mdescLeft">&#160;</td><td class="mdescRight">Add a new flight to the log.  <br /></td></tr>
-<tr class="memitem:ae8a65e62bf349453450a0f418f3a8e50" id="r_ae8a65e62bf349453450a0f418f3a8e50"><td class="memItemLeft">Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#ae8a65e62bf349453450a0f418f3a8e50">removeFlight</a> (const QString &amp;uuid)</td></tr>
-<tr class="memdesc:ae8a65e62bf349453450a0f418f3a8e50"><td class="mdescLeft">&#160;</td><td class="mdescRight">Remove a flight from the log by UUID.  <br /></td></tr>
-<tr class="memitem:a69173b90d2525591a4bf84c0cf4331d2" id="r_a69173b90d2525591a4bf84c0cf4331d2"><td class="memItemLeft">Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#a69173b90d2525591a4bf84c0cf4331d2">removeFlights</a> (const QStringList &amp;uuids)</td></tr>
-<tr class="memdesc:a69173b90d2525591a4bf84c0cf4331d2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Remove multiple flights from the log by UUID.  <br /></td></tr>
-<tr class="memitem:aa17be5d9e9126f59c763b71695d875b7" id="r_aa17be5d9e9126f59c763b71695d875b7"><td class="memItemLeft">Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#aa17be5d9e9126f59c763b71695d875b7">clearFlights</a> ()</td></tr>
-<tr class="memdesc:aa17be5d9e9126f59c763b71695d875b7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Remove all flights from the log.  <br /></td></tr>
-<tr class="memitem:ac942745b939e6dcc90e28a2588366a3c" id="r_ac942745b939e6dcc90e28a2588366a3c"><td class="memItemLeft">Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#ac942745b939e6dcc90e28a2588366a3c">updateFlight</a> (const QString &amp;uuid, const <a class="el" href="classFlightlog_1_1Flight.html">Flightlog::Flight</a> &amp;flight)</td></tr>
-<tr class="memdesc:ac942745b939e6dcc90e28a2588366a3c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Update an existing flight in the log.  <br /></td></tr>
+<tr class="memitem:aa539ed5a784ad1e0ab80bb205ab89896" id="r_aa539ed5a784ad1e0ab80bb205ab89896"><td class="memItemLeft">Q_INVOKABLE bool&#160;</td><td class="memItemRight"><a class="el" href="#aa539ed5a784ad1e0ab80bb205ab89896">addFlight</a> (const <a class="el" href="classFlightlog_1_1Flight.html">Flightlog::Flight</a> &amp;flight)</td></tr>
+<tr class="memdesc:aa539ed5a784ad1e0ab80bb205ab89896"><td class="mdescLeft">&#160;</td><td class="mdescRight">Add a new flight to the log.  <br /></td></tr>
+<tr class="memitem:aad68f9e47d24f1c8c4edabc4dd371c9b" id="r_aad68f9e47d24f1c8c4edabc4dd371c9b"><td class="memItemLeft">Q_INVOKABLE bool&#160;</td><td class="memItemRight"><a class="el" href="#aad68f9e47d24f1c8c4edabc4dd371c9b">removeFlight</a> (const QString &amp;uuid)</td></tr>
+<tr class="memdesc:aad68f9e47d24f1c8c4edabc4dd371c9b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Remove a flight from the log by UUID.  <br /></td></tr>
+<tr class="memitem:a57f565ddc8e450198fddeff18583e76a" id="r_a57f565ddc8e450198fddeff18583e76a"><td class="memItemLeft">Q_INVOKABLE bool&#160;</td><td class="memItemRight"><a class="el" href="#a57f565ddc8e450198fddeff18583e76a">removeFlights</a> (const QStringList &amp;uuids)</td></tr>
+<tr class="memdesc:a57f565ddc8e450198fddeff18583e76a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Remove multiple flights from the log by UUID.  <br /></td></tr>
+<tr class="memitem:a355bde2ccd172af2c1e87ba2acbdd726" id="r_a355bde2ccd172af2c1e87ba2acbdd726"><td class="memItemLeft">Q_INVOKABLE bool&#160;</td><td class="memItemRight"><a class="el" href="#a355bde2ccd172af2c1e87ba2acbdd726">clearFlights</a> ()</td></tr>
+<tr class="memdesc:a355bde2ccd172af2c1e87ba2acbdd726"><td class="mdescLeft">&#160;</td><td class="mdescRight">Remove all flights from the log.  <br /></td></tr>
+<tr class="memitem:a6f0b4afa8349e569e966fe79e176bff9" id="r_a6f0b4afa8349e569e966fe79e176bff9"><td class="memItemLeft">Q_INVOKABLE bool&#160;</td><td class="memItemRight"><a class="el" href="#a6f0b4afa8349e569e966fe79e176bff9">updateFlight</a> (const QString &amp;uuid, const <a class="el" href="classFlightlog_1_1Flight.html">Flightlog::Flight</a> &amp;flight)</td></tr>
+<tr class="memdesc:a6f0b4afa8349e569e966fe79e176bff9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Update an existing flight in the log.  <br /></td></tr>
 <tr class="memitem:a8752a929f7c1c97c77f59463473a65ea" id="r_a8752a929f7c1c97c77f59463473a65ea"><td class="memItemLeft">Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#a8752a929f7c1c97c77f59463473a65ea">endFlight</a> ()</td></tr>
 <tr class="memdesc:a8752a929f7c1c97c77f59463473a65ea"><td class="mdescLeft">&#160;</td><td class="mdescRight">Manually end the current in-flight recording.  <br /></td></tr>
 <tr class="memitem:a6145784132470ffa48aa309e52244148" id="r_a6145784132470ffa48aa309e52244148"><td class="memItemLeft">Q_INVOKABLE QString&#160;</td><td class="memItemRight"><a class="el" href="#a6145784132470ffa48aa309e52244148">lastArrivalICAO</a> (const QString &amp;aircraftCallsign) const</td></tr>
 <tr class="memdesc:a6145784132470ffa48aa309e52244148"><td class="mdescLeft">&#160;</td><td class="mdescRight">Find the last arrival ICAO for a given aircraft.  <br /></td></tr>
+<tr class="memitem:a019d323a61379e9a04f68f0bce232755" id="r_a019d323a61379e9a04f68f0bce232755"><td class="memItemLeft">Q_INVOKABLE <a class="el" href="classGeoMaps_1_1Waypoint.html">GeoMaps::Waypoint</a>&#160;</td><td class="memItemRight"><a class="el" href="#a019d323a61379e9a04f68f0bce232755">currentAirfield</a> () const</td></tr>
+<tr class="memdesc:a019d323a61379e9a04f68f0bce232755"><td class="mdescLeft">&#160;</td><td class="mdescRight">Airfield where the device is on the ground now.  <br /></td></tr>
 <tr class="memitem:ae25fa207500ec133239f27a9304a6af8" id="r_ae25fa207500ec133239f27a9304a6af8"><td class="memItemLeft">Q_INVOKABLE QByteArray&#160;</td><td class="memItemRight"><a class="el" href="#ae25fa207500ec133239f27a9304a6af8">exportToIGC</a> (const QString &amp;uuid) const</td></tr>
 <tr class="memdesc:ae25fa207500ec133239f27a9304a6af8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get IGC track content for a flight.  <br /></td></tr>
 <tr class="memitem:a02dc509ffd20c8a9f88cba5b0eb86eeb" id="r_a02dc509ffd20c8a9f88cba5b0eb86eeb"><td class="memItemLeft">Q_INVOKABLE QByteArray&#160;</td><td class="memItemRight"><a class="el" href="#a02dc509ffd20c8a9f88cba5b0eb86eeb">exportToForeFlight</a> (const QStringList &amp;uuids) const</td></tr>
@@ -141,10 +142,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a63ef59615a9b7840f249c9768f95ff35"><td class="mdescLeft">&#160;</td><td class="mdescRight">Generate JSON content for selected flights.  <br /></td></tr>
 <tr class="memitem:a5cc8fea7c33b01a3a58b13029b84bff4" id="r_a5cc8fea7c33b01a3a58b13029b84bff4"><td class="memItemLeft">Q_INVOKABLE QString&#160;</td><td class="memItemRight"><a class="el" href="#a5cc8fea7c33b01a3a58b13029b84bff4">importFromJSON</a> (const QString &amp;fileName)</td></tr>
 <tr class="memdesc:a5cc8fea7c33b01a3a58b13029b84bff4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Import flights from a JSON file.  <br /></td></tr>
-<tr class="memitem:aadc8dd375ef86a1ecc595298e6f11c1c" id="r_aadc8dd375ef86a1ecc595298e6f11c1c"><td class="memItemLeft">Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#aadc8dd375ef86a1ecc595298e6f11c1c">removeTrack</a> (const QString &amp;uuid)</td></tr>
-<tr class="memdesc:aadc8dd375ef86a1ecc595298e6f11c1c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Delete the recorded track for a flight.  <br /></td></tr>
-<tr class="memitem:a660c46267e58da175caed97a28c2a43c" id="r_a660c46267e58da175caed97a28c2a43c"><td class="memItemLeft">Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#a660c46267e58da175caed97a28c2a43c">showTrack</a> (const QString &amp;uuid)</td></tr>
-<tr class="memdesc:a660c46267e58da175caed97a28c2a43c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Show a flight's track on the map.  <br /></td></tr>
+<tr class="memitem:aec094a742bb261b6f6de6f5ca90ca85e" id="r_aec094a742bb261b6f6de6f5ca90ca85e"><td class="memItemLeft">Q_INVOKABLE bool&#160;</td><td class="memItemRight"><a class="el" href="#aec094a742bb261b6f6de6f5ca90ca85e">removeTrack</a> (const QString &amp;uuid)</td></tr>
+<tr class="memdesc:aec094a742bb261b6f6de6f5ca90ca85e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Delete the recorded track for a flight.  <br /></td></tr>
+<tr class="memitem:a77fb917c89a78a1c7ea104b987f1b61f" id="r_a77fb917c89a78a1c7ea104b987f1b61f"><td class="memItemLeft">Q_INVOKABLE bool&#160;</td><td class="memItemRight"><a class="el" href="#a77fb917c89a78a1c7ea104b987f1b61f">showTrack</a> (const QString &amp;uuid)</td></tr>
+<tr class="memdesc:a77fb917c89a78a1c7ea104b987f1b61f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Show a flight's track on the map.  <br /></td></tr>
 <tr class="memitem:a6c3efc538dd2ca57553a25cca16db5dd" id="r_a6c3efc538dd2ca57553a25cca16db5dd"><td class="memItemLeft"><a id="a6c3efc538dd2ca57553a25cca16db5dd" name="a6c3efc538dd2ca57553a25cca16db5dd"></a>
 Q_INVOKABLE void&#160;</td><td class="memItemRight"><b>hideTrack</b> ()</td></tr>
 <tr class="memdesc:a6c3efc538dd2ca57553a25cca16db5dd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Hide the currently displayed track from the map. <br /></td></tr>
@@ -168,6 +169,8 @@ Static Public Member Functions</h2></td></tr>
 <tr class="memdesc:af5466d14eff57466bae2354f393d996b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Apply the result of editing to a flight.  <br /></td></tr>
 <tr class="memitem:a66f3ea4814c97a09cd21cd0ec85536df" id="r_a66f3ea4814c97a09cd21cd0ec85536df"><td class="memItemLeft">static Q_INVOKABLE <a class="el" href="classGeoMaps_1_1Waypoint.html">GeoMaps::Waypoint</a>&#160;</td><td class="memItemRight"><a class="el" href="#a66f3ea4814c97a09cd21cd0ec85536df">nearestAirfield</a> (const QGeoCoordinate &amp;position={}, double proximityM=5000.0)</td></tr>
 <tr class="memdesc:a66f3ea4814c97a09cd21cd0ec85536df"><td class="mdescLeft">&#160;</td><td class="mdescRight">Find the nearest airfield within 5 km.  <br /></td></tr>
+<tr class="memitem:a8375bc127ea87b9fd2af048f2fe06709" id="r_a8375bc127ea87b9fd2af048f2fe06709"><td class="memItemLeft">static Q_INVOKABLE QString&#160;</td><td class="memItemRight"><a class="el" href="#a8375bc127ea87b9fd2af048f2fe06709">importedFlightsMessage</a> (qsizetype count)</td></tr>
+<tr class="memdesc:a8375bc127ea87b9fd2af048f2fe06709"><td class="mdescLeft">&#160;</td><td class="mdescRight">Message that reports the result of an import.  <br /></td></tr>
 <tr class="inherit_header pub_static_methods_classGlobalObject"><td colspan="2">Static Public Member Functions inherited from <a class="el" href="classGlobalObject.html">GlobalObject</a></td></tr>
 <tr class="memitem:ae5d0c94af509c9744e1b344201928715 pub_static_methods_classGlobalObject" id="r_ae5d0c94af509c9744e1b344201928715"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="classGlobalObject.html#ae5d0c94af509c9744e1b344201928715">clear</a> ()</td></tr>
 <tr class="memdesc:ae5d0c94af509c9744e1b344201928715 pub_static_methods_classGlobalObject"><td class="mdescLeft">&#160;</td><td class="mdescRight">Deletes all globally defined objects.  <br /></td></tr>
@@ -220,9 +223,8 @@ Static Public Member Functions</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
-<tr class="memitem:ac5514278c79c8374776bc9fc23b6cac1" id="r_ac5514278c79c8374776bc9fc23b6cac1"><td class="memItemLeft"><a id="ac5514278c79c8374776bc9fc23b6cac1" name="ac5514278c79c8374776bc9fc23b6cac1"></a>
-QList&lt; <a class="el" href="classFlightlog_1_1Flight.html">Flightlog::Flight</a> &gt;&#160;</td><td class="memItemRight"><b>flights</b></td></tr>
-<tr class="memdesc:ac5514278c79c8374776bc9fc23b6cac1"><td class="mdescLeft">&#160;</td><td class="mdescRight">List of all recorded flights, newest first. <br /></td></tr>
+<tr class="memitem:a1dfd43421bc7798700020eb688ab1726" id="r_a1dfd43421bc7798700020eb688ab1726"><td class="memItemLeft"><a class="el" href="classFlightlog_1_1FlightLogModel.html">Flightlog::FlightLogModel</a> *&#160;</td><td class="memItemRight"><a class="el" href="#a1dfd43421bc7798700020eb688ab1726">flightsModel</a></td></tr>
+<tr class="memdesc:a1dfd43421bc7798700020eb688ab1726"><td class="mdescLeft">&#160;</td><td class="mdescRight">Model listing all recorded flights, newest first.  <br /></td></tr>
 <tr class="memitem:a17c61281eee490ff2e4b372eb4707385" id="r_a17c61281eee490ff2e4b372eb4707385"><td class="memItemLeft"><a id="a17c61281eee490ff2e4b372eb4707385" name="a17c61281eee490ff2e4b372eb4707385"></a>
 <a class="el" href="classFlightlog_1_1FlightDetector.html#a55c92fe2945c1541f2b95299089a237e">Flightlog::FlightDetector::DetectionState</a>&#160;</td><td class="memItemRight"><b>detectionState</b></td></tr>
 <tr class="memdesc:a17c61281eee490ff2e4b372eb4707385"><td class="mdescLeft">&#160;</td><td class="mdescRight">Current state of the automatic detection state machine. <br /></td></tr>
@@ -279,14 +281,14 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
-<a id="ac7bfdf17956fb2f5813da91a798d8003" name="ac7bfdf17956fb2f5813da91a798d8003"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac7bfdf17956fb2f5813da91a798d8003">&#9670;&#160;</a></span>addFlight()</h2>
+<a id="aa539ed5a784ad1e0ab80bb205ab89896" name="aa539ed5a784ad1e0ab80bb205ab89896"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa539ed5a784ad1e0ab80bb205ab89896">&#9670;&#160;</a></span>addFlight()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">Q_INVOKABLE void Flightlog::FlightLog::addFlight </td>
+          <td class="memname">Q_INVOKABLE bool Flightlog::FlightLog::addFlight </td>
           <td>(</td>
           <td class="paramtype">const <a class="el" href="classFlightlog_1_1Flight.html">Flightlog::Flight</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>flight</em></span></td><td>)</td>
           <td></td>
@@ -296,13 +298,14 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 
 <p>Add a new flight to the log. </p>
 <p>The flight is prepended (newest first). Coordinates are resolved from the ICAO codes if possible.</p>
-<p>The UUID identifies a flight in the log. If the log already contains a flight with the UUID of the given flight, this method does nothing. Use <a class="el" href="#ac942745b939e6dcc90e28a2588366a3c" title="Update an existing flight in the log.">updateFlight()</a> to change a flight that is in the log.</p>
+<p>The UUID identifies a flight in the log. If the log already contains a flight with the UUID of the given flight, this method does nothing. Use <a class="el" href="#a6f0b4afa8349e569e966fe79e176bff9" title="Update an existing flight in the log.">updateFlight()</a> to change a flight that is in the log.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">flight</td><td>The flight to add </td></tr>
+    <tr><td class="paramname">flight</td><td>The flight to add</td></tr>
   </table>
   </dd>
 </dl>
+<dl class="section return"><dt>Returns</dt><dd>True if the flight log was changed. False if there was nothing to do, or if the change could not be stored; in the latter case <a class="el" href="#a5f3ec3368d657de60412daa08866c697" title="Emitted when the flight log or a track cannot be read or saved.">saveError()</a> has been emitted. </dd></dl>
 
 </div>
 </div>
@@ -334,7 +337,7 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 </div><div class="memdoc">
 
 <p>Apply the result of editing to a flight. </p>
-<p>Computes the flight that results when the user edits <code class="param">original</code> and the editor delivers <code class="param">edited</code>. This is what <a class="el" href="#ac942745b939e6dcc90e28a2588366a3c" title="Update an existing flight in the log.">updateFlight()</a> stores, so that an editor can show the user the flight exactly as it will be saved.</p>
+<p>Computes the flight that results when the user edits <code class="param">original</code> and the editor delivers <code class="param">edited</code>. This is what <a class="el" href="#a6f0b4afa8349e569e966fe79e176bff9" title="Update an existing flight in the log.">updateFlight()</a> stores, so that an editor can show the user the flight exactly as it will be saved.</p>
 <p>The fields that the user can edit are taken from <code class="param">edited:</code> airfield codes, the four times, pilot name, aircraft callsign, comments and landing count. Everything else is taken from <code class="param">original</code>, with these rules.</p>
 <ul>
 <li>Editors work with a resolution of one minute. A time in <code class="param">edited</code> that equals the time in <code class="param">original</code>, cut to the full minute, counts as unchanged: the original time is kept, seconds included.</li>
@@ -386,14 +389,14 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 
 </div>
 </div>
-<a id="aa17be5d9e9126f59c763b71695d875b7" name="aa17be5d9e9126f59c763b71695d875b7"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aa17be5d9e9126f59c763b71695d875b7">&#9670;&#160;</a></span>clearFlights()</h2>
+<a id="a355bde2ccd172af2c1e87ba2acbdd726" name="a355bde2ccd172af2c1e87ba2acbdd726"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a355bde2ccd172af2c1e87ba2acbdd726">&#9670;&#160;</a></span>clearFlights()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">Q_INVOKABLE void Flightlog::FlightLog::clearFlights </td>
+          <td class="memname">Q_INVOKABLE bool Flightlog::FlightLog::clearFlights </td>
           <td>(</td>
           <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
           <td></td>
@@ -402,7 +405,8 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 </div><div class="memdoc">
 
 <p>Remove all flights from the log. </p>
-<p>Deletes every flight entry and its associated track file, then saves and emits <a class="el" href="#a05df8a8cdb8aa725562f3113299bc5ca" title="Notifier signal.">flightsChanged()</a> once. </p>
+<p>Deletes every flight entry and its associated track file, saves, and resets flightsModel.</p>
+<dl class="section return"><dt>Returns</dt><dd>True if the flight log was changed. False if there was nothing to do, or if the change could not be stored; in the latter case <a class="el" href="#a5f3ec3368d657de60412daa08866c697" title="Emitted when the flight log or a track cannot be read or saved.">saveError()</a> has been emitted. </dd></dl>
 
 </div>
 </div>
@@ -493,6 +497,35 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>A new <a class="el" href="classFlightlog_1_1Flight.html" title="A single flight log entry.">Flight</a> with the given values </dd></dl>
+
+</div>
+</div>
+<a id="a019d323a61379e9a04f68f0bce232755" name="a019d323a61379e9a04f68f0bce232755"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a019d323a61379e9a04f68f0bce232755">&#9670;&#160;</a></span>currentAirfield()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">Q_INVOKABLE <a class="el" href="classGeoMaps_1_1Waypoint.html">GeoMaps::Waypoint</a> Flightlog::FlightLog::currentAirfield </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Airfield where the device is on the ground now. </p>
+<p>Returns <a class="el" href="#a66f3ea4814c97a09cd21cd0ec85536df" title="Find the nearest airfield within 5 km.">nearestAirfield()</a> for the current position, but only if the device is not flying: the flight detector is idle, and the ground speed is unknown or below <a class="el" href="classFlightlog_1_1AirplaneFlightDetector.html#a02d14be59bebcbcf8f8fdfcdfa0f447f" title="Ground speed above which the aircraft is taken to be flying.">AirplaneFlightDetector::takeoffSpeed()</a>. The speed test also works while automatic flight detection is off, and for an aircraft without a configured minimum speed.</p>
+<dl class="section return"><dt>Returns</dt><dd>The airfield, or an invalid Waypoint </dd></dl>
 
 </div>
 </div>
@@ -648,6 +681,69 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>JSON content, or empty if no matching flights </dd></dl>
+
+</div>
+</div>
+<a id="a05df8a8cdb8aa725562f3113299bc5ca" name="a05df8a8cdb8aa725562f3113299bc5ca"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a05df8a8cdb8aa725562f3113299bc5ca">&#9670;&#160;</a></span>flightsChanged</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Flightlog::FlightLog::flightsChanged </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Notifier signal. </p>
+<p>Emitted whenever flightsModel changes: when flights are added, removed or changed, and when the model is reset. </p>
+
+</div>
+</div>
+<a id="a8375bc127ea87b9fd2af048f2fe06709" name="a8375bc127ea87b9fd2af048f2fe06709"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8375bc127ea87b9fd2af048f2fe06709">&#9670;&#160;</a></span>importedFlightsMessage()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">Q_INVOKABLE QString Flightlog::FlightLog::importedFlightsMessage </td>
+          <td>(</td>
+          <td class="paramtype">qsizetype</td>          <td class="paramname"><span class="paramname"><em>count</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Message that reports the result of an import. </p>
+<p>For the toast after <a class="el" href="#a5cc8fea7c33b01a3a58b13029b84bff4" title="Import flights from a JSON file.">importFromJSON()</a>. The number is shown in label form ("Flights imported: 3"), so that the words do not depend on it.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">count</td><td>Number of flights that the import added to the log </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>Translated message </dd></dl>
 
 </div>
 </div>
@@ -891,14 +987,14 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 
 </div>
 </div>
-<a id="ae8a65e62bf349453450a0f418f3a8e50" name="ae8a65e62bf349453450a0f418f3a8e50"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ae8a65e62bf349453450a0f418f3a8e50">&#9670;&#160;</a></span>removeFlight()</h2>
+<a id="aad68f9e47d24f1c8c4edabc4dd371c9b" name="aad68f9e47d24f1c8c4edabc4dd371c9b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aad68f9e47d24f1c8c4edabc4dd371c9b">&#9670;&#160;</a></span>removeFlight()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">Q_INVOKABLE void Flightlog::FlightLog::removeFlight </td>
+          <td class="memname">Q_INVOKABLE bool Flightlog::FlightLog::removeFlight </td>
           <td>(</td>
           <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>uuid</em></span></td><td>)</td>
           <td></td>
@@ -910,21 +1006,22 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 <p>Does nothing if no flight with the given UUID exists.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">uuid</td><td>The UUID of the flight to remove (with or without braces) </td></tr>
+    <tr><td class="paramname">uuid</td><td>The UUID of the flight to remove (with or without braces)</td></tr>
   </table>
   </dd>
 </dl>
+<dl class="section return"><dt>Returns</dt><dd>True if the flight log was changed. False if there was nothing to do, or if the change could not be stored; in the latter case <a class="el" href="#a5f3ec3368d657de60412daa08866c697" title="Emitted when the flight log or a track cannot be read or saved.">saveError()</a> has been emitted. </dd></dl>
 
 </div>
 </div>
-<a id="a69173b90d2525591a4bf84c0cf4331d2" name="a69173b90d2525591a4bf84c0cf4331d2"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a69173b90d2525591a4bf84c0cf4331d2">&#9670;&#160;</a></span>removeFlights()</h2>
+<a id="a57f565ddc8e450198fddeff18583e76a" name="a57f565ddc8e450198fddeff18583e76a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a57f565ddc8e450198fddeff18583e76a">&#9670;&#160;</a></span>removeFlights()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">Q_INVOKABLE void Flightlog::FlightLog::removeFlights </td>
+          <td class="memname">Q_INVOKABLE bool Flightlog::FlightLog::removeFlights </td>
           <td>(</td>
           <td class="paramtype">const QStringList &amp;</td>          <td class="paramname"><span class="paramname"><em>uuids</em></span></td><td>)</td>
           <td></td>
@@ -933,24 +1030,25 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 </div><div class="memdoc">
 
 <p>Remove multiple flights from the log by UUID. </p>
-<p>Removes all flights whose UUIDs appear in <code class="param">uuids</code>. Saves and emits <a class="el" href="#a05df8a8cdb8aa725562f3113299bc5ca" title="Notifier signal.">flightsChanged()</a> exactly once regardless of how many are removed. Does nothing if none of the UUIDs match.</p>
+<p>Removes all flights whose UUIDs appear in <code class="param">uuids</code>. Saves exactly once regardless of how many are removed; flightsModel announces every removed flight as a row removal. Does nothing if none of the UUIDs match.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">uuids</td><td>UUIDs of the flights to remove (with or without braces) </td></tr>
+    <tr><td class="paramname">uuids</td><td>UUIDs of the flights to remove (with or without braces)</td></tr>
   </table>
   </dd>
 </dl>
+<dl class="section return"><dt>Returns</dt><dd>True if the flight log was changed. False if there was nothing to do, or if the change could not be stored; in the latter case <a class="el" href="#a5f3ec3368d657de60412daa08866c697" title="Emitted when the flight log or a track cannot be read or saved.">saveError()</a> has been emitted. </dd></dl>
 
 </div>
 </div>
-<a id="aadc8dd375ef86a1ecc595298e6f11c1c" name="aadc8dd375ef86a1ecc595298e6f11c1c"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aadc8dd375ef86a1ecc595298e6f11c1c">&#9670;&#160;</a></span>removeTrack()</h2>
+<a id="aec094a742bb261b6f6de6f5ca90ca85e" name="aec094a742bb261b6f6de6f5ca90ca85e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aec094a742bb261b6f6de6f5ca90ca85e">&#9670;&#160;</a></span>removeTrack()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">Q_INVOKABLE void Flightlog::FlightLog::removeTrack </td>
+          <td class="memname">Q_INVOKABLE bool Flightlog::FlightLog::removeTrack </td>
           <td>(</td>
           <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>uuid</em></span></td><td>)</td>
           <td></td>
@@ -962,10 +1060,11 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 <p>Removes the IGC file from disk and clears the trackFile property on the flight entry.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">uuid</td><td>UUID of the flight whose track to delete (with or without braces) </td></tr>
+    <tr><td class="paramname">uuid</td><td>UUID of the flight whose track to delete (with or without braces)</td></tr>
   </table>
   </dd>
 </dl>
+<dl class="section return"><dt>Returns</dt><dd>True if the flight log was changed. False if there was nothing to do, or if the change could not be stored; in the latter case <a class="el" href="#a5f3ec3368d657de60412daa08866c697" title="Emitted when the flight log or a track cannot be read or saved.">saveError()</a> has been emitted. </dd></dl>
 
 </div>
 </div>
@@ -992,25 +1091,25 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Emitted when saving the flight log database fails. </p>
-<p>The previously saved flight log data remains intact, but the latest change could not be persisted.</p>
+<p>Emitted when the flight log or a track cannot be read or saved. </p>
+<p>A change that cannot be saved is not made: the list of flights always matches what is stored.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">message</td><td>Human-readable error description </td></tr>
+    <tr><td class="paramname">message</td><td>Human-readable error description. It says what happened to the flight log and can be shown to the user as it is. </td></tr>
   </table>
   </dd>
 </dl>
 
 </div>
 </div>
-<a id="a660c46267e58da175caed97a28c2a43c" name="a660c46267e58da175caed97a28c2a43c"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a660c46267e58da175caed97a28c2a43c">&#9670;&#160;</a></span>showTrack()</h2>
+<a id="a77fb917c89a78a1c7ea104b987f1b61f" name="a77fb917c89a78a1c7ea104b987f1b61f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a77fb917c89a78a1c7ea104b987f1b61f">&#9670;&#160;</a></span>showTrack()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">Q_INVOKABLE void Flightlog::FlightLog::showTrack </td>
+          <td class="memname">Q_INVOKABLE bool Flightlog::FlightLog::showTrack </td>
           <td>(</td>
           <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>uuid</em></span></td><td>)</td>
           <td></td>
@@ -1022,10 +1121,11 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 <p>Loads the track if needed and sets it as the displayed track. Only one track can be displayed at a time.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">uuid</td><td>UUID of the flight whose track to show (with or without braces) </td></tr>
+    <tr><td class="paramname">uuid</td><td>UUID of the flight whose track to show (with or without braces)</td></tr>
   </table>
   </dd>
 </dl>
+<dl class="section return"><dt>Returns</dt><dd>True if the track is now displayed. False if the flight is unknown, has no track, or its track file cannot be read. </dd></dl>
 
 </div>
 </div>
@@ -1062,14 +1162,14 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 
 </div>
 </div>
-<a id="ac942745b939e6dcc90e28a2588366a3c" name="ac942745b939e6dcc90e28a2588366a3c"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac942745b939e6dcc90e28a2588366a3c">&#9670;&#160;</a></span>updateFlight()</h2>
+<a id="a6f0b4afa8349e569e966fe79e176bff9" name="a6f0b4afa8349e569e966fe79e176bff9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6f0b4afa8349e569e966fe79e176bff9">&#9670;&#160;</a></span>updateFlight()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">Q_INVOKABLE void Flightlog::FlightLog::updateFlight </td>
+          <td class="memname">Q_INVOKABLE bool Flightlog::FlightLog::updateFlight </td>
           <td>(</td>
           <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>uuid</em></span>, </td>
         </tr>
@@ -1086,10 +1186,11 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">uuid</td><td>UUID of the flight to update (with or without braces) </td></tr>
-    <tr><td class="paramname">flight</td><td>The updated flight data </td></tr>
+    <tr><td class="paramname">flight</td><td>The updated flight data</td></tr>
   </table>
   </dd>
 </dl>
+<dl class="section return"><dt>Returns</dt><dd>True if the flight log was changed. False if there was nothing to do, or if the change could not be stored; in the latter case <a class="el" href="#a5f3ec3368d657de60412daa08866c697" title="Emitted when the flight log or a track cannot be read or saved.">saveError()</a> has been emitted. </dd></dl>
 
 </div>
 </div>
@@ -1117,7 +1218,7 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 <p>Coordinates of the track currently displayed on the map. </p>
 <p>Returns the geo path of the selected saved track, or the live recording track if in flight and no saved track is selected. Empty when no track is displayed. </p>
 
-<p class="definition">Definition at line <a class="el" href="FlightLog_8h_source.html#l00111">111</a> of file <a class="el" href="FlightLog_8h_source.html">FlightLog.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FlightLog_8h_source.html#l00115">115</a> of file <a class="el" href="FlightLog_8h_source.html">FlightLog.h</a>.</p>
 
 </div>
 </div>
@@ -1144,7 +1245,34 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 <p>UUID of the flight whose track is displayed, or empty string if none. </p>
 <p>Computed from the displayed track file. Returns an empty string when showing the live track or no track. </p>
 
-<p class="definition">Definition at line <a class="el" href="FlightLog_8h_source.html#l00119">119</a> of file <a class="el" href="FlightLog_8h_source.html">FlightLog.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FlightLog_8h_source.html#l00123">123</a> of file <a class="el" href="FlightLog_8h_source.html">FlightLog.h</a>.</p>
+
+</div>
+</div>
+<a id="a1dfd43421bc7798700020eb688ab1726" name="a1dfd43421bc7798700020eb688ab1726"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1dfd43421bc7798700020eb688ab1726">&#9670;&#160;</a></span>flightsModel</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classFlightlog_1_1FlightLogModel.html">Flightlog::FlightLogModel</a>* Flightlog::FlightLog::flightsModel</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel read">read</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Model listing all recorded flights, newest first. </p>
+<p>Views bind to this model through a NameFilterProxyModel, see <a class="el" href="classFlightlog_1_1FlightLogModel.html" title="List of the flights in the flight log.">FlightLogModel</a>. The model is owned by this object. </p>
+
+<p class="definition">Definition at line <a class="el" href="FlightLog_8h_source.html#l00098">98</a> of file <a class="el" href="FlightLog_8h_source.html">FlightLog.h</a>.</p>
 
 </div>
 </div>
@@ -1169,9 +1297,9 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 </div><div class="memdoc">
 
 <p>Whether the live trace of the current flight is shown on map. </p>
-<p>When true, the current in-memory live track is exposed through displayedTrackPath while no saved track is selected. Default is true. </p>
+<p>When true and trackRecording is true, the current in-memory live track is exposed through displayedTrackPath while no saved track is selected. Default is true. </p>
 
-<p class="definition">Definition at line <a class="el" href="FlightLog_8h_source.html#l00136">136</a> of file <a class="el" href="FlightLog_8h_source.html">FlightLog.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FlightLog_8h_source.html#l00141">141</a> of file <a class="el" href="FlightLog_8h_source.html">FlightLog.h</a>.</p>
 
 </div>
 </div>
@@ -1198,7 +1326,7 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 <p>Whether GPS track recording is enabled. </p>
 <p>When true, the recorder captures track points during flight and saves them as IGC files on landing. Default is true. </p>
 
-<p class="definition">Definition at line <a class="el" href="FlightLog_8h_source.html#l00127">127</a> of file <a class="el" href="FlightLog_8h_source.html">FlightLog.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FlightLog_8h_source.html#l00131">131</a> of file <a class="el" href="FlightLog_8h_source.html">FlightLog.h</a>.</p>
 
 </div>
 </div>

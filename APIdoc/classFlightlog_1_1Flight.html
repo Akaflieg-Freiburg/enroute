@@ -62,6 +62,7 @@ document.addEventListener('DOMContentLoaded', codefold.init);
 <div class="header">
   <div class="summary">
 <a href="#pub-methods">Public Member Functions</a> &#124;
+<a href="#pub-static-methods">Static Public Member Functions</a> &#124;
 <a href="#properties">Properties</a> &#124;
 <a href="classFlightlog_1_1Flight-members.html">List of all members</a>  </div>
   <div class="headertitle"><div class="title">Flightlog::Flight Class Reference</div></div>
@@ -144,8 +145,17 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a3b60fd4e3e8696d3c3232eae8018e0c9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Block time as a formatted string.  <br /></td></tr>
 <tr class="memitem:af84eab0fc3f0c7758e17f7e420bb025a" id="r_af84eab0fc3f0c7758e17f7e420bb025a"><td class="memItemLeft">Q_INVOKABLE qint64&#160;</td><td class="memItemRight"><a class="el" href="#af84eab0fc3f0c7758e17f7e420bb025a">flightTimeSeconds</a> () const</td></tr>
 <tr class="memdesc:af84eab0fc3f0c7758e17f7e420bb025a"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="classFlightlog_1_1Flight.html" title="A single flight log entry.">Flight</a> duration in seconds.  <br /></td></tr>
+<tr class="memitem:ad147ef8671d0fa988688a47ec1d865f9" id="r_ad147ef8671d0fa988688a47ec1d865f9"><td class="memItemLeft">Q_INVOKABLE QStringList&#160;</td><td class="memItemRight"><a class="el" href="#ad147ef8671d0fa988688a47ec1d865f9">calculatedValues</a> (const <a class="el" href="classNavigation_1_1Aircraft.html">Navigation::Aircraft</a> &amp;aircraft) const</td></tr>
+<tr class="memdesc:ad147ef8671d0fa988688a47ec1d865f9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Calculated values for display.  <br /></td></tr>
+<tr class="memitem:a7045c364e617886184a404b31e5832a3" id="r_a7045c364e617886184a404b31e5832a3"><td class="memItemLeft">Q_INVOKABLE QString&#160;</td><td class="memItemRight"><a class="el" href="#a7045c364e617886184a404b31e5832a3">suggestedFilename</a> () const</td></tr>
+<tr class="memdesc:a7045c364e617886184a404b31e5832a3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Suggests a name for exporting this flight.  <br /></td></tr>
 <tr class="memitem:ab222b61cc276d1ef16054b678fe0bc81" id="r_ab222b61cc276d1ef16054b678fe0bc81"><td class="memItemLeft">Q_INVOKABLE bool&#160;</td><td class="memItemRight"><a class="el" href="#ab222b61cc276d1ef16054b678fe0bc81">operator==</a> (const <a class="el" href="classFlightlog_1_1Flight.html">Flightlog::Flight</a> &amp;other) const</td></tr>
 <tr class="memdesc:ab222b61cc276d1ef16054b678fe0bc81"><td class="mdescLeft">&#160;</td><td class="mdescRight">Comparison operator.  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
+Static Public Member Functions</h2></td></tr>
+<tr class="memitem:ac5b8a9c68baebd243a587b8c4d79a018" id="r_ac5b8a9c68baebd243a587b8c4d79a018"><td class="memItemLeft">static QString&#160;</td><td class="memItemRight"><a class="el" href="#ac5b8a9c68baebd243a587b8c4d79a018">normalizedAirfield</a> (const QString &amp;text)</td></tr>
+<tr class="memdesc:ac5b8a9c68baebd243a587b8c4d79a018"><td class="mdescLeft">&#160;</td><td class="mdescRight">Normalized airfield code or name.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
@@ -195,7 +205,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
 <div class="textblock"><p>A single flight log entry. </p>
 <p>This class represents a single flight with departure/arrival airports, times, and optional metadata. It can compute the direct distance between departure and arrival, and the flight duration. </p>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00039">39</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00040">40</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="ab1c31737d0d519a307680a787a2d7e4c" name="ab1c31737d0d519a307680a787a2d7e4c"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ab1c31737d0d519a307680a787a2d7e4c">&#9670;&#160;</a></span>Flight()</h2>
@@ -229,7 +239,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00104">104</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00105">105</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -260,7 +270,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
 <p>Getter function for property of the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property aircraftCallsign </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00164">164</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00165">165</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -290,7 +300,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
 <p>Coordinate of the arrival airport. </p>
 <dl class="section return"><dt>Returns</dt><dd>The arrival airport coordinate, or an invalid coordinate if unknown </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00188">188</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00189">189</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -320,7 +330,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
 <p>Getter function for property of the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property arrivalICAO </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00128">128</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00129">129</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -353,6 +363,40 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
 
 </div>
 </div>
+<a id="ad147ef8671d0fa988688a47ec1d865f9" name="ad147ef8671d0fa988688a47ec1d865f9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad147ef8671d0fa988688a47ec1d865f9">&#9670;&#160;</a></span>calculatedValues()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">Q_INVOKABLE QStringList Flightlog::Flight::calculatedValues </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classNavigation_1_1Aircraft.html">Navigation::Aircraft</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>aircraft</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Calculated values for display. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">aircraft</td><td>Aircraft whose settings determine the unit of the distance</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>Translated strings "Duration: …", "Block: …" and "Distance: …", each only if the value is known. The distance is omitted below 0.1 NM, as for a local flight. </dd></dl>
+
+</div>
+</div>
 <a id="aaa44e41efcd4d2228ecddc7d4f8a282a" name="aaa44e41efcd4d2228ecddc7d4f8a282a"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aaa44e41efcd4d2228ecddc7d4f8a282a">&#9670;&#160;</a></span>comments()</h2>
 
@@ -379,7 +423,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
 <p>Getter function for property of the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property comments </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00170">170</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00171">171</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -409,7 +453,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
 <p>Coordinate of the departure airport. </p>
 <dl class="section return"><dt>Returns</dt><dd>The departure airport coordinate, or an invalid coordinate if unknown </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00182">182</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00183">183</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -439,7 +483,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
 <p>Getter function for property of the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property departureICAO </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00122">122</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00123">123</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -553,7 +597,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
 <p>Check if this flight has a recorded GPS track. </p>
 <dl class="section return"><dt>Returns</dt><dd>True if a track file is associated with this flight </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00194">194</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00195">195</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -583,7 +627,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
 <p>Getter function for property of the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property landingCount </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00176">176</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00177">177</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -613,7 +657,42 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
 <p>Getter function for property of the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property landingTime </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00146">146</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00147">147</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+
+</div>
+</div>
+<a id="ac5b8a9c68baebd243a587b8c4d79a018" name="ac5b8a9c68baebd243a587b8c4d79a018"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac5b8a9c68baebd243a587b8c4d79a018">&#9670;&#160;</a></span>normalizedAirfield()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">QString Flightlog::Flight::normalizedAirfield </td>
+          <td>(</td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>text</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Normalized airfield code or name. </p>
+<p>An airfield is given by its ICAO code or, if it has none, by its name. Codes are stored in upper case, so that they are found in the maps. Anything longer than a code is a name and is kept as entered. Leading and trailing white space is removed.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">text</td><td>Airfield code or name</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>Normalized code or name </dd></dl>
 
 </div>
 </div>
@@ -643,7 +722,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
 <p>Getter function for property of the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property offBlockTime </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00134">134</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00135">135</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -673,7 +752,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
 <p>Getter function for property of the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property onBlockTime </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00152">152</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00153">153</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -730,7 +809,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
 <p>Getter function for property of the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property pilotName </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00158">158</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00159">159</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -765,7 +844,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00252">252</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00257">257</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -800,7 +879,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00276">276</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00281">281</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -828,6 +907,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
 </div><div class="memdoc">
 
 <p>Setter function for property of the same name. </p>
+<p>The value is normalized, see <a class="el" href="#ac5b8a9c68baebd243a587b8c4d79a018" title="Normalized airfield code or name.">normalizedAirfield()</a>.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">icao</td><td>Property arrivalICAO </td></tr>
@@ -835,7 +915,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00216">216</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00221">221</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -870,7 +950,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00258">258</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00263">263</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -905,7 +985,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00270">270</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00275">275</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -933,6 +1013,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
 </div><div class="memdoc">
 
 <p>Setter function for property of the same name. </p>
+<p>The value is normalized, see <a class="el" href="#ac5b8a9c68baebd243a587b8c4d79a018" title="Normalized airfield code or name.">normalizedAirfield()</a>.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">icao</td><td>Property departureICAO </td></tr>
@@ -940,7 +1021,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00210">210</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00213">213</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -975,7 +1056,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00264">264</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00269">269</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -1010,7 +1091,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00234">234</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00239">239</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -1045,7 +1126,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00222">222</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00227">227</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -1080,7 +1161,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00240">240</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00245">245</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -1115,7 +1196,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00246">246</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00251">251</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -1150,7 +1231,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00228">228</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00233">233</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -1186,7 +1267,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00290">290</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00295">295</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -1216,7 +1297,36 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
 <p>Getter function for property of the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property startTime </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00140">140</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00141">141</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+
+</div>
+</div>
+<a id="a7045c364e617886184a404b31e5832a3" name="a7045c364e617886184a404b31e5832a3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7045c364e617886184a404b31e5832a3">&#9670;&#160;</a></span>suggestedFilename()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">Q_INVOKABLE QString Flightlog::Flight::suggestedFilename </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Suggests a name for exporting this flight. </p>
+<p>The UTC date of the takeoff and the airfields, as in "2026-11-25 KGTU-KEDC", without path and file extension. Airfields that are not known are left out, as is the date if the takeoff time is unknown. Characters that file systems reject are removed.</p>
+<dl class="section return"><dt>Returns</dt><dd>Suggested file name. If no useful suggestion can be made, a translation of "Flight". </dd></dl>
 
 </div>
 </div>
@@ -1246,7 +1356,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
 <p>Get the track file name. </p>
 <dl class="section return"><dt>Returns</dt><dd>The track file name (relative to tracks directory), or empty </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00200">200</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00201">201</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -1276,7 +1386,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
 <p>Getter function for property of the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property uuidString </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00116">116</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00117">117</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>
@@ -1304,7 +1414,7 @@ QString&#160;</td><td class="memItemRight"><b>trackFile</b></td></tr>
 <p>Identity of this flight entry, as a string without braces. </p>
 <p>QML code identifies a flight by this string. It cannot use the property uuid for that: QML converts a QUuid to a string with braces, which differs from the format of <a class="el" href="classFlightlog_1_1FlightLog.html#a76a727a77370a0adffbe06514938d0b4" title="UUID of the flight whose track is displayed, or empty string if none.">FlightLog::displayedTrackUuid</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00053">53</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Flight_8h_source.html#l00054">54</a> of file <a class="el" href="Flight_8h_source.html">Flight.h</a>.</p>
 
 </div>
 </div>

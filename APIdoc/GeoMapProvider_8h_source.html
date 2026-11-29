@@ -338,48 +338,51 @@ document.addEventListener('DOMContentLoaded', codefold.init);
 <div class="line"><a id="l00491" name="l00491"></a><span class="lineno">  491</span>    <span class="comment">// Temporary file that holds the current style file</span></div>
 <div class="line"><a id="l00492" name="l00492"></a><span class="lineno">  492</span>    QPointer&lt;QTemporaryFile&gt; m_styleFile;</div>
 <div class="line"><a id="l00493" name="l00493"></a><span class="lineno">  493</span> </div>
-<div class="line"><a id="l00494" name="l00494"></a><span class="lineno">  494</span>    <span class="comment">//</span></div>
-<div class="line"><a id="l00495" name="l00495"></a><span class="lineno">  495</span>    <span class="comment">// Aviation Data Cache</span></div>
-<div class="line"><a id="l00496" name="l00496"></a><span class="lineno">  496</span>    <span class="comment">//</span></div>
-<div class="line"><a id="l00497" name="l00497"></a><span class="lineno">  497</span>    QFuture&lt;GeoMaps::GeoMapProvider::aviationDataCacheResult&gt; _aviationDataCacheFuture; <span class="comment">// Future; indicates if fillAviationDataCache() is currently running</span></div>
-<div class="line"><a id="l00498" name="l00498"></a><span class="lineno">  498</span>    QTimer _aviationDataCacheTimer;         <span class="comment">// Timer used to start another run of fillAviationDataCache()</span></div>
-<div class="line"><a id="l00499" name="l00499"></a><span class="lineno">  499</span> </div>
-<div class="line"><a id="l00500" name="l00500"></a><span class="lineno">  500</span>    <span class="comment">//</span></div>
-<div class="line"><a id="l00501" name="l00501"></a><span class="lineno">  501</span>    <span class="comment">// MBTILES</span></div>
-<div class="line"><a id="l00502" name="l00502"></a><span class="lineno">  502</span>    <span class="comment">//</span></div>
-<div class="line"><a id="l00503" name="l00503"></a><span class="lineno">  503</span>    QList&lt;QSharedPointer&lt;FileFormats::MBTILES&gt;&gt; m_baseMapVectorTiles;</div>
-<div class="line"><a id="l00504" name="l00504"></a><span class="lineno">  504</span>    QProperty&lt;QList&lt;QSharedPointer&lt;FileFormats::MBTILES&gt;&gt;&gt; m_baseMapRasterTiles;</div>
-<div class="line"><a id="l00505" name="l00505"></a><span class="lineno">  505</span>    QList&lt;QSharedPointer&lt;FileFormats::MBTILES&gt;&gt; m_terrainMapTiles;</div>
-<div class="line"><a id="l00506" name="l00506"></a><span class="lineno">  506</span> </div>
-<div class="line"><a id="l00507" name="l00507"></a><span class="lineno">  507</span>    QProperty&lt;QStringList&gt; m_availableRasterMaps;</div>
-<div class="line"><a id="l00508" name="l00508"></a><span class="lineno">  508</span>    QStringList computeAvailableRasterMaps();</div>
+<div class="line"><a id="l00494" name="l00494"></a><span class="lineno">  494</span>    <span class="comment">// Directory that holds the style files. The constructor clears it.</span></div>
+<div class="line"><a id="l00495" name="l00495"></a><span class="lineno">  495</span>    QString m_styleDirectory {QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + u<span class="stringliteral">&quot;/mapStyles&quot;</span>_s};</div>
+<div class="line"><a id="l00496" name="l00496"></a><span class="lineno">  496</span> </div>
+<div class="line"><a id="l00497" name="l00497"></a><span class="lineno">  497</span>    <span class="comment">//</span></div>
+<div class="line"><a id="l00498" name="l00498"></a><span class="lineno">  498</span>    <span class="comment">// Aviation Data Cache</span></div>
+<div class="line"><a id="l00499" name="l00499"></a><span class="lineno">  499</span>    <span class="comment">//</span></div>
+<div class="line"><a id="l00500" name="l00500"></a><span class="lineno">  500</span>    QFuture&lt;GeoMaps::GeoMapProvider::aviationDataCacheResult&gt; _aviationDataCacheFuture; <span class="comment">// Future; indicates if fillAviationDataCache() is currently running</span></div>
+<div class="line"><a id="l00501" name="l00501"></a><span class="lineno">  501</span>    QTimer _aviationDataCacheTimer;         <span class="comment">// Timer used to start another run of fillAviationDataCache()</span></div>
+<div class="line"><a id="l00502" name="l00502"></a><span class="lineno">  502</span> </div>
+<div class="line"><a id="l00503" name="l00503"></a><span class="lineno">  503</span>    <span class="comment">//</span></div>
+<div class="line"><a id="l00504" name="l00504"></a><span class="lineno">  504</span>    <span class="comment">// MBTILES</span></div>
+<div class="line"><a id="l00505" name="l00505"></a><span class="lineno">  505</span>    <span class="comment">//</span></div>
+<div class="line"><a id="l00506" name="l00506"></a><span class="lineno">  506</span>    QList&lt;QSharedPointer&lt;FileFormats::MBTILES&gt;&gt; m_baseMapVectorTiles;</div>
+<div class="line"><a id="l00507" name="l00507"></a><span class="lineno">  507</span>    QProperty&lt;QList&lt;QSharedPointer&lt;FileFormats::MBTILES&gt;&gt;&gt; m_baseMapRasterTiles;</div>
+<div class="line"><a id="l00508" name="l00508"></a><span class="lineno">  508</span>    QList&lt;QSharedPointer&lt;FileFormats::MBTILES&gt;&gt; m_terrainMapTiles;</div>
 <div class="line"><a id="l00509" name="l00509"></a><span class="lineno">  509</span> </div>
-<div class="line"><a id="l00510" name="l00510"></a><span class="lineno">  510</span>    QProperty&lt;QString&gt; m_currentRasterMap {u<span class="stringliteral">&quot;non-empty place holder&quot;</span>_s};</div>
-<div class="line"><a id="l00511" name="l00511"></a><span class="lineno">  511</span>    QPropertyNotifier m_currentRasterMapNotifier; <span class="comment">// Used to save the currentRasterMap</span></div>
-<div class="line"><a id="l00512" name="l00512"></a><span class="lineno">  512</span>    QProperty&lt;int&gt; m_currentRasterMapTileSize {512};</div>
-<div class="line"><a id="l00513" name="l00513"></a><span class="lineno">  513</span> </div>
-<div class="line"><a id="l00514" name="l00514"></a><span class="lineno">  514</span>    Q_OBJECT_BINDABLE_PROPERTY(GeoMaps::GeoMapProvider, QByteArray, m_combinedGeoJSON, &amp;<a class="code hl_signal" href="classGeoMaps_1_1GeoMapProvider.html#a85ae3b15fa2f5833af0b79ed20bc1f3b">GeoMaps::GeoMapProvider::geoJSONChanged</a>)</div>
-<div class="line"><a id="l00515" name="l00515"></a><span class="lineno">  515</span>    QList&lt;Waypoint&gt; _waypoints_; <span class="comment">// Cache: Waypoints</span></div>
-<div class="line"><a id="l00516" name="l00516"></a><span class="lineno">  516</span>    WaypointIndex m_waypointIndex; <span class="comment">// Lookup structures over _waypoints_</span></div>
-<div class="line"><a id="l00517" name="l00517"></a><span class="lineno">  517</span>    QProperty&lt;QList&lt;Airspace&gt;&gt; m_airspaces; <span class="comment">// Cache: Airspaces</span></div>
-<div class="line"><a id="l00518" name="l00518"></a><span class="lineno">  518</span> </div>
-<div class="line"><a id="l00519" name="l00519"></a><span class="lineno">  519</span>    <span class="comment">// Aviation maps whose file size exceeds maxAviationMapFileSize are ignored</span></div>
-<div class="line"><a id="l00520" name="l00520"></a><span class="lineno">  520</span>    <span class="comment">// when compiling the aviation data; parsing them would exhaust the memory</span></div>
-<div class="line"><a id="l00521" name="l00521"></a><span class="lineno">  521</span>    <span class="comment">// available on mobile devices (see issue #676). The peak memory used when</span></div>
-<div class="line"><a id="l00522" name="l00522"></a><span class="lineno">  522</span>    <span class="comment">// parsing is roughly ten times the file size.</span></div>
-<div class="line"><a id="l00523" name="l00523"></a><span class="lineno">  523</span>    <span class="keyword">static</span> <span class="keyword">constexpr</span> qint64 maxAviationMapFileSize = 50*1024*1024;</div>
-<div class="line"><a id="l00524" name="l00524"></a><span class="lineno">  524</span>    <span class="keyword">static</span> <span class="keyword">constexpr</span> qint64 maxGeoJSONCacheSize = 150*1024*1024;</div>
-<div class="line"><a id="l00525" name="l00525"></a><span class="lineno">  525</span>    Q_OBJECT_BINDABLE_PROPERTY(GeoMaps::GeoMapProvider, QStringList, m_oversizedMaps, &amp;<a class="code hl_signal" href="classGeoMaps_1_1GeoMapProvider.html#a146b076cf5383402607393500d009489">GeoMaps::GeoMapProvider::oversizedMapsChanged</a>)</div>
-<div class="line"><a id="l00526" name="l00526"></a><span class="lineno">  526</span> </div>
-<div class="line"><a id="l00527" name="l00527"></a><span class="lineno">  527</span>    <span class="comment">// TerrainImageCache</span></div>
-<div class="line"><a id="l00528" name="l00528"></a><span class="lineno">  528</span>    QCache&lt;qint64,QImage&gt; terrainTileCache {6}; <span class="comment">// Hold 6 tiles, roughly 1.2MB</span></div>
+<div class="line"><a id="l00510" name="l00510"></a><span class="lineno">  510</span>    QProperty&lt;QStringList&gt; m_availableRasterMaps;</div>
+<div class="line"><a id="l00511" name="l00511"></a><span class="lineno">  511</span>    QStringList computeAvailableRasterMaps();</div>
+<div class="line"><a id="l00512" name="l00512"></a><span class="lineno">  512</span> </div>
+<div class="line"><a id="l00513" name="l00513"></a><span class="lineno">  513</span>    QProperty&lt;QString&gt; m_currentRasterMap {u<span class="stringliteral">&quot;non-empty place holder&quot;</span>_s};</div>
+<div class="line"><a id="l00514" name="l00514"></a><span class="lineno">  514</span>    QPropertyNotifier m_currentRasterMapNotifier; <span class="comment">// Used to save the currentRasterMap</span></div>
+<div class="line"><a id="l00515" name="l00515"></a><span class="lineno">  515</span>    QProperty&lt;int&gt; m_currentRasterMapTileSize {512};</div>
+<div class="line"><a id="l00516" name="l00516"></a><span class="lineno">  516</span> </div>
+<div class="line"><a id="l00517" name="l00517"></a><span class="lineno">  517</span>    Q_OBJECT_BINDABLE_PROPERTY(GeoMaps::GeoMapProvider, QByteArray, m_combinedGeoJSON, &amp;<a class="code hl_signal" href="classGeoMaps_1_1GeoMapProvider.html#a85ae3b15fa2f5833af0b79ed20bc1f3b">GeoMaps::GeoMapProvider::geoJSONChanged</a>)</div>
+<div class="line"><a id="l00518" name="l00518"></a><span class="lineno">  518</span>    QList&lt;Waypoint&gt; _waypoints_; <span class="comment">// Cache: Waypoints</span></div>
+<div class="line"><a id="l00519" name="l00519"></a><span class="lineno">  519</span>    WaypointIndex m_waypointIndex; <span class="comment">// Lookup structures over _waypoints_</span></div>
+<div class="line"><a id="l00520" name="l00520"></a><span class="lineno">  520</span>    QProperty&lt;QList&lt;Airspace&gt;&gt; m_airspaces; <span class="comment">// Cache: Airspaces</span></div>
+<div class="line"><a id="l00521" name="l00521"></a><span class="lineno">  521</span> </div>
+<div class="line"><a id="l00522" name="l00522"></a><span class="lineno">  522</span>    <span class="comment">// Aviation maps whose file size exceeds maxAviationMapFileSize are ignored</span></div>
+<div class="line"><a id="l00523" name="l00523"></a><span class="lineno">  523</span>    <span class="comment">// when compiling the aviation data; parsing them would exhaust the memory</span></div>
+<div class="line"><a id="l00524" name="l00524"></a><span class="lineno">  524</span>    <span class="comment">// available on mobile devices (see issue #676). The peak memory used when</span></div>
+<div class="line"><a id="l00525" name="l00525"></a><span class="lineno">  525</span>    <span class="comment">// parsing is roughly ten times the file size.</span></div>
+<div class="line"><a id="l00526" name="l00526"></a><span class="lineno">  526</span>    <span class="keyword">static</span> <span class="keyword">constexpr</span> qint64 maxAviationMapFileSize = 50*1024*1024;</div>
+<div class="line"><a id="l00527" name="l00527"></a><span class="lineno">  527</span>    <span class="keyword">static</span> <span class="keyword">constexpr</span> qint64 maxGeoJSONCacheSize = 150*1024*1024;</div>
+<div class="line"><a id="l00528" name="l00528"></a><span class="lineno">  528</span>    Q_OBJECT_BINDABLE_PROPERTY(GeoMaps::GeoMapProvider, QStringList, m_oversizedMaps, &amp;<a class="code hl_signal" href="classGeoMaps_1_1GeoMapProvider.html#a146b076cf5383402607393500d009489">GeoMaps::GeoMapProvider::oversizedMapsChanged</a>)</div>
 <div class="line"><a id="l00529" name="l00529"></a><span class="lineno">  529</span> </div>
-<div class="line"><a id="l00530" name="l00530"></a><span class="lineno">  530</span>    <span class="comment">// GeoJSON file</span></div>
-<div class="line"><a id="l00531" name="l00531"></a><span class="lineno">  531</span>    QString geoJSONCache {QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + u<span class="stringliteral">&quot;/aviationData.json&quot;</span>_s};</div>
-<div class="line"><a id="l00532" name="l00532"></a><span class="lineno">  532</span>};</div>
+<div class="line"><a id="l00530" name="l00530"></a><span class="lineno">  530</span>    <span class="comment">// TerrainImageCache</span></div>
+<div class="line"><a id="l00531" name="l00531"></a><span class="lineno">  531</span>    QCache&lt;qint64,QImage&gt; terrainTileCache {6}; <span class="comment">// Hold 6 tiles, roughly 1.2MB</span></div>
+<div class="line"><a id="l00532" name="l00532"></a><span class="lineno">  532</span> </div>
+<div class="line"><a id="l00533" name="l00533"></a><span class="lineno">  533</span>    <span class="comment">// GeoJSON file</span></div>
+<div class="line"><a id="l00534" name="l00534"></a><span class="lineno">  534</span>    QString geoJSONCache {QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + u<span class="stringliteral">&quot;/aviationData.json&quot;</span>_s};</div>
+<div class="line"><a id="l00535" name="l00535"></a><span class="lineno">  535</span>};</div>
 </div>
-<div class="line"><a id="l00533" name="l00533"></a><span class="lineno">  533</span> </div>
-<div class="line"><a id="l00534" name="l00534"></a><span class="lineno">  534</span>} <span class="comment">// namespace GeoMaps</span></div>
+<div class="line"><a id="l00536" name="l00536"></a><span class="lineno">  536</span> </div>
+<div class="line"><a id="l00537" name="l00537"></a><span class="lineno">  537</span>} <span class="comment">// namespace GeoMaps</span></div>
 <div class="ttc" id="aclassGeoMaps_1_1Airspace_html"><div class="ttname"><a href="classGeoMaps_1_1Airspace.html">GeoMaps::Airspace</a></div><div class="ttdoc">A very simple class that describes an airspace.</div><div class="ttdef"><b>Definition</b> <a href="Airspace_8h_source.html#l00033">Airspace.h:33</a></div></div>
 <div class="ttc" id="aclassGeoMaps_1_1GeoMapProvider_html"><div class="ttname"><a href="classGeoMaps_1_1GeoMapProvider.html">GeoMaps::GeoMapProvider</a></div><div class="ttdoc">Provides geographic information.</div><div class="ttdef"><b>Definition</b> <a href="#l00066">GeoMapProvider.h:67</a></div></div>
 <div class="ttc" id="aclassGeoMaps_1_1GeoMapProvider_html_a00fdc3cd8c33f2e88b695555a1d624c3"><div class="ttname"><a href="classGeoMaps_1_1GeoMapProvider.html#a00fdc3cd8c33f2e88b695555a1d624c3">GeoMaps::GeoMapProvider::~GeoMapProvider</a></div><div class="ttdeci">~GeoMapProvider() override</div><div class="ttdoc">Destructor.</div></div>

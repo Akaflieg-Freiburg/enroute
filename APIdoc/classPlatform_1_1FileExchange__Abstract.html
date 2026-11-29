@@ -668,7 +668,7 @@ Additional Inherited Members</h2></td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">content</td><td>File content</td></tr>
-    <tr><td class="paramname">mimeType</td><td>the mimeType of the content</td></tr>
+    <tr><td class="paramname">mimeType</td><td>the mimeType of the content. Android ignores it and derives the type from fileNameSuffix, so that the system file dialog keeps the suffix.</td></tr>
     <tr><td class="paramname">fileNameSuffix</td><td>File name suffix (e.g. "geojson"), used when saving the file.</td></tr>
     <tr><td class="paramname">fileNameTemplate</td><td>A string of the form "EDTF - EDTG", without suffix or path, used to suggest a file name in the file dialog. </td></tr>
   </table>

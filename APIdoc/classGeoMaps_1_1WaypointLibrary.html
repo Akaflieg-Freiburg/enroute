@@ -79,6 +79,7 @@ document.addEventListener('DOMContentLoaded', codefold.init);
 Public Types</h2></td></tr>
 <tr class="memitem:accf930dc5853080c49a73729ec6443ab" id="r_accf930dc5853080c49a73729ec6443ab"><td class="memItemLeft">enum &#160;</td><td class="memItemRight"><a class="el" href="#accf930dc5853080c49a73729ec6443ab">Role</a> : int { <a class="el" href="#accf930dc5853080c49a73729ec6443abab2584213aa08ca886b7ceb2665dc621e">WaypointRole</a> = Qt::UserRole + 1
 , <a class="el" href="#accf930dc5853080c49a73729ec6443aba12f6423672a7f6d7458a82bde9851ba5">NameRole</a>
+, <a class="el" href="#accf930dc5853080c49a73729ec6443aba78942d14e4aed56c1bab8bfc7781e95a">EntryIdRole</a>
  }</td></tr>
 <tr class="memdesc:accf930dc5853080c49a73729ec6443ab"><td class="mdescLeft">&#160;</td><td class="mdescRight">Model roles.  <a href="#accf930dc5853080c49a73729ec6443ab">More...</a><br /></td></tr>
 </table><table class="memberdecls">
@@ -116,12 +117,16 @@ Q_INVOKABLE void&#160;</td><td class="memItemRight"><b>clear</b> ()</td></tr>
 <tr class="memdesc:aa078ad99475a11cef48703e67968721a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Read from file.  <br /></td></tr>
 <tr class="memitem:abc995a9abf9a943d6901c863f459c6d1" id="r_abc995a9abf9a943d6901c863f459c6d1"><td class="memItemLeft">Q_INVOKABLE bool&#160;</td><td class="memItemRight"><a class="el" href="#abc995a9abf9a943d6901c863f459c6d1">remove</a> (const <a class="el" href="classGeoMaps_1_1Waypoint.html">GeoMaps::Waypoint</a> &amp;waypoint)</td></tr>
 <tr class="memdesc:abc995a9abf9a943d6901c863f459c6d1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Remove waypoint.  <br /></td></tr>
+<tr class="memitem:ad11c93a65b5ac76aed19c2509f48d276" id="r_ad11c93a65b5ac76aed19c2509f48d276"><td class="memItemLeft">Q_INVOKABLE qsizetype&#160;</td><td class="memItemRight"><a class="el" href="#ad11c93a65b5ac76aed19c2509f48d276">removeEntries</a> (const QStringList &amp;entryIds)</td></tr>
+<tr class="memdesc:ad11c93a65b5ac76aed19c2509f48d276"><td class="mdescLeft">&#160;</td><td class="mdescRight">Remove entries.  <br /></td></tr>
 <tr class="memitem:aca56b1fd8c8ad3f79096a93f27a3a3c4" id="r_aca56b1fd8c8ad3f79096a93f27a3a3c4"><td class="memItemLeft">Q_INVOKABLE bool&#160;</td><td class="memItemRight"><a class="el" href="#aca56b1fd8c8ad3f79096a93f27a3a3c4">replace</a> (const <a class="el" href="classGeoMaps_1_1Waypoint.html">GeoMaps::Waypoint</a> &amp;oldWaypoint, const <a class="el" href="classGeoMaps_1_1Waypoint.html">GeoMaps::Waypoint</a> &amp;newWaypoint)</td></tr>
 <tr class="memdesc:aca56b1fd8c8ad3f79096a93f27a3a3c4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Replace waypoint.  <br /></td></tr>
 <tr class="memitem:ad3aa867c447354b223779ca8a0a6ec02" id="r_ad3aa867c447354b223779ca8a0a6ec02"><td class="memItemLeft">Q_INVOKABLE QString&#160;</td><td class="memItemRight"><a class="el" href="#ad3aa867c447354b223779ca8a0a6ec02">save</a> (QString fileName={}) const</td></tr>
 <tr class="memdesc:ad3aa867c447354b223779ca8a0a6ec02"><td class="mdescLeft">&#160;</td><td class="mdescRight">Save to file.  <br /></td></tr>
-<tr class="memitem:a11c65b802ee48efdb1fc393ba1f16861" id="r_a11c65b802ee48efdb1fc393ba1f16861"><td class="memItemLeft">Q_INVOKABLE QByteArray&#160;</td><td class="memItemRight"><a class="el" href="#a11c65b802ee48efdb1fc393ba1f16861">toGpx</a> () const</td></tr>
-<tr class="memdesc:a11c65b802ee48efdb1fc393ba1f16861"><td class="mdescLeft">&#160;</td><td class="mdescRight">Serialize into <a class="el" href="classGeoMaps_1_1GPX.html" title="GPX file support class.">GPX</a> document.  <br /></td></tr>
+<tr class="memitem:a39b3db4f9f1966a7e4a1f4d7592e6cd6" id="r_a39b3db4f9f1966a7e4a1f4d7592e6cd6"><td class="memItemLeft">Q_INVOKABLE QByteArray&#160;</td><td class="memItemRight"><a class="el" href="#a39b3db4f9f1966a7e4a1f4d7592e6cd6">toGeoJSON</a> (const QStringList &amp;entryIds={}) const</td></tr>
+<tr class="memdesc:a39b3db4f9f1966a7e4a1f4d7592e6cd6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Serialize into <a class="el" href="classGeoMaps_1_1GeoJSON.html" title="GeoJSON file support class.">GeoJSON</a> document.  <br /></td></tr>
+<tr class="memitem:af437403826d05f359213aa3c674ccb78" id="r_af437403826d05f359213aa3c674ccb78"><td class="memItemLeft">Q_INVOKABLE QByteArray&#160;</td><td class="memItemRight"><a class="el" href="#af437403826d05f359213aa3c674ccb78">toGpx</a> (const QStringList &amp;entryIds={}) const</td></tr>
+<tr class="memdesc:af437403826d05f359213aa3c674ccb78"><td class="mdescLeft">&#160;</td><td class="mdescRight">Serialize into <a class="el" href="classGeoMaps_1_1GPX.html" title="GPX file support class.">GPX</a> document.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
@@ -132,10 +137,10 @@ Properties</h2></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Library of user-defined waypoints. </p>
-<p>This class holds the list of user-defined waypoints, sorted by name, and exposes it as a list model with the roles 'waypoint' and 'name'. The library is loaded from a <a class="el" href="classGeoMaps_1_1GeoJSON.html" title="GeoJSON file support class.">GeoJSON</a> file on construction and saved every time that a change is made.</p>
+<p>This class holds the list of user-defined waypoints, sorted by name, and exposes it as a list model with the roles 'waypoint', 'name' and 'entryId'. The library is loaded from a <a class="el" href="classGeoMaps_1_1GeoJSON.html" title="GeoJSON file support class.">GeoJSON</a> file on construction and saved every time that a change is made.</p>
 <p>Changes are announced with row-granular model signals, so that views bound to this model update incrementally, and with the coarse signal <a class="el" href="#a3aee65bd57d8b123b6944effb2c1819a" title="Notification signal for the property with the same name.">waypointsChanged()</a> for consumers of the property 'waypoints'. In QML, bind a view to this singleton through a NameFilterProxyModel. </p>
 
-<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00046">46</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00047">47</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
 </div><a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Member Enumeration Documentation</h2>
 <a id="accf930dc5853080c49a73729ec6443ab" name="accf930dc5853080c49a73729ec6443ab"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#accf930dc5853080c49a73729ec6443ab">&#9670;&#160;</a></span>Role</h2>
@@ -155,9 +160,16 @@ Properties</h2></td></tr>
 </td></tr>
 <tr><td class="fieldname"><a id="accf930dc5853080c49a73729ec6443aba12f6423672a7f6d7458a82bde9851ba5" name="accf930dc5853080c49a73729ec6443aba12f6423672a7f6d7458a82bde9851ba5"></a>NameRole&#160;</td><td class="fielddoc"><p>Name of the waypoint, a QString. </p>
 </td></tr>
+<tr><td class="fieldname"><a id="accf930dc5853080c49a73729ec6443aba78942d14e4aed56c1bab8bfc7781e95a" name="accf930dc5853080c49a73729ec6443aba78942d14e4aed56c1bab8bfc7781e95a"></a>EntryIdRole&#160;</td><td class="fielddoc"><p>Identity of the library entry, a QString. </p>
+<pre class="fragment">       The identity is assigned when the entry is added or the
+       library is loaded, and kept when the entry is edited with
+       replace(). It is not stored in the file, so it changes
+       between runs of the app. It identifies an entry among equal
+       waypoints, for instance in a selection of rows.
+</pre> </td></tr>
 </table>
 
-<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00075">75</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00076">76</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
 
 </div>
 </div>
@@ -254,7 +266,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>True if an exact copy of the waypoint is found in the library </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00171">171</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00186">186</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
 
 </div>
 </div>
@@ -315,13 +327,15 @@ Properties</h2></td></tr>
       </table>
   </td>
   <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
   </tr>
 </table>
 </div><div class="memdoc">
 
 <p>Getter function for property with the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property <a class="el" href="classGeoMaps_1_1GeoJSON.html" title="GeoJSON file support class.">GeoJSON</a> </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00130">130</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
 
 </div>
 </div>
@@ -462,6 +476,33 @@ Properties</h2></td></tr>
 
 </div>
 </div>
+<a id="ad11c93a65b5ac76aed19c2509f48d276" name="ad11c93a65b5ac76aed19c2509f48d276"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad11c93a65b5ac76aed19c2509f48d276">&#9670;&#160;</a></span>removeEntries()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">Q_INVOKABLE qsizetype GeoMaps::WaypointLibrary::removeEntries </td>
+          <td>(</td>
+          <td class="paramtype">const QStringList &amp;</td>          <td class="paramname"><span class="paramname"><em>entryIds</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Remove entries. </p>
+<p>Removes the entries with the given identities, see EntryIdRole. Identities that are not in the library are ignored.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">entryIds</td><td>Identities of the entries to be removed</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>Number of entries removed </dd></dl>
+
+</div>
+</div>
 <a id="aca56b1fd8c8ad3f79096a93f27a3a3c4" name="aca56b1fd8c8ad3f79096a93f27a3a3c4"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aca56b1fd8c8ad3f79096a93f27a3a3c4">&#9670;&#160;</a></span>replace()</h2>
 
@@ -591,8 +632,42 @@ Properties</h2></td></tr>
 
 </div>
 </div>
-<a id="a11c65b802ee48efdb1fc393ba1f16861" name="a11c65b802ee48efdb1fc393ba1f16861"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a11c65b802ee48efdb1fc393ba1f16861">&#9670;&#160;</a></span>toGpx()</h2>
+<a id="a39b3db4f9f1966a7e4a1f4d7592e6cd6" name="a39b3db4f9f1966a7e4a1f4d7592e6cd6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a39b3db4f9f1966a7e4a1f4d7592e6cd6">&#9670;&#160;</a></span>toGeoJSON()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">Q_INVOKABLE QByteArray GeoMaps::WaypointLibrary::toGeoJSON </td>
+          <td>(</td>
+          <td class="paramtype">const QStringList &amp;</td>          <td class="paramname"><span class="paramname"><em>entryIds</em></span><span class="paramdefsep"> = </span><span class="paramdefval">{}</span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Serialize into <a class="el" href="classGeoMaps_1_1GeoJSON.html" title="GeoJSON file support class.">GeoJSON</a> document. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">entryIds</td><td>Identities of the entries to include, see EntryIdRole. If empty, the whole library is included.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>QByteArray containing a <a class="el" href="classGeoMaps_1_1GeoJSON.html" title="GeoJSON file support class.">GeoJSON</a> document, in the format of the library file </dd></dl>
+
+</div>
+</div>
+<a id="af437403826d05f359213aa3c674ccb78" name="af437403826d05f359213aa3c674ccb78"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af437403826d05f359213aa3c674ccb78">&#9670;&#160;</a></span>toGpx()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -603,7 +678,7 @@ Properties</h2></td></tr>
         <tr>
           <td class="memname">Q_INVOKABLE QByteArray GeoMaps::WaypointLibrary::toGpx </td>
           <td>(</td>
-          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td class="paramtype">const QStringList &amp;</td>          <td class="paramname"><span class="paramname"><em>entryIds</em></span><span class="paramdefsep"> = </span><span class="paramdefval">{}</span></td><td>)</td>
           <td> const</td>
         </tr>
       </table>
@@ -615,8 +690,14 @@ Properties</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Serialize into <a class="el" href="classGeoMaps_1_1GPX.html" title="GPX file support class.">GPX</a> document. </p>
-<p>This method serialises the current library as a <a class="el" href="classGeoMaps_1_1GPX.html" title="GPX file support class.">GPX</a> document. The document conforms to the specification outlined <a href="https://www.topografix.com/gpx.asp">here</a></p>
-<dl class="section return"><dt>Returns</dt><dd>QByteArray containing <a class="el" href="classGeoMaps_1_1GPX.html" title="GPX file support class.">GPX</a> data describing the flight route </dd></dl>
+<p>This method serialises the library as a <a class="el" href="classGeoMaps_1_1GPX.html" title="GPX file support class.">GPX</a> document. The document conforms to the specification outlined <a href="https://www.topografix.com/gpx.asp">here</a></p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">entryIds</td><td>Identities of the entries to include, see EntryIdRole. If empty, the whole library is included.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>QByteArray containing <a class="el" href="classGeoMaps_1_1GPX.html" title="GPX file support class.">GPX</a> data describing the waypoints </dd></dl>
 
 </div>
 </div>
@@ -646,7 +727,7 @@ Properties</h2></td></tr>
 <p>Getter function for property with the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property waypoints </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00109">109</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00121">121</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
 
 </div>
 </div>
@@ -702,7 +783,7 @@ Properties</h2></td></tr>
 <p>List of waypoints. </p>
 <p>This property holds the list of waypoints, in alphabetical order. </p>
 
-<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00098">98</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00110">110</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
 
 </div>
 </div>
@@ -729,7 +810,7 @@ Properties</h2></td></tr>
 <p>List of waypoints. </p>
 <p>This property holds the list of waypoints, in alphabetical order </p>
 
-<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00092">92</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00104">104</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
 
 </div>
 </div>

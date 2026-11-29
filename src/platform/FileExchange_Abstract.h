@@ -129,7 +129,9 @@ public:
      *
      * @param content File content
      *
-     * @param mimeType the mimeType of the content
+     * @param mimeType the mimeType of the content. Android ignores it and
+     * derives the type from fileNameSuffix, so that the system file dialog
+     * keeps the suffix.
      *
      * @param fileNameSuffix File name suffix (e.g. "geojson"), used when saving
      * the file.

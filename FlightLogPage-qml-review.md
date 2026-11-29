@@ -379,10 +379,57 @@ Found on 2026-11-28 while fixing the leftover style files (side finding under F-
 
 ## To verify
 
-These are suspicions that need a run to settle.
+These were suspicions that needed a run to settle. All four were run on 2026-11-29.
 
-| ID | Suspicion | How to verify |
-|----|-----------|---------------|
+| ID | Suspicion | Result |
+|----|-----------|--------|
+| V-01 | The per-row menu is a large part of each delegate and may cost frames while flicking a long log. | **Confirmed.** The menu makes up about 85 % of the delegate's creation cost. |
+| V-02 | The status label can neither wrap nor elide; French and Italian "Takeoff detected…" may not fit at 360 px. | **Settled.** The label wraps (`wrapMode: Text.Wrap`, added 2026-11-28); the French text fits on one line at 360 dp. |
+| V-03 | `"text/*"` goes unchanged into the Android create-document intent used by "Save…". | **Partly confirmed.** "Save…" now passes concrete types (F-12); CSV and JSON keep their names, but IGC files get a `.txt` suffix. |
+| V-04 | Status label, End Flight button and filter field leave about 40 px for the list on a 360 px-high landscape phone in flight. | **Confirmed, worse than estimated.** No room for the list at all while in flight; one row at most when idle. |
+
+### V-01 Per-row menu cost — confirmed
+
+- **Method**: offscreen desktop run (Debug build, isolated data folders, temporary driver hook in `main.cpp`, removed afterwards). 300 generated flights, two thirds with a landing time, a quarter with comments. The driver scrolls the list from top to bottom one screen at a time (`contentY` step + `forceLayout()`), so every row is created and destroyed once, and times the whole pass. Three variants, interleaved, five rounds each: A the page as built (qrc, AOT-compiled); B an unchanged copy loaded from a file; C the same copy with the row menu (`cptMenu` and its two submenus) removed.
+- **Result** (median of five, 300 rows, list 662 px high):
+
+  | Variant | Time | Per row |
+  |---|---|---|
+  | A page as built | 1287 ms | 4.3 ms |
+  | B copy, with menu | 1253 ms | 4.2 ms |
+  | C copy, without menu | 188 ms | 0.6 ms |
+
+  The menu costs about 3.5 ms per row on a desktop CPU. Phones are several times slower, so a flick that brings in one new row per frame likely spends most or all of the 16.7 ms frame budget on the menu alone. AOT compilation does not help (A ≈ B): the cost is object creation, not JavaScript. On the desktop the "Save…" submenu is also created and then removed again in `Component.onCompleted`; on Android it stays.
+- **Fix direction** (not applied): create the menu only when it is opened: one page-level menu that gets the flight as a property (as `removeDialog` and `removeTrackDialog` do), or a `Loader` per row that is activated by the ⋯ button. Variant C is the floor either approach can reach.
+
+### V-02 Status label in French at 360 px — settled
+
+- The label has `wrapMode: Text.Wrap` since 2026-11-28, so it can no longer overflow.
+- Emulator, density set so that the screen is 360 dp wide, app locale French, default font size: "✈ Décollage détecté — confirmation de l'altitude..." fits on one line, about 16 dp from the right edge. "En vol — enregistrement..." and "Atterrissage détecté — confirmation..." fit easily. Larger font sizes wrap instead of clipping. Italian was not run; its takeoff string is slightly shorter than the French one.
+- No action needed.
+
+### V-03 MIME types in "Save…" — IGC gets `.txt`
+
+- `exportFormats` (since F-12) passes `text/csv`, `application/json` and `text/plain` (IGC) to `FileExchange.saveContent()`.
+- Emulator, row menu "Save…" into Downloads: "… to ForeFlight CSV file" → `2026-11-29 KGTU-KGTU.csv`; "… to Flight Log JSON file" → `2026-11-29 KGTU-KGTU.json`; "… to IGC file" → **`2026-11-29 KGTU-KGTU.igc.txt`**, and a second save → `2026-11-29 KGTU-KGTU.igc (1).txt`. The content is the IGC track. Android's document provider appends the extension of the MIME type when the suggested name's extension does not map back to that type; `.igc` has no registered type.
+- **Fix direction** (not applied, not tested): save IGC with `application/octet-stream` (for which Android keeps the given extension), and keep `text/plain` for sharing, where it gives more share targets (see F-12). Other pages that save IGC or other unregistered formats may have the same problem; not checked.
+
+### V-04 Landscape at 360 dp in flight — confirmed
+
+- Emulator, density set so that landscape is 800 × 360 dp, detector in flight (fake GPS), French:
+  - **In flight**: header and status bar take 84 dp, status label + End Flight button + filter field 166 dp, the footer with "Add flight" (including the gesture bar inset) 105 dp. The list gets about 5 dp: **no row is visible**.
+  - **Idle**: the filter field ends at 183 dp; the list gets about 72 dp, room for one row at most (rows are about 55 dp with two lines, 73 dp with three); the first, three-line row was cut off at the bottom.
+- The footer is a large part of the problem (105 dp for one button), alongside the stacked status widgets.
+- **Fix direction** (not applied): put label and End Flight button in one row, or let them and the filter field scroll away as the list's header; in landscape, a slimmer footer.
+
+### Side findings from these runs
+
+- **Header menu runs off the screen at 360 dp** (French): [AutoSizingMenu.qml](src/qml/items/AutoSizingMenu.qml) sets `width` to the widest entry's `implicitWidth`, without a cap at the window width. "Afficher en direct le suivi des vols sur la carte" is cut at the right edge, and the submenu arrows of "Share…" and "Save…" are off screen. Affects every AutoSizingMenu with long entries on narrow screens. Open.
+- **Untranslated strings**: the menu entries added in F-12 ("Share…", "Save…", "Import Flight Log JSON…", "Clear Flight Log…") and "Duration:" in the row's third line still show in English in the French UI. Expected until the next translation update.
+
+All emulator data (database, settings, tracks, notification permission, Downloads, app locale, display density, rotation) was restored and checked afterwards; the emulator is shut down.
+
+----|-----------|---------------|
 | V-01 | The per-row menu with nine entries ([604-724](src/qml/pages/FlightLogPage.qml#L604-L724)) is roughly half of each delegate's objects; three entries are Android-only but created everywhere. It may cost frames while flicking a long log. | qmlprofiler with a few hundred flights. If it shows, use one page-level menu, as the dialogs already do. |
 | V-02 | The status label ([332-363](src/qml/pages/FlightLogPage.qml#L332-L363)) can neither wrap nor elide. The French and Italian "Takeoff detected…" strings are estimated at 325-350 px against about 332 px available on a 360 px screen. | Run in French at 360 px in TakeoffPhase. Adding `wrapMode: Text.WordWrap` is harmless either way. |
 | V-03 | `"text/*"` goes unchanged into the Android create-document intent used by "Save as…", which expects a concrete type. | Save CSV, JSON and IGC into Downloads on the emulator and check name and extension. Settled anyway if F-12 switches to concrete types. |

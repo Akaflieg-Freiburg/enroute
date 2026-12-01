@@ -66,7 +66,7 @@ jobs:
         sudo apt-get update
         sudo apt-get install -y appstream extra-cmake-modules fuse libgl1-mesa-dri libudev-dev libxcb-cursor0 libzip-dev ninja-build patchelf spirv-tools xvfb zipcmp zipmerge ziptool
     - name: ccache
-      uses: hendrikmuhs/ccache-action@v1.2.24
+      uses: hendrikmuhs/ccache-action@v1.2.26
       with:
         key: linux
     - name: Compile and Install maplibre-native-qt

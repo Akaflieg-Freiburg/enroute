@@ -1,0 +1,607 @@
+# Flight log review
+
+Review of the flight log: the C++ classes in `src/flightlog`, the QML files
+`FlightLogPage.qml` and `FlightLogEntryEditor.qml`, the C++ ↔ QML interface, the
+Android service and the overall design.
+
+- Date: 2026-12-04
+- Commit: `392af35c4` (branch `feature/cleanup`)
+- Line numbers refer to that commit.
+
+## How the findings were checked
+
+- **Read:** all of `src/flightlog`, both QML files, `FlightLogService.java`, and
+  the integration points (`main.qml`, `FlightMap.qml`, `ImportManager.qml`,
+  `GlobalSettings`, `GlobalObject`, `FileExchange_Abstract`, `DemoRunner`).
+- **Probed with a small Qt 6.12.1 program:** SQLite behaviour on a damaged file
+  and on a missing directory, `addBindValue()` in a loop, zero-padding of
+  negative numbers, ISO date round trip, ordering of invalid `QDateTime`.
+- **Checked in git:** which release tags contain the storage code and its
+  schema.
+- **Ran:** `cmake --build build/claude --target all_qmllint` (FLIGHTLOG=ON).
+- **Not done:** the app was not launched, and no flight was replayed. The
+  detector findings (7–11) follow from reading the state machine. They have not
+  been confirmed with real or simulated position data.
+
+Each finding says whether it is *verified* (probe, git or tool output) or *by
+reading*.
+
+## Suggested order of work
+
+1. Findings 1 and 2: they affect builds that are already released.
+2. Finding 12: it makes findings 7–11 testable, so that they can be fixed with
+   evidence.
+3. Findings 3 and 4: user-visible once the flight log is enabled.
+4. The rest as time allows.
+
+---
+
+## Bugs and risks
+
+### 1. The schema has shipped, without versioning
+
+- [ ] Open
+
+**Verified** (git tags).
+
+`main.qml:1116` and `FlightMap.qml:898` hold `Connections { target: FlightLog }`.
+The QML singleton is therefore created at startup in every build, also with
+`FLIGHTLOG=OFF`. Its constructor creates `FlightLogStorage`, which opens
+`userdata.db` and runs `CREATE TABLE IF NOT EXISTS flights (…)`.
+
+The storage code is in every release from v3.5.0 to v3.5.16, and the column
+list in v3.5.0 and v3.5.16 is identical to the current one. So every user of
+these releases has a `userdata.db` with an (empty) `flights` table.
+
+The note at `FlightLogStorage.cpp:38-43` says that changing the column list "is
+only safe before the schema has shipped", because `SELECT` fails on a column
+that an existing table does not have. That window is closed.
+
+**Suggested fix**
+
+- Add `PRAGMA user_version` and a migration step in `openDatabase()` before any
+  column is added, removed or renamed.
+- Consider not opening the database at all while
+  `GlobalSettings::flightLogEnabled()` is false. This also avoids loading the
+  SQLite plug-in at startup in release builds.
+
+### 2. Recovery from a damaged database never runs
+
+- [ ] Open
+
+**Verified** (probe).
+
+`openDatabase()` (`FlightLogStorage.cpp:123-158`) quarantines the file if
+`db.open()` fails. The probe shows:
+
+| Case | `open()` | First statement |
+| --- | --- | --- |
+| File is not an SQLite database | returns `true` | fails: "file is not a database" |
+| Directory does not exist | returns `false`: "unable to open database file" | – |
+
+Consequences:
+
+- For a damaged file, `quarantineFile()` is skipped. `CREATE TABLE` fails, the
+  user sees "The flight log could not be opened" at every start, and there is
+  no way out short of deleting the app data.
+- The quarantine does run when the directory is missing or not writable. The
+  rename then fails silently, and the user is told that the flight log "has
+  been reset" and that the previous data "is no longer available". Nothing was
+  lost in that case.
+
+`FlightLogStorage` also relies on another component having created
+`AppDataLocation`; it never calls `mkpath` itself. In practice the directory
+exists, but the dependency on initialization order is not stated anywhere.
+
+**Suggested fix**
+
+- `QDir().mkpath()` the directory before opening.
+- Decide "damaged" by the first failed statement (or `PRAGMA quick_check`), and
+  quarantine then.
+- Word the message for "cannot open" differently from "was reset".
+
+### 3. An in-progress flight lives only in RAM
+
+- [ ] Open
+
+**By reading.**
+
+`m_currentFlightUuid`, `m_takeoffFlight`, the detector state and the whole
+track (`FlightRecorder::m_track`) are kept in memory until the landing. If the
+process dies in flight (Android kills it, a crash, an empty battery, the user
+swipes the app away):
+
+- The log keeps the entry written at takeoff, without landing time.
+- The track is lost completely.
+- After a restart the detector is `Idle`. It only detects a new takeoff below
+  500 ft above an airfield within 5 km (`AirplaneFlightDetector.cpp:59-70`), so
+  the rest of the flight and its landing are not logged.
+
+`FlightLogService.java:107-123` already treats process death as a real case
+(sticky restart with a null intent), but it only posts a notification.
+
+**Suggested fix**
+
+- Append B-records to the IGC file as they are recorded. IGC is a line format,
+  so this is cheap, and it also bounds the RAM used by long flights.
+- Persist which flight is in progress (the entry without landing time may be
+  enough). At startup, resume it if it is recent and the position says the
+  device is airborne; otherwise leave it for the user to complete.
+
+### 4. A stale trace stays on the map after an aborted takeoff phase
+
+- [ ] Open
+
+**By reading.**
+
+In `FlightRecorder::processPositionUpdate()` (`FlightRecorder.cpp:94-122`) the
+track is cleared only on entry into `TakeoffPhase`. On `TakeoffPhase → Idle`
+(takeoff aborted, or 60 s without altitude gain) nothing is cleared and no
+signal is emitted; the class comment says the track "is discarded on next
+cycle".
+
+`FlightLog::displayedTrackPath()` (`FlightLog.cpp:819-835`) returns
+`m_recorder->trackGeoPath()` whenever no saved track is selected and both
+settings are on. So the points recorded during the aborted takeoff phase stay
+visible on the map until the next takeoff phase starts. A fast taxi, an aborted
+takeoff or a drive past an airfield leaves a short blue line.
+
+**Suggested fix:** clear the track and emit `trackGeoPathChanged()` when the
+detector returns to `Idle` without a takeoff. See also finding 15.
+
+### 5. The saved track is shown after landing, whatever the trace setting
+
+- [ ] Open
+
+**By reading.**
+
+`onLandingDetected()` (`FlightLog.cpp:1027-1031`) sets `m_displayedTrackPath`
+and `m_displayedTrackFile` whenever the track was saved. A user who switched
+"Show live flight trace on map" off still gets the complete track on the map
+after landing, and has to hide it from the flight log page.
+
+**Suggested fix:** show the saved track only if `showCurrentFlightTrace()` is
+true, or decide that this is intended and document it.
+
+### 6. A database failure at landing leaves loose ends
+
+- [ ] Open
+
+**By reading.** Only reachable when the database write fails.
+
+In `onLandingDetected()` (`FlightLog.cpp:1024-1047`) the IGC file is written
+first and the flight is stored afterwards. If `upsert()` fails (or `addFlight()`
+in the branch for a flight that could not be saved at takeoff):
+
+- The IGC file stays on disk, and no flight references it.
+- `m_displayedTrackFile` names a file that no flight in the model has.
+  `displayedTrackUuid()` then returns an empty string while the track is on the
+  map, so "Hide Track from Map" (`FlightLogPage.qml:346-355`) is disabled.
+- In the `addFlight()` branch the flight is lost altogether.
+
+**Suggested fix:** on failure, remove the file again and do not set the
+displayed track; keep the completed flight in `m_takeoffFlight` for a retry.
+
+---
+
+## Detector (`AirplaneFlightDetector.cpp`)
+
+All findings in this section are **by reading**. None was tested with position
+data; finding 12 proposes how to make that possible.
+
+### 7. False takeoffs on the road
+
+- [ ] Open
+
+`Idle → TakeoffPhase` needs ground speed above the takeoff speed, an airfield
+within 5 km, and an altitude of at most 500 ft above the *airfield's elevation*
+(lines 48-82). `TakeoffPhase → InFlight` needs more than 200 ft above the
+airfield's elevation (lines 94-102). Terrain is not consulted.
+
+A car within 5 km of an airfield, faster than the takeoff speed (50 km/h if the
+aircraft has no minimum speed), on a road that lies 200–500 ft above the field
+passes both tests on consecutive fixes. The result is a "Takeoff Detected"
+notification and a bogus flight, which ends when the car is slower than the
+takeoff speed for 60 s (the outlanding rule).
+
+**Suggested fix:** when terrain data is available, also require
+`trueAltitudeAGL()` above a threshold to confirm the takeoff.
+
+### 8. The outlanding time is at least 60 s late and uses the wall clock
+
+- [ ] Open
+
+The outlanding rule (lines 116-128) notes the first fix with low speed near the
+ground in `m_lowSpeedEntryTime` and, 60 s later, calls `endFlight()` (line 123).
+`endFlight()` stamps `QDateTime::currentDateTimeUtc()` (line 231) and reads the
+position from `PositionProvider` instead of using the fix it was called for.
+
+The airfield path does this correctly: it uses `m_landingPhaseEntryTime`
+(line 179) and `info`.
+
+**Suggested fix:** give `endFlight()` the landing time and position as
+arguments. Pass `m_lowSpeedEntryTime` from the outlanding rule and "now" from
+the button. Using fix timestamps throughout also makes replay possible.
+
+### 9. A touch-and-go has three possible outcomes
+
+- [ ] Open (needs a decision)
+
+In `LandingPhase` (lines 174-219) the landing is confirmed if the speed is
+below the takeoff speed **or** 60 s have passed since entry (lines 176-177).
+The go-around test comes after that. Depending on timing, a touch-and-go gives:
+
+1. One fix below the takeoff speed during the roll: the flight ends, and the
+   climb-out starts a new flight.
+2. More than 60 s between descending through 100 ft and climbing through
+   200 ft above the field: the flight ends through the timeout, at flying
+   speed, and a new flight starts at once.
+3. Otherwise: the same flight continues with `m_landingCount` increased.
+
+The class documentation (`AirplaneFlightDetector.h:50-52`) describes a fourth
+behaviour: "ends the current flight leg and starts a new one from the
+touch-and-go airport".
+
+**To decide:** what should pattern work produce, one flight with n landings or
+n flights? Then make the timeout path and the low-speed path agree with it. The
+timeout should probably not confirm a landing while the speed is above the
+takeoff speed.
+
+### 10. A go-around counts as a landing
+
+- [ ] Open (needs a decision)
+
+Line 211 increments the landing count when the aircraft climbs out of the
+landing phase. The comment calls this an "intentional conservative design".
+For currency rules (for instance landings in the last 90 days) logging a
+landing that did not happen is the unsafe direction.
+
+**To decide:** do not count, or count and mark the entry for the pilot to
+confirm.
+
+### 11. Ground speed is compared with the aircraft's minimum speed
+
+- [ ] Open
+
+`takeoffSpeed()` returns the aircraft's minimum speed, which is an airspeed,
+and compares it with ground speed. A slow aircraft that takes off into a strong
+headwind may not reach that ground speed below 500 ft above the field, and the
+flight is then never detected. The outlanding rule already acknowledges the
+same effect for gliders.
+
+**Suggested fix:** use a fraction of the minimum speed for the takeoff test, or
+use the wind estimate if the app has one.
+
+### Smaller points
+
+- [ ] An airfield without elevation: the "already well above the airfield"
+  test is skipped (lines 66-70), `m_pendingDepartureElevation` is not finite,
+  the takeoff can never be confirmed, and the state flips between `Idle` and
+  `TakeoffPhase` every 60 s.
+- [ ] `detectionStateChanged()` is emitted before `takeoffDetected()` and
+  `landingDetected()`, so a QML binding on the state runs before the model is
+  updated.
+
+---
+
+## Overall design
+
+### 12. Make the detector a pure state machine, and test it by replay
+
+- [ ] Open
+
+The detector reads `GlobalObject::navigator()`, `GlobalObject::positionProvider()`
+and `FlightLog::nearestAirfield()`. It cannot run outside the full app.
+
+If each update received its inputs as arguments (timestamp, coordinate, ground
+speed, altitude AMSL and AGL, nearest airfield with name, elevation and
+distance, takeoff speed), the state machine would be a function of its inputs.
+Recorded IGC files could then be replayed through it; `trackFromIGC()` already
+exists.
+
+The project has no test target. The flight log has a lot of pure logic that
+suits unit tests: the detector, `createFlight()` and its day placement,
+`applyEdits()`, IGC writing and parsing, the CSV and JSON exporters. Findings
+7–11 are of the kind that a replay test finds.
+
+### 13. The detector abstraction is half-built
+
+- [ ] Open
+
+`FlightLog.h:44-53` documents a detector that "can be swapped at runtime".
+There is one implementation and no setter. `FlightLog::currentAirfield()`
+(`FlightLog.cpp:662`) calls `AirplaneFlightDetector::takeoffSpeed()` directly,
+and `m_detector` is checked for null in about ten places although it is never
+null after the constructor.
+
+Either finish the abstraction (setter, no direct use of the subclass) or remove
+the base class and the null checks until a second detector exists.
+
+### 14. `FlightLog` does too much
+
+- [ ] Open
+
+`FlightLog.cpp` has 1240 lines and holds: CRUD on the log, the wiring of
+detector and recorder, the state of the displayed track, import and export,
+parsing and validation of user input, the Android foreground service with its
+permission flow, iOS notifications, and the no-GPS timer.
+
+Natural extractions:
+
+- The platform background code (service, permissions, notifications, no-GPS
+  timer) into its own class, possibly under `src/platform`.
+- The editing helpers (`createFlight()`, `applyEdits()`, `isValidDate()`,
+  `isValidTime()`, `normalizedTime()`) into `Flight` or an editor class, see
+  finding 20.
+- The recording session (detector, recorder, `m_currentFlightUuid`,
+  `m_takeoffFlight`) into one object, which is also where finding 3 would be
+  solved.
+
+### 15. The recorder mirrors the detector's state by polling
+
+- [ ] Open
+
+`FlightRecorder` gets the detection state with every position and keeps
+`m_previousState` to find transitions. This is why `onPositionUpdated()` must
+call the recorder before the detector (`FlightLog.cpp:1095-1104`), and it is
+the cause of finding 4.
+
+Explicit calls from `FlightLog` (`start()`, `addFix()`, `finish()`, `discard()`)
+would remove the second state machine.
+
+### 16. The displayed track is identified by file name
+
+- [ ] Open
+
+`m_displayedTrackFile` holds a file name, and `displayedTrackUuid()`
+(`FlightLog.cpp:225-238`) searches the model for the flight with that file.
+Track files are named by start time (`FlightRecorder.cpp:157-160`), and the
+name does not follow when the start time is edited.
+
+Naming the file `<uuid>.igc` and storing the UUID of the displayed flight
+removes the search, the dependence on the start time, and one of the loose ends
+of finding 6.
+
+### 17. Android: the service and its wake lock run whenever detection is on
+
+- [ ] Open (needs a decision)
+
+`FlightLogService` is started when automatic flight detection is enabled, not
+when a flight starts. It holds a partial wake lock without timeout
+(`FlightLogService.java:181-191`) and requests a Wi-Fi network. With the app in
+the background, GPS and CPU stay awake until the process ends, for instance
+overnight after a flight.
+
+**To decide:** accept and tell the user, or stop the service after some time on
+the ground in the background.
+
+### 18. The JSON export is not a backup
+
+- [ ] Open
+
+- Tracks are not part of the export, so they are lost when the log is moved to
+  another device.
+- `trackFile` is still written (`FlightLogExportJSON.cpp:67-69`), and
+  `importFromJSON()` discards it.
+- `version` is written but not checked on import
+  (`FlightLogExportJSON.cpp:141-156`); a file of a later version would be read
+  as version 1.
+- An entry without `uuid` gets a new one on every import, so importing the same
+  file twice duplicates it.
+- A valid file with zero flights is reported as "does not contain a valid
+  flight log".
+
+### 19. The three remove paths repeat the same block
+
+- [ ] Open
+
+`removeFlight()`, `removeFlights()` and `clearFlights()`
+(`FlightLog.cpp:312-426`) each repeat: hide the displayed track, reset the
+detector if the in-progress flight is affected, clear the recorder, remove the
+track file. `removeFlight(uuid)` can be `removeFlights({uuid})`, with one
+helper for the side effects.
+
+---
+
+## C++ ↔ QML interface
+
+### 20. `createFlight()` takes ten positional strings
+
+- [ ] Open
+
+`createFlight()` (`FlightLog.cpp:523-568`) is called with ten string arguments,
+for instance `createFlight(departure, nearestAD, "", "", "", "", "", "", acName, "")`
+at `FlightLogPage.qml:924`.
+
+Times cross the boundary four times: QML `Date` → "HH:mm" string → C++ parse →
+`QDateTime` → QML `Date` → `getUTCHours()`. The editor therefore cannot
+represent every stored state. Example: an imported flight whose landing is more
+than a day after the takeoff, or before it. Editing only its pilot name moves
+the landing, because the edited time no longer equals the stored one and
+`keepSeconds()` does not apply.
+
+A small C++ editor object would help: properties for the fields, plus `errors`,
+`warnings` and `preview`. It would
+
+- move the validation in `FlightLogEntryEditor.qml:57-110` into code that can
+  be tested,
+- replace `isValidDate()`, `isValidTime()`, `normalizedTime()`, `createFlight()`
+  and `applyEdits()` as invokables on the singleton,
+- remove the re-creation of the binding with `Qt.binding` at
+  `FlightLogEntryEditor.qml:127-133`, because the object can listen to
+  `GeoMapProvider::waypointsChanged` itself.
+
+### 21. The import count is computed by diffing `FlightLog.count`
+
+- [ ] Open
+
+`importFromJSON()` returns an error string. The number of imported flights is
+`FlightLog.count` after minus before, in two places
+(`FlightLogPage.qml:332-338`, `ImportManager.qml:543-550`), and
+`importedFlightsMessage()` exists only to phrase that number.
+
+Return the count (or a result with count and error) from the import. The
+desktop file dialog on the page could also hand the file to `ImportManager`, so
+that there is one import path.
+
+### 22. Two of three settings are forwarded from `GlobalSettings`
+
+- [ ] Open
+
+`trackRecording` and `showCurrentFlightTrace` are stored in `GlobalSettings`
+and forwarded by `FlightLog` (`FlightLog.cpp:158-167` and `275-309`). The page
+binds `autoFlightDetection` to `GlobalSettings` directly and the other two to
+`FlightLog` (`FlightLogPage.qml:211-241`).
+
+Pick one home for the three settings. Binding to `GlobalSettings` directly
+removes about 40 lines.
+
+### 23. `updateFlight(uuid, flight)` always gets the flight's own UUID
+
+- [ ] Open
+
+The only caller passes `edited.uuidString` and `edited`
+(`FlightLogPage.qml:1051`). A single `save(flight)` that inserts or updates by
+UUID would replace `addFlight()` and `updateFlight()` for the UI, and one
+editor instance could replace the two at `FlightLogPage.qml:1044-1069`. Both
+are created with the page.
+
+### 24. One signal notifies the live path and `displayedTrackUuid`
+
+- [ ] Open
+
+`displayedTrackUuid` uses `displayedTrackPathChanged` as its notifier
+(`FlightLog.h:123`). That signal is emitted for every recorded point of the
+live track, so every binding on the UUID runs again each time. The cost is
+small; a separate signal is cleaner.
+
+### Smaller points
+
+- [ ] UUIDs cross the boundary as strings "with or without braces", and
+  `Flight` has both `uuid` and `uuidString` for that reason. Invokables that
+  take `QUuid` would avoid the conversion, except for the selection keys.
+- [ ] `takeoffDetected(QString)` and `landingDetected(QString)` carry a
+  formatted "HH:mm" string. A `QDateTime` would leave the format to the UI.
+- [ ] `exportToForeFlight()` and `exportToJSON()` treat an empty list as "all
+  flights". The UI guards against an empty selection
+  (`SelectionActionButton` is disabled), but the convention is easy to trip
+  over.
+- [ ] `Flight` exposes `trackFile`, an internal file name, to QML; `hasTrack`
+  is all the UI needs.
+- [ ] `Q_INVOKABLE` on `Flight::operator==` (`Flight.h:380`) is not needed.
+
+---
+
+## QML
+
+### 25. The delegate formats dates and day offsets in JavaScript
+
+- [ ] Open
+
+`FlightLogPage.qml:625-652` builds the date, the times and the superscript day
+count in about 30 lines of JavaScript per delegate. The editor repeats the day
+offset (`FlightLogEntryEditor.qml:249-255`) and the UTC formatting
+(`utcTime()`, lines 136-141). This belongs on the `flight` gadget, next to
+`calculatedValues()`.
+
+### 26. The format menus exist six times
+
+- [ ] Open
+
+The entries "… to ForeFlight CSV file", "… to Flight Log JSON file" and
+"… to IGC file" appear in six menus: header share and save (lines 246-296),
+selection share and save (385-439), row share and save (767-843). One small
+component with a list of formats and a `chosen(format)` signal would replace
+them.
+
+### 27. Editing is silently disabled while detection is not idle
+
+- [ ] Open
+
+With `canEditFlights` false (`FlightLogPage.qml:66`) the edit button
+disappears and a tap on a row does nothing, without explanation. This applies
+to all flights, not only the one in progress, and also during `TakeoffPhase`.
+
+Removing the in-progress flight is still possible. It resets the detector, so
+the rest of the flight is not logged, and the confirmation dialog does not say
+so.
+
+**Suggested fix:** a toast that explains why editing is off; a different
+confirmation text for the flight in progress.
+
+### Smaller points
+
+- [ ] The `Save…` submenu is removed imperatively on platforms other than
+  Android (`Component.onCompleted`, lines 209 and 751).
+- [ ] The editor uses the literal colour `"red"` in several places.
+- [ ] If `updateFlight()` returns false because the flight no longer exists,
+  the editor stays open without a message (`FlightLogPage.qml:1049-1055`).
+- [ ] The airfield fields accept any text. An unknown code gives a flight
+  without coordinates and without distance, and no warning says so.
+
+---
+
+## Minor
+
+- [ ] **IGC, A-record:** `AXXENROUTE` (`FlightRecorder.cpp:236`) parses as
+  manufacturer "XXE". The convention for loggers that are not IGC-approved is
+  `AXXX` followed by an identifier.
+- [ ] **IGC, fix validity:** every B-record is flagged `A` (3D fix), also when
+  the GPS altitude is missing and written as 0 (`FlightRecorder.cpp:279-295`).
+  It should be `V` then.
+- [ ] **IGC, midnight:** `trackFromIGC()` gives every fix the date of the
+  header, so timestamps go backwards for a flight that passes midnight UTC.
+  The timestamps are not used at present; only the coordinates are.
+- [ ] **IGC, headers:** they are written once at landing. Later edits of pilot,
+  callsign or date do not reach the file.
+- [ ] **Track file:** `saveTrack()` uses `QFile` and does not check `close()`
+  (`FlightRecorder.cpp:163-172`). `QSaveFile` would make the write atomic.
+- [ ] **Track cap:** at 100,000 points recording stops silently
+  (`FlightRecorder.cpp:82-84`).
+- [ ] **ForeFlight:** `TotalTime` has one decimal
+  (`FlightLogExportForeFlight.cpp:117-118`), so a 2-minute flight is exported
+  as 0.0. The column also accepts HH:MM.
+- [ ] **Pilot name:** flights from automatic detection never get one, so the
+  IGC header has no pilot. A default pilot name in the settings would help.
+- [ ] **Milliseconds:** times are stored with `Qt::ISODate`, which drops
+  milliseconds (verified by probe). A flight differs from itself after a
+  restart by less than a second; nothing depends on it today.
+- [ ] **Stale comments:**
+  - `FlightLog.h:465` mentions `displayedTrackIndex`.
+  - `FlightLogStorage.h:41` says that `FlightLog` keeps a `QList<Flight>`; the
+    list is in `FlightLogModel` now.
+  - `FlightLogStorage.h:127` says that `reportError()` is const; it is not.
+  - `FlightLog.cpp:1123-1128` says that the process may be restarted by the
+    sticky service and run without QML; `FlightLogService.java:107-111` says
+    that Qt is not running in that state.
+  - `AirplaneFlightDetector.h:50-52`, see finding 9.
+- [ ] **Android:** the channel names "Flight Recording" and "Flight Events" are
+  hard-coded in English (`FlightLogService.java:260-275`); the other strings
+  come from resources.
+- [ ] **Android:** takeoff and landing notifications use `CATEGORY_ALARM`
+  (`FlightLogService.java:401`), which can pass Do Not Disturb. `CATEGORY_EVENT`
+  or `CATEGORY_STATUS` fits better.
+- [ ] **Includes:** `FlightRecorder.cpp` uses `std::abs`, `std::round` and
+  `QTimeZone`, and `FlightTrack.h` uses `std::numeric_limits`, without
+  including the headers.
+
+---
+
+## Checked and found in order
+
+- The discipline "persist first, then change the model" is applied in every
+  write path, and the model emits row-granular signals as CLAUDE.md requires.
+- The delegates use typed `required property` roles, and the list binds once to
+  the model through `NameFilterProxyModel`.
+- qmllint reports nothing for `FlightLogPage.qml` and
+  `FlightLogEntryEditor.qml`.
+- The ForeFlight header row, type row and data rows all have 61 columns.
+- Negative altitudes are zero-padded correctly in B-records (`-0139`), and are
+  read back correctly.
+- The `addBindValue()` loop on one prepared query in `removeMany()` works.
+- Flights with an invalid start time sort consistently after all others.
+- `QUuid::fromString()` accepts UUIDs without braces.
+- The row menus are created on first use (`MenuToolButton`), so they do not
+  slow down the list.
+- `Flight::setTrackFile()` rejects path separators, and the import discards
+  track file names from other devices.

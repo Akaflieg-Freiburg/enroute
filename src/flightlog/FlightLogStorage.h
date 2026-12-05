@@ -21,6 +21,7 @@
 #pragma once
 
 #include <QObject>
+#include <QSqlError>
 #include <QSqlQuery>
 #include <QStandardPaths>
 
@@ -35,6 +36,15 @@ namespace Flightlog {
  *  Owns the app's user-data SQLite database (userdata.db, shared with other
  *  user data that may be added later, e.g. an aircraft list) and persists
  *  the 'flights' table within it.
+ *
+ *  The database file stores the version of its schema. A file with an older
+ *  schema is updated when it is opened; a file that a newer version of the
+ *  app has written is not used. A damaged file is renamed and replaced by an
+ *  empty database.
+ *
+ *  In builds without the flight log (CMake option FLIGHTLOG) this class never
+ *  touches the database file: loadAll() returns an empty list, and all write
+ *  methods fail.
  *
  *  Per-operation persistence: each method here writes only the row(s) it
  *  names, rather than reconciling the whole table against an in-memory list.
@@ -52,7 +62,8 @@ public:
     /*! \brief Standard constructor
      *
      *  Opens (creating if necessary) the userdata.db SQLite database and
-     *  ensures the 'flights' table schema exists.
+     *  ensures the 'flights' table schema exists and is current. Does nothing
+     *  in builds without the flight log.
      *
      *  @param parent The standard QObject parent pointer
      */
@@ -63,7 +74,11 @@ public:
 
     /*! \brief Load all flights from the database
      *
-     *  @returns All flights currently stored, in unspecified order
+     *  If the database file turns out to be damaged, this method renames it
+     *  and continues with an empty database.
+     *
+     *  @returns All flights currently stored, in unspecified order. An empty
+     *  list if the flights cannot be read.
      */
     [[nodiscard]] auto loadAll() -> QList<Flight>;
 
@@ -117,16 +132,27 @@ signals:
 private:
     Q_DISABLE_COPY_MOVE(FlightLogStorage)
 
-    // Open the database connection and ensure the schema exists
+    // Open the database connection and ensure the schema exists and is
+    // current. Reports an error if the database cannot be used; there is no
+    // database connection then.
     void openDatabase();
 
-    // Rename a corrupt file aside with a timestamp suffix and report the error
-    void quarantineFile(const QString& fileName, const QString& reason);
+    // Close the connection, rename the damaged database file aside with a
+    // timestamp suffix, open a new database and report what happened. 'reason'
+    // is the error that showed the damage.
+    void resetDamagedDatabase(const QString& reason);
+
+    // Read all flights into 'result'. Returns the error if reading fails, and
+    // an invalid QSqlError otherwise.
+    [[nodiscard]] static auto readFlights(const QSqlDatabase& db, QList<Flight>& result) -> QSqlError;
 
     // Emit saveError() via a queued connection, safe to call from the constructor.
     // Const so it can also be called from loadAll(); emitting a signal doesn't
     // change any observable state of this object.
     void reportError(const QString& message);
+
+    // Report that the database cannot be opened
+    void reportOpenError(const QString& reason);
 
     // Report a failed write. The message says that the flight log was not
     // changed: the write operations change nothing on failure, and FlightLog

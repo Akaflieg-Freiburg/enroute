@@ -40,7 +40,11 @@ reading*.
 
 ### 1. The schema has shipped, without versioning
 
-- [ ] Open
+- [x] Fixed: builds without the flight log no longer open the database or
+  offer the JSON import. The file stores `PRAGMA user_version`; a table
+  without flights is dropped and created anew when the version changes.
+  The SQLite plug-in is still loaded at startup, because `MBTILES` and
+  `VACCollection` use it.
 
 **Verified** (git tags).
 
@@ -67,7 +71,10 @@ that an existing table does not have. That window is closed.
 
 ### 2. Recovery from a damaged database never runs
 
-- [ ] Open
+- [x] Fixed: damage is detected by the SQLite result code of the first failed
+  statement, at opening and in `loadAll()`. The directory is created before
+  opening. "Has been reset" is only reported after the rename and the new
+  database have succeeded.
 
 **Verified** (probe).
 

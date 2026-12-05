@@ -25,6 +25,7 @@
 #include <QNetworkRequest>
 #include <QUrl>
 
+#include "GlobalSettings.h"
 #include "fileFormats/CUB.h"
 #include "fileFormats/CUP.h"
 #include "fileFormats/FPL.h"
@@ -256,8 +257,10 @@ void Platform::FileExchange_Abstract::processFileOpenRequest(const QString& path
         return;
     }
 
-    // Flight log JSON (Enroute's own export format)
-    if (Flightlog::FlightLogExportJSON::isValid(myPath, &info))
+    // Flight log JSON (Enroute's own export format). Builds without the flight
+    // log do not offer the import, because it would store flights that the
+    // user cannot see.
+    if (GlobalObject::globalSettings()->flightLogEnabled() && Flightlog::FlightLogExportJSON::isValid(myPath, &info))
     {
         emit openFileRequest(path, {}, FlightLogJSON);
         return;

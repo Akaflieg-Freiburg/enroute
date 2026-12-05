@@ -172,6 +172,7 @@ private slots:
     void noTakeoffWithoutGroundSpeed();
     void invalidInputIsIgnored();
     void outlanding();
+    void outlandingTimeRestartsAfterInterruption();
     void noOutlandingWithoutTerrainData();
     void noOutlandingHighAboveGround();
     void flightEndsAfterEighteenHours();
@@ -181,7 +182,6 @@ private slots:
     void resetDetection();
 
     // Known defects, see FlightLog-review.md
-    void finding8_outlandingTime();
     void finding9_touchAndGoTimings();
     void finding10_goAround();
     void finding11_takeoffIntoHeadwind();
@@ -386,10 +386,31 @@ void tst_AirplaneFlightDetector::outlanding()
     const auto last = s.fix(760, 0, 0, 20600); // slow and low for 60 s
     QCOMPARE(s.state(), FlightDetector::Idle);
 
+    // The landing time is the first fix that was slow and low, the landing
+    // position is where the aircraft stands at the confirmation
     QCOMPARE(s.landings.size(), 1);
     QCOMPARE(s.landings[0].airfield, QString());
+    QCOMPARE(s.landings[0].time, at(700));
     QCOMPARE(s.landings[0].coordinate, last.coordinate);
     QCOMPARE(s.landings[0].landingCount, 1);
+}
+
+
+void tst_AirplaneFlightDetector::outlandingTimeRestartsAfterInterruption()
+{
+    // The aircraft is slow and low, climbs away, and lands 100 s later. The
+    // landing time is the start of the second, uninterrupted slow stretch.
+    Scenario s;
+    s.takeOff();
+    s.fix(600, 60, 500, 20000);
+    s.fix(700, 10, 20, 20500);  // slow and low
+    s.fix(730, 60, 300, 21000); // fast and high again
+    s.fix(800, 10, 20, 22000);  // slow and low
+    s.fix(830, 0, 0, 22100);
+    QCOMPARE(s.state(), FlightDetector::InFlight);
+    s.fix(860, 0, 0, 22100);
+    QCOMPARE(s.landings.size(), 1);
+    QCOMPARE(s.landings[0].time, at(800));
 }
 
 
@@ -516,21 +537,6 @@ void tst_AirplaneFlightDetector::resetDetection()
     QCOMPARE(s.takeoffs.size(), 2);
     QCOMPARE(s.landings.size(), 1);
     QCOMPARE(s.landings[0].landingCount, 1);
-}
-
-
-void tst_AirplaneFlightDetector::finding8_outlandingTime()
-{
-    Scenario s;
-    s.takeOff();
-    s.fix(600, 60, 500, 20000);
-    s.fix(700, 10, 20, 20500); // slow and low from here on
-    s.fix(730, 0, 0, 20600);
-    s.fix(760, 0, 0, 20600);
-    QCOMPARE(s.landings.size(), 1);
-
-    QEXPECT_FAIL("", "Finding 8: the outlanding gets the time of its confirmation, 60 s late", Continue);
-    QCOMPARE(s.landings[0].time, at(700));
 }
 
 

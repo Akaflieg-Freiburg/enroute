@@ -140,7 +140,11 @@ void Flightlog::AirplaneFlightDetector::process(const Input& input)
             if (!m_lowSpeedEntryTime.isValid()) {
                 m_lowSpeedEntryTime = input.timestamp;
             } else if (m_lowSpeedEntryTime.secsTo(input.timestamp) >= landingConfirmTimeoutS) {
-                endFlight(input.timestamp, input.coordinate);
+                // The landing time is the time we first went slow and low,
+                // not the time of this confirmation. endFlight() clears
+                // m_lowSpeedEntryTime, so hand it a copy.
+                const auto landingTime = m_lowSpeedEntryTime;
+                endFlight(landingTime, input.coordinate);
                 return;
             }
         } else {

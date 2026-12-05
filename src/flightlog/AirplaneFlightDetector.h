@@ -51,7 +51,9 @@ namespace Flightlog {
  *    below 100 ft above the terrain directly underneath (from elevation
  *    data, not tied to any airfield). This is what lets an outlanding away
  *    from any charted airfield still be detected automatically and
- *    promptly. The altitude gate matters: ground speed alone can read near
+ *    promptly. The landing time is the start of these 60 seconds, the
+ *    landing position is the position at their end.
+ *    The altitude gate matters: ground speed alone can read near
  *    zero while still fully airborne — e.g. a glider circling in a strong
  *    headwind — so low speed is only trusted close to the ground.
  *  - **Go-around**: While in LandingPhase, altitude gain > 200 ft above

@@ -220,7 +220,10 @@ takeoff speed for 60 s (the outlanding rule).
 
 ### 8. The outlanding time is at least 60 s late and uses the wall clock
 
-- [ ] Open
+- [x] Done. `endFlight()` takes the landing time and position since finding 12.
+  The outlanding rule now passes the time of the first fix that was slow and
+  near the ground. The position stays that of the confirming fix, as on the
+  airfield path.
 
 The outlanding rule (lines 116-128) notes the first fix with low speed near the
 ground in `m_lowSpeedEntryTime` and, 60 s later, calls `endFlight()` (line 123).
@@ -303,7 +306,7 @@ use the wind estimate if the app has one.
   `FlightDetector::Input` and finds airfields through a function that
   `FlightLog` supplies; it no longer reads the clock, `GlobalObject` or
   `FlightLog`. `tests/tst_AirplaneFlightDetector.cpp` drives it with constructed
-  flights (`ctest`). Findings 8–11 each have a test that states the wanted
+  flights (`ctest`). Findings 9–11 each have a test that states the wanted
   behaviour and is marked `QEXPECT_FAIL`. Replay of recorded IGC files is not
   implemented: there are no recordings from an independent logger yet, and
   `trackFromIGC()` is still part of `FlightRecorder`.

@@ -105,9 +105,15 @@ void Flightlog::AirplaneFlightDetector::process(const Input& input)
             return;
         }
 
-        // Check if altitude has gained enough above the airfield to confirm takeoff
+        // Check if altitude has gained enough above the airfield to confirm
+        // takeoff. Where the height above the terrain is known, it must have
+        // gained as much: a car on a road that lies above the airfield is
+        // high above the airfield, but not above the ground.
+        const auto altAGL = input.altitudeAGL;
+        const bool aboveGround = !altAGL.isFinite() || altAGL > Units::Distance::fromFT(altitudeGainFT);
         if (altitudeAMSL.isFinite() && m_pendingDepartureElevation.isFinite()
-            && (altitudeAMSL - m_pendingDepartureElevation) > Units::Distance::fromFT(altitudeGainFT)) {
+            && (altitudeAMSL - m_pendingDepartureElevation) > Units::Distance::fromFT(altitudeGainFT)
+            && aboveGround) {
             m_detectionState = InFlight;
             emit detectionStateChanged();
             emit takeoffDetected(m_pendingDepartureICAO,

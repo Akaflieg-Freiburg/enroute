@@ -166,6 +166,9 @@ private slots:
     void takeoffAbortedByTimeout();
     void noTakeoffAwayFromAirfields();
     void noTakeoffHighAboveAirfield();
+    void noTakeoffOnRoadAboveAirfield();
+    void takeoffOverRisingTerrain();
+    void takeoffWithoutTerrainData();
     void noTakeoffWithoutGroundSpeed();
     void invalidInputIsIgnored();
     void outlanding();
@@ -178,7 +181,6 @@ private slots:
     void resetDetection();
 
     // Known defects, see FlightLog-review.md
-    void finding7_carOnRoadAboveAirfield();
     void finding8_outlandingTime();
     void finding9_touchAndGoTimings();
     void finding10_goAround();
@@ -281,6 +283,55 @@ void tst_AirplaneFlightDetector::noTakeoffHighAboveAirfield()
     s.fix(0, 100, 600); // more than 500 ft above the airfield
     s.fix(10, 100, 600, 500);
     QCOMPARE(s.state(), FlightDetector::Idle);
+}
+
+
+void tst_AirplaneFlightDetector::noTakeoffOnRoadAboveAirfield()
+{
+    // A car at 60 km/h, 2 km from the airfield, on a road that lies 300 ft
+    // above the airfield. It is high above the airfield, but not above the
+    // ground.
+    Scenario s;
+    s.terrainHeightFT = 300;
+    for (int t = 0; t < 120; t += 5) {
+        s.fix(t, 32, 300, 2000 + 17 * t);
+        QVERIFY(s.state() != FlightDetector::InFlight);
+    }
+    QVERIFY(s.takeoffs.isEmpty());
+}
+
+
+void tst_AirplaneFlightDetector::takeoffOverRisingTerrain()
+{
+    Scenario s;
+    s.fix(0, 5, 0);
+    const auto roll = s.fix(10, 40, 0, 100);
+    s.fix(20, 60, 100, 400);
+
+    // The terrain under the climb-out lies 150 ft above the airfield
+    s.terrainHeightFT = 150;
+    s.fix(30, 70, 250, 800); // 250 ft above the airfield, 100 ft above ground
+    QCOMPARE(s.state(), FlightDetector::TakeoffPhase);
+    QVERIFY(s.takeoffs.isEmpty());
+    s.fix(40, 70, 400, 1200); // 250 ft above ground
+    QCOMPARE(s.state(), FlightDetector::InFlight);
+
+    // The later confirmation does not move the takeoff
+    QCOMPARE(s.takeoffs.size(), 1);
+    QCOMPARE(s.takeoffs[0].time, at(10));
+    QCOMPARE(s.takeoffs[0].coordinate, roll.coordinate);
+}
+
+
+void tst_AirplaneFlightDetector::takeoffWithoutTerrainData()
+{
+    // Without terrain data, the height above the airfield confirms the takeoff
+    Scenario s;
+    s.terrainHeightFT = NaN;
+    s.takeOff();
+    QCOMPARE(s.state(), FlightDetector::InFlight);
+    QCOMPARE(s.takeoffs.size(), 1);
+    QCOMPARE(s.takeoffs[0].time, at(10));
 }
 
 
@@ -465,21 +516,6 @@ void tst_AirplaneFlightDetector::resetDetection()
     QCOMPARE(s.takeoffs.size(), 2);
     QCOMPARE(s.landings.size(), 1);
     QCOMPARE(s.landings[0].landingCount, 1);
-}
-
-
-void tst_AirplaneFlightDetector::finding7_carOnRoadAboveAirfield()
-{
-    // A car at 60 km/h, 2 km from the airfield, on a road that lies 300 ft
-    // above the airfield
-    Scenario s;
-    s.terrainHeightFT = 300;
-    for (int t = 0; t < 120; t += 5) {
-        s.fix(t, 32, 300, 2000 + 17 * t);
-    }
-
-    QEXPECT_FAIL("", "Finding 7: the takeoff is confirmed by the height above the airfield, not above the terrain", Continue);
-    QCOMPARE(s.takeoffs.size(), 0);
 }
 
 

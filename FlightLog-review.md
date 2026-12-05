@@ -198,7 +198,11 @@ data; finding 12 proposes how to make that possible.
 
 ### 7. False takeoffs on the road
 
-- [ ] Open
+- [x] Done. Where the height above the terrain is known, a takeoff is confirmed
+  only if the fix is more than 200 ft above the terrain and more than 200 ft
+  above the airfield. Without terrain data the old rule applies. The car still
+  enters the takeoff phase and falls back to idle every 60 s, as any car near
+  an airfield does; no flight and no notification result.
 
 `Idle → TakeoffPhase` needs ground speed above the takeoff speed, an airfield
 within 5 km, and an altitude of at most 500 ft above the *airfield's elevation*
@@ -299,7 +303,7 @@ use the wind estimate if the app has one.
   `FlightDetector::Input` and finds airfields through a function that
   `FlightLog` supplies; it no longer reads the clock, `GlobalObject` or
   `FlightLog`. `tests/tst_AirplaneFlightDetector.cpp` drives it with constructed
-  flights (`ctest`). Findings 7–11 each have a test that states the wanted
+  flights (`ctest`). Findings 8–11 each have a test that states the wanted
   behaviour and is marked `QEXPECT_FAIL`. Replay of recorded IGC files is not
   implemented: there are no recordings from an independent logger yet, and
   `trackFromIGC()` is still part of `FlightRecorder`.

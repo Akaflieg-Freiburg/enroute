@@ -39,7 +39,10 @@ namespace Flightlog {
  *
  *  - **Takeoff**: Ground speed exceeds the takeoff speed within 5 km of an
  *    airfield, confirmed by altitude gain of at least 200 ft above airfield
- *    elevation within 60 seconds.
+ *    elevation within 60 seconds. Where terrain elevation data is available,
+ *    the confirmation also needs 200 ft above the terrain directly
+ *    underneath, so that a car on a road above the airfield is not taken for
+ *    an aircraft.
  *  - **Landing (near a charted airfield)**: Altitude below 100 ft above
  *    airfield elevation within 5 km of an airfield, confirmed by speed
  *    dropping below the takeoff speed.
@@ -109,7 +112,7 @@ private:
 
     // Detection thresholds
     static constexpr double airfieldProximityM = 5000.0;        ///< Maximum distance to an airfield for detection
-    static constexpr double altitudeGainFT = 200.0;             ///< Minimum altitude above airfield elevation to confirm takeoff
+    static constexpr double altitudeGainFT = 200.0;             ///< Minimum altitude above airfield elevation (and above the terrain, where known) to confirm takeoff
     static constexpr double landingAltitudeAGLFT = 100.0;       ///< Maximum altitude above airfield elevation (or terrain, for the airfield-independent outlanding check) to detect landing
     static constexpr double maxTakeoffAltitudeAGLFT = 500.0;    ///< Maximum altitude above airfield to consider a takeoff
     static constexpr double takeoffAbortSpeedFactor = 0.5;      ///< Speed drop factor to abort takeoff detection

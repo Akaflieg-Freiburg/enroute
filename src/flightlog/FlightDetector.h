@@ -20,10 +20,16 @@
 
 #pragma once
 
+#include <QDateTime>
+#include <QGeoCoordinate>
 #include <QObject>
 #include <QQmlEngine>
 
-#include "positioning/PositionInfo.h"
+#include <functional>
+#include <optional>
+
+#include "units/Distance.h"
+#include "units/Speed.h"
 
 namespace Flightlog {
 
@@ -41,6 +47,13 @@ namespace Flightlog {
  *
  *  Subclasses decide how to transition between these states based on
  *  position, speed, altitude, and other sensor data.
+ *
+ *  A detector takes everything it knows about the world from the Input of
+ *  process(), from the arguments of endFlight() and from its AirfieldLookup.
+ *  It does not read the clock, the position provider, the maps or the
+ *  settings. The same sequence of calls therefore gives the same result, so
+ *  that recorded or constructed flights can be replayed in tests, see
+ *  tests/tst_AirplaneFlightDetector.cpp.
  */
 class FlightDetector : public QObject
 {
@@ -62,6 +75,55 @@ public:
     };
     Q_ENUM(DetectionState)
 
+    /*! \brief One position fix, as a detector sees it */
+    struct Input
+    {
+        /*! \brief Time of the fix */
+        QDateTime timestamp;
+
+        /*! \brief Position of the fix */
+        QGeoCoordinate coordinate;
+
+        /*! \brief Ground speed, not finite if unknown */
+        Units::Speed groundSpeed;
+
+        /*! \brief True altitude above mean sea level, not finite if unknown */
+        Units::Distance altitudeAMSL;
+
+        /*! \brief True altitude above the terrain
+         *
+         *  Not finite if unknown, for instance because there is no terrain
+         *  data for the position.
+         */
+        Units::Distance altitudeAGL;
+
+        /*! \brief Ground speed above which the aircraft is taken to be flying */
+        Units::Speed takeoffSpeed;
+    };
+
+    /*! \brief An airfield, as a detector sees it */
+    struct Airfield
+    {
+        /*! \brief Name that goes into the flight log, typically the ICAO code */
+        QString name;
+
+        /*! \brief Position of the airfield
+         *
+         *  The altitude is the elevation of the airfield. It is NaN if the
+         *  elevation is unknown.
+         */
+        QGeoCoordinate coordinate;
+    };
+
+    /*! \brief Function that finds the airfield nearest to a position
+     *
+     *  The function returns the nearest airfield at any distance, or nothing
+     *  if no airfield is known. The detector decides whether the airfield is
+     *  close enough. A detector calls this function only when it needs the
+     *  answer, because the lookup in the maps is expensive.
+     */
+    using AirfieldLookup = std::function<std::optional<Airfield>(const QGeoCoordinate& position)>;
+
     /*! \brief Standard constructor
      *
      *  @param parent The standard QObject parent pointer
@@ -77,26 +139,32 @@ public:
      */
     [[nodiscard]] virtual auto detectionState() const -> DetectionState = 0;
 
-    /*! \brief Process a position update
+    /*! \brief Process a position fix
      *
      *  Called on every position update when auto-detection is enabled.
      *  Subclasses implement the state machine transitions here.
      *
-     *  @param info The current position information
+     *  An input without valid timestamp, without valid coordinate or without
+     *  finite takeoff speed is ignored.
+     *
+     *  @param input The position fix
      */
-    virtual void processPositionUpdate(const Positioning::PositionInfo& info) = 0;
+    virtual void process(const Input& input) = 0;
 
     /*! \brief Manually end the current in-flight recording
      *
-     *  If the detector is in the InFlight or LandingPhase state, this creates
-     *  a completed flight with the current UTC time as landing time and
-     *  resolves the nearest airport if available. The accumulated landing
-     *  count from LandingPhase is preserved. Resets the detection state
-     *  to Idle.
+     *  If the detector is in the InFlight or LandingPhase state, this
+     *  reports a landing at the given time and position, and resolves the
+     *  nearest airfield if the position is valid and an airfield is close.
+     *  The accumulated landing count from LandingPhase is preserved. Resets
+     *  the detection state to Idle.
      *
      *  Does nothing if the detection state is Idle or TakeoffPhase.
+     *
+     *  @param time The landing time
+     *  @param position The landing position, may be invalid if unknown
      */
-    virtual void endFlight() = 0;
+    virtual void endFlight(const QDateTime& time, const QGeoCoordinate& position) = 0;
 
     /*! \brief Reset the detection state to Idle
      *
@@ -114,12 +182,10 @@ signals:
      *  @param departureICAO ICAO code of the departure airport (may be empty)
      *  @param departureCoordinate Coordinate of the departure airport
      *  @param startTime The takeoff time
-     *  @param aircraftCallsign Callsign of the aircraft
      */
     void takeoffDetected(const QString& departureICAO,
                          const QGeoCoordinate& departureCoordinate,
-                         const QDateTime& startTime,
-                         const QString& aircraftCallsign);
+                         const QDateTime& startTime);
 
     /*! \brief Emitted when a landing is confirmed
      *

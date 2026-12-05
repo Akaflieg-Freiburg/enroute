@@ -25,6 +25,8 @@
 #include <QSet>
 #include <QTimeZone>
 
+#include <limits>
+
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
 #include <QCoreApplication>
@@ -47,6 +49,7 @@
 #include "flightlog/FlightLogExportJSON.h"
 #include "flightlog/FlightLogStorage.h"
 #include "flightlog/FlightRecorder.h"
+#include "navigation/Navigator.h"
 #include "positioning/PositionProvider.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -129,8 +132,17 @@ Flightlog::FlightLog::FlightLog(QObject *parent)
 
     load();
 
-    // Create the default detector (airplane mode)
-    m_detector = new AirplaneFlightDetector(this);
+    // Create the default detector (airplane mode). The detector does not look
+    // at the maps itself, see FlightDetector. It asks this function for the
+    // nearest airfield, at any distance.
+    auto airfieldLookup = [](const QGeoCoordinate& position) -> std::optional<FlightDetector::Airfield> {
+        const auto airfield = nearestAirfield(position, std::numeric_limits<double>::infinity());
+        if (!airfield.isValid()) {
+            return {};
+        }
+        return FlightDetector::Airfield {airfield.shortName(), airfield.coordinate()};
+    };
+    m_detector = new AirplaneFlightDetector(airfieldLookup, this);
     connectDetector(m_detector);
 
     // Forward live track updates to the map when no saved track is selected
@@ -592,9 +604,21 @@ auto Flightlog::FlightLog::normalizedTime(const QString& time) -> QString
 
 void Flightlog::FlightLog::endFlight()
 {
-    if (m_detector != nullptr) {
-        m_detector->endFlight();
+    if (m_detector == nullptr) {
+        return;
     }
+
+    // The flight ends now, at the current position. Without a current
+    // position, the flight gets no arrival coordinate.
+    QGeoCoordinate position;
+    auto* positionProvider = GlobalObject::positionProvider();
+    if (positionProvider != nullptr) {
+        const auto info = positionProvider->positionInfo();
+        if (info.isValid()) {
+            position = info.coordinate();
+        }
+    }
+    m_detector->endFlight(QDateTime::currentDateTimeUtc(), position);
 }
 
 
@@ -659,10 +683,20 @@ auto Flightlog::FlightLog::currentAirfield() const -> GeoMaps::Waypoint
         return {};
     }
     const auto groundSpeed = positionProvider->positionInfo().groundSpeed();
-    if (groundSpeed.isFinite() && groundSpeed >= AirplaneFlightDetector::takeoffSpeed()) {
+    if (groundSpeed.isFinite() && groundSpeed >= takeoffSpeed()) {
         return {};
     }
     return nearestAirfield();
+}
+
+
+auto Flightlog::FlightLog::takeoffSpeed() -> Units::Speed
+{
+    const auto minSpeed = GlobalObject::navigator()->aircraft().minimumSpeed();
+    if (minSpeed.isFinite()) {
+        return minSpeed;
+    }
+    return Units::Speed::fromKMH(defaultTakeoffSpeedKMH);
 }
 
 
@@ -957,15 +991,14 @@ void Flightlog::FlightLog::onDetectionStateChanged()
 
 void Flightlog::FlightLog::onTakeoffDetected(const QString& departureICAO,
                                               const QGeoCoordinate& departureCoordinate,
-                                              const QDateTime& startTime,
-                                              const QString& aircraftCallsign)
+                                              const QDateTime& startTime)
 {
     auto timeStr = startTime.toUTC().time().toString(u"HH:mm"_s);
     Flight flight;
     flight.setDepartureICAO(departureICAO);
     flight.setDepartureCoordinate(departureCoordinate);
     flight.setStartTime(startTime);
-    flight.setAircraftCallsign(aircraftCallsign);
+    flight.setAircraftCallsign(GlobalObject::navigator()->aircraft().name());
 
     // Add the preliminary flight entry so it appears in the list immediately.
     // If it cannot be saved, addFlight() has emitted saveError(). The flight
@@ -1101,7 +1134,17 @@ void Flightlog::FlightLog::onPositionUpdated()
         m_recorder->processPositionUpdate(m_detector->detectionState(), info, pressAlt);
     }
 
-    m_detector->processPositionUpdate(info);
+    // The detector does not see the position provider, see FlightDetector.
+    // Hand it the fix, and the takeoff speed of the current aircraft.
+    if (!info.isValid()) {
+        return;
+    }
+    m_detector->process({.timestamp = info.timestamp(),
+                         .coordinate = info.coordinate(),
+                         .groundSpeed = info.groundSpeed(),
+                         .altitudeAMSL = info.trueAltitudeAMSL(),
+                         .altitudeAGL = info.trueAltitudeAGL(),
+                         .takeoffSpeed = takeoffSpeed()});
 }
 
 

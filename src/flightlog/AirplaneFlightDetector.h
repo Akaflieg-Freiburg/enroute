@@ -33,14 +33,18 @@ namespace Flightlog {
  *  and proximity to ICAO airfields to detect takeoff and landing.
  *
  *  Detection criteria:
- *  - **Takeoff**: Ground speed exceeds the aircraft's configured minimum speed
- *    (default 50 km/h) within 5 km of an airfield, confirmed by altitude gain
- *    of at least 200 ft above airfield elevation within 60 seconds.
+ *  The takeoff speed below is Input::takeoffSpeed. FlightLog passes the
+ *  minimum speed of the current aircraft, or 50 km/h if the aircraft has none
+ *  configured.
+ *
+ *  - **Takeoff**: Ground speed exceeds the takeoff speed within 5 km of an
+ *    airfield, confirmed by altitude gain of at least 200 ft above airfield
+ *    elevation within 60 seconds.
  *  - **Landing (near a charted airfield)**: Altitude below 100 ft above
  *    airfield elevation within 5 km of an airfield, confirmed by speed
- *    dropping below the aircraft's configured minimum speed.
+ *    dropping below the takeoff speed.
  *  - **Landing (anywhere, e.g. an outlanding)**: Ground speed below the
- *    aircraft's configured minimum speed, sustained for 60 seconds, while
+ *    takeoff speed, sustained for 60 seconds, while
  *    below 100 ft above the terrain directly underneath (from elevation
  *    data, not tied to any airfield). This is what lets an outlanding away
  *    from any charted airfield still be detected automatically and
@@ -60,33 +64,31 @@ class AirplaneFlightDetector : public FlightDetector
 public:
     /*! \brief Standard constructor
      *
+     *  @param airfieldLookup Function that finds the airfield nearest to a
+     *  position
      *  @param parent The standard QObject parent pointer
      */
-    explicit AirplaneFlightDetector(QObject* parent = nullptr);
+    explicit AirplaneFlightDetector(AirfieldLookup airfieldLookup, QObject* parent = nullptr);
 
     /*! \brief Standard destructor */
     ~AirplaneFlightDetector() override = default;
 
     [[nodiscard]] auto detectionState() const -> DetectionState override { return m_detectionState; }
 
-    void processPositionUpdate(const Positioning::PositionInfo& info) override;
+    void process(const Input& input) override;
 
-    void endFlight() override;
+    void endFlight(const QDateTime& time, const QGeoCoordinate& position) override;
 
     void resetDetection() override;
 
-    /*! \brief Ground speed above which the aircraft is taken to be flying
-     *
-     *  This is the minimum speed of the current aircraft, or 50 km/h if
-     *  the aircraft has none configured. It is the takeoff threshold of
-     *  this detector.
-     *
-     *  @returns The speed threshold
-     */
-    [[nodiscard]] static auto takeoffSpeed() -> Units::Speed;
-
 private:
     Q_DISABLE_COPY_MOVE(AirplaneFlightDetector)
+
+    // The airfield nearest to the position, if it is closer than
+    // airfieldProximityM
+    [[nodiscard]] auto airfieldNear(const QGeoCoordinate& position) const -> std::optional<Airfield>;
+
+    AirfieldLookup m_airfieldLookup;
 
     DetectionState m_detectionState {Idle};
 
@@ -106,7 +108,6 @@ private:
     QDateTime m_lowSpeedEntryTime;
 
     // Detection thresholds
-    static constexpr double defaultTakeoffSpeedKMH = 50.0;     ///< Fallback takeoff speed when aircraft has no minimum speed configured
     static constexpr double airfieldProximityM = 5000.0;        ///< Maximum distance to an airfield for detection
     static constexpr double altitudeGainFT = 200.0;             ///< Minimum altitude above airfield elevation to confirm takeoff
     static constexpr double landingAltitudeAGLFT = 100.0;       ///< Maximum altitude above airfield elevation (or terrain, for the airfield-independent outlanding check) to detect landing

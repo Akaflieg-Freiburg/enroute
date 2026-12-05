@@ -295,7 +295,14 @@ use the wind estimate if the app has one.
 
 ### 12. Make the detector a pure state machine, and test it by replay
 
-- [ ] Open
+- [x] Done, except replay of IGC files. The detector gets each fix as
+  `FlightDetector::Input` and finds airfields through a function that
+  `FlightLog` supplies; it no longer reads the clock, `GlobalObject` or
+  `FlightLog`. `tests/tst_AirplaneFlightDetector.cpp` drives it with constructed
+  flights (`ctest`). Findings 7–11 each have a test that states the wanted
+  behaviour and is marked `QEXPECT_FAIL`. Replay of recorded IGC files is not
+  implemented: there are no recordings from an independent logger yet, and
+  `trackFromIGC()` is still part of `FlightRecorder`.
 
 The detector reads `GlobalObject::navigator()`, `GlobalObject::positionProvider()`
 and `FlightLog::nearestAirfield()`. It cannot run outside the full app.

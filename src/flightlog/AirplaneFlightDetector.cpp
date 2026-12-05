@@ -18,30 +18,45 @@
  *   59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.             *
  ***************************************************************************/
 
-#include "GlobalObject.h"
 #include "flightlog/AirplaneFlightDetector.h"
-#include "flightlog/FlightLog.h"
-#include "navigation/Navigator.h"
-#include "positioning/PositionProvider.h"
-#include "units/Speed.h"
+
+// NOTE: this file must not use GlobalObject, the clock or any other part of
+// the app. Everything the detector knows comes in through process(),
+// endFlight() and the AirfieldLookup, see FlightDetector. The unit test in
+// tests/ compiles this file on its own and stops linking otherwise.
 
 using namespace Qt::Literals::StringLiterals;
 
 
-Flightlog::AirplaneFlightDetector::AirplaneFlightDetector(QObject* parent)
+Flightlog::AirplaneFlightDetector::AirplaneFlightDetector(AirfieldLookup airfieldLookup, QObject* parent)
     : FlightDetector(parent)
+    , m_airfieldLookup(std::move(airfieldLookup))
 {
 }
 
 
-void Flightlog::AirplaneFlightDetector::processPositionUpdate(const Positioning::PositionInfo& info)
+auto Flightlog::AirplaneFlightDetector::airfieldNear(const QGeoCoordinate& position) const -> std::optional<Airfield>
 {
-    if (!info.isValid()) {
+    if (!m_airfieldLookup) {
+        return {};
+    }
+    auto airfield = m_airfieldLookup(position);
+    if (!airfield.has_value() || (position.distanceTo(airfield->coordinate) > airfieldProximityM)) {
+        return {};
+    }
+    return airfield;
+}
+
+
+void Flightlog::AirplaneFlightDetector::process(const Input& input)
+{
+    if (!input.timestamp.isValid() || !input.coordinate.isValid() || !input.takeoffSpeed.isFinite()) {
         return;
     }
 
-    auto groundSpeed = info.groundSpeed();
-    auto altitudeAMSL = info.trueAltitudeAMSL();
+    const auto groundSpeed = input.groundSpeed;
+    const auto altitudeAMSL = input.altitudeAMSL;
+    const auto takeoffSpeed = input.takeoffSpeed;
 
     switch (m_detectionState) {
 
@@ -52,18 +67,18 @@ void Flightlog::AirplaneFlightDetector::processPositionUpdate(const Positioning:
         }
 
         // Speed must exceed takeoff threshold
-        if (groundSpeed < takeoffSpeed()) {
+        if (groundSpeed < takeoffSpeed) {
             return;
         }
 
         // Check if near an airfield
-        auto closestAD = FlightLog::nearestAirfield(info.coordinate(), airfieldProximityM);
-        if (!closestAD.isValid()) {
+        const auto closestAD = airfieldNear(input.coordinate);
+        if (!closestAD.has_value()) {
             return;
         }
 
         // If already well above the airfield, this is not a takeoff
-        auto airfieldElevation = Units::Distance::fromM(closestAD.coordinate().altitude());
+        auto airfieldElevation = Units::Distance::fromM(closestAD->coordinate.altitude());
         if (altitudeAMSL.isFinite() && airfieldElevation.isFinite()
             && (altitudeAMSL - airfieldElevation) > Units::Distance::fromFT(maxTakeoffAltitudeAGLFT)) {
             return;
@@ -72,10 +87,10 @@ void Flightlog::AirplaneFlightDetector::processPositionUpdate(const Positioning:
         // Near airfield and speed above threshold → enter takeoff phase.
         // The departure coordinate is the real GPS fix, not the airfield's
         // charted position.
-        m_pendingDepartureICAO = closestAD.shortName();
-        m_pendingDepartureCoordinate = info.coordinate();
-        m_pendingDepartureElevation = Units::Distance::fromM(closestAD.coordinate().altitude());
-        m_pendingStartTime = info.timestamp();
+        m_pendingDepartureICAO = closestAD->name;
+        m_pendingDepartureCoordinate = input.coordinate;
+        m_pendingDepartureElevation = airfieldElevation;
+        m_pendingStartTime = input.timestamp;
         m_detectionState = TakeoffPhase;
         emit detectionStateChanged();
         break;
@@ -84,8 +99,8 @@ void Flightlog::AirplaneFlightDetector::processPositionUpdate(const Positioning:
     case TakeoffPhase: {
         // Abort takeoff detection if speed drops significantly
         // or if more than 1 minute has elapsed without altitude confirmation
-        if ((groundSpeed.isFinite() && groundSpeed < takeoffAbortSpeedFactor * takeoffSpeed())
-            || (m_pendingStartTime.isValid() && m_pendingStartTime.secsTo(info.timestamp()) > takeoffConfirmTimeoutS)) {
+        if ((groundSpeed.isFinite() && groundSpeed < takeoffAbortSpeedFactor * takeoffSpeed)
+            || (m_pendingStartTime.isValid() && m_pendingStartTime.secsTo(input.timestamp) > takeoffConfirmTimeoutS)) {
             resetDetection();
             return;
         }
@@ -97,8 +112,7 @@ void Flightlog::AirplaneFlightDetector::processPositionUpdate(const Positioning:
             emit detectionStateChanged();
             emit takeoffDetected(m_pendingDepartureICAO,
                                  m_pendingDepartureCoordinate,
-                                 m_pendingStartTime,
-                                 GlobalObject::navigator()->aircraft().name());
+                                 m_pendingStartTime);
         }
         break;
     }
@@ -113,14 +127,14 @@ void Flightlog::AirplaneFlightDetector::processPositionUpdate(const Positioning:
         // altitude gate matters: ground speed alone can read near zero
         // while still fully airborne — e.g. a glider circling in a strong
         // headwind — so low speed is only trusted close to the ground.
-        auto altAGL = info.trueAltitudeAGL();
+        const auto altAGL = input.altitudeAGL;
         const bool nearGround = altAGL.isFinite() && altAGL < Units::Distance::fromFT(landingAltitudeAGLFT);
-        const bool lowSpeed = groundSpeed.isFinite() && groundSpeed < takeoffSpeed();
+        const bool lowSpeed = groundSpeed.isFinite() && groundSpeed < takeoffSpeed;
         if (nearGround && lowSpeed) {
             if (!m_lowSpeedEntryTime.isValid()) {
-                m_lowSpeedEntryTime = info.timestamp();
-            } else if (m_lowSpeedEntryTime.secsTo(info.timestamp()) >= landingConfirmTimeoutS) {
-                endFlight();
+                m_lowSpeedEntryTime = input.timestamp;
+            } else if (m_lowSpeedEntryTime.secsTo(input.timestamp) >= landingConfirmTimeoutS) {
+                endFlight(input.timestamp, input.coordinate);
                 return;
             }
         } else {
@@ -134,9 +148,9 @@ void Flightlog::AirplaneFlightDetector::processPositionUpdate(const Positioning:
         // region). A real flight in progress will have a valid ground speed
         // above the minimum, so it won't be affected.
         if (m_pendingStartTime.isValid()
-            && m_pendingStartTime.secsTo(info.timestamp()) > static_cast<qint64>(maxFlightDurationH * 3600)
-            && (!groundSpeed.isFinite() || groundSpeed < takeoffSpeed())) {
-            endFlight();
+            && m_pendingStartTime.secsTo(input.timestamp) > static_cast<qint64>(maxFlightDurationH * 3600)
+            && (!groundSpeed.isFinite() || groundSpeed < takeoffSpeed)) {
+            endFlight(input.timestamp, input.coordinate);
             return;
         }
 
@@ -151,20 +165,20 @@ void Flightlog::AirplaneFlightDetector::processPositionUpdate(const Positioning:
         }
 
         // Check if near an airport
-        auto closestAD = FlightLog::nearestAirfield(info.coordinate(), airfieldProximityM);
-        if (!closestAD.isValid()) {
+        const auto closestAD = airfieldNear(input.coordinate);
+        if (!closestAD.has_value()) {
             return;
         }
 
         // Check altitude above the airfield elevation
-        auto airfieldElevation = Units::Distance::fromM(closestAD.coordinate().altitude());
+        auto airfieldElevation = Units::Distance::fromM(closestAD->coordinate.altitude());
         if (!airfieldElevation.isFinite()
             || (altitudeAMSL - airfieldElevation) > Units::Distance::fromFT(landingAltitudeAGLFT)) {
             return;
         }
 
         // Near airport and low altitude → enter landing phase
-        m_landingPhaseEntryTime = info.timestamp();
+        m_landingPhaseEntryTime = input.timestamp;
         m_lowSpeedEntryTime = {};
         m_detectionState = LandingPhase;
         emit detectionStateChanged();
@@ -173,18 +187,18 @@ void Flightlog::AirplaneFlightDetector::processPositionUpdate(const Positioning:
 
     case LandingPhase: {
         // Confirmed landing: speed drops below threshold or timeout
-        if ((groundSpeed.isFinite() && groundSpeed < takeoffSpeed())
-            || (m_landingPhaseEntryTime.isValid() && m_landingPhaseEntryTime.secsTo(info.timestamp()) > landingConfirmTimeoutS)) {
+        if ((groundSpeed.isFinite() && groundSpeed < takeoffSpeed)
+            || (m_landingPhaseEntryTime.isValid() && m_landingPhaseEntryTime.secsTo(input.timestamp) > landingConfirmTimeoutS)) {
             // Use the time we first went low as the landing time
-            auto landingTime = m_landingPhaseEntryTime.isValid() ? m_landingPhaseEntryTime : info.timestamp();
+            auto landingTime = m_landingPhaseEntryTime.isValid() ? m_landingPhaseEntryTime : input.timestamp;
             // Arrival coordinate is the real GPS fix, not the airfield's
             // charted position; the ICAO code is only a label, when found.
             QString arrivalICAO;
-            auto closestAD = FlightLog::nearestAirfield(info.coordinate(), airfieldProximityM);
-            if (closestAD.isValid()) {
-                arrivalICAO = closestAD.shortName();
+            const auto closestAD = airfieldNear(input.coordinate);
+            if (closestAD.has_value()) {
+                arrivalICAO = closestAD->name;
             }
-            auto arrivalCoordinate = info.coordinate();
+            auto arrivalCoordinate = input.coordinate;
             m_landingCount++;
             auto landingCount = m_landingCount;
 
@@ -199,9 +213,9 @@ void Flightlog::AirplaneFlightDetector::processPositionUpdate(const Positioning:
         // Aborted approach: climbed back above the landing threshold without
         // touching down — revert to InFlight, no landing recorded.
         if (altitudeAMSL.isFinite()) {
-            auto closestAD2 = FlightLog::nearestAirfield(info.coordinate(), airfieldProximityM);
-            if (closestAD2.isValid()) {
-                auto elev = Units::Distance::fromM(closestAD2.coordinate().altitude());
+            const auto closestAD2 = airfieldNear(input.coordinate);
+            if (closestAD2.has_value()) {
+                auto elev = Units::Distance::fromM(closestAD2->coordinate.altitude());
                 if (elev.isFinite()
                     && (altitudeAMSL - elev) > Units::Distance::fromFT(altitudeGainFT)) {
                     // Count the low pass as a landing. GPS data cannot reliably
@@ -222,29 +236,21 @@ void Flightlog::AirplaneFlightDetector::processPositionUpdate(const Positioning:
 }
 
 
-void Flightlog::AirplaneFlightDetector::endFlight()
+void Flightlog::AirplaneFlightDetector::endFlight(const QDateTime& time, const QGeoCoordinate& position)
 {
     if (m_detectionState != InFlight && m_detectionState != LandingPhase) {
         return;
     }
 
-    auto now = QDateTime::currentDateTimeUtc();
-
-    // Capture the real GPS position, regardless of whether an airfield is
-    // nearby — this is what makes an outlanding away from any charted
-    // airfield still get a usable coordinate. The ICAO code is only a
-    // label, filled in when an airfield happens to be close by.
+    // The arrival coordinate is the real GPS position, regardless of whether
+    // an airfield is nearby — this is what makes an outlanding away from any
+    // charted airfield still get a usable coordinate. The ICAO code is only
+    // a label, filled in when an airfield happens to be close by.
     QString arrivalICAO;
-    QGeoCoordinate arrivalCoordinate;
-    auto* positionProvider = GlobalObject::positionProvider();
-    if (positionProvider != nullptr) {
-        auto info = positionProvider->positionInfo();
-        if (info.isValid()) {
-            arrivalCoordinate = info.coordinate();
-            auto closestAD = FlightLog::nearestAirfield(info.coordinate(), airfieldProximityM);
-            if (closestAD.isValid()) {
-                arrivalICAO = closestAD.shortName();
-            }
+    if (position.isValid()) {
+        const auto closestAD = airfieldNear(position);
+        if (closestAD.has_value()) {
+            arrivalICAO = closestAD->name;
         }
     }
     // endFlight() is only ever invoked externally (manual "End Flight",
@@ -258,7 +264,7 @@ void Flightlog::AirplaneFlightDetector::endFlight()
     m_detectionState = Idle;
     clearPendingState();
     emit detectionStateChanged();
-    emit landingDetected(arrivalICAO, arrivalCoordinate, now, landingCount);
+    emit landingDetected(arrivalICAO, position, time, landingCount);
 }
 
 
@@ -283,14 +289,4 @@ void Flightlog::AirplaneFlightDetector::clearPendingState()
     m_landingPhaseEntryTime = {};
     m_landingCount = 0;
     m_lowSpeedEntryTime = {};
-}
-
-
-auto Flightlog::AirplaneFlightDetector::takeoffSpeed() -> Units::Speed
-{
-    auto minSpeed = GlobalObject::navigator()->aircraft().minimumSpeed();
-    if (minSpeed.isFinite()) {
-        return minSpeed;
-    }
-    return Units::Speed::fromKMH(defaultTakeoffSpeedKMH);
 }

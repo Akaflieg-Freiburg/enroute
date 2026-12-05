@@ -362,7 +362,8 @@ public:
      *
      *  Returns nearestAirfield() for the current position, but only if the
      *  device is not flying: the flight detector is idle, and the ground
-     *  speed is unknown or below AirplaneFlightDetector::takeoffSpeed().
+     *  speed is unknown or below the takeoff speed that the flight detector
+     *  works with.
      *  The speed test also works while automatic flight detection is off,
      *  and for an aircraft without a configured minimum speed.
      *
@@ -533,8 +534,7 @@ private slots:
     // Handle takeoff detected by the FlightDetector
     void onTakeoffDetected(const QString& departureICAO,
                            const QGeoCoordinate& departureCoordinate,
-                           const QDateTime& startTime,
-                           const QString& aircraftCallsign);
+                           const QDateTime& startTime);
 
     // Handle landing detected by the FlightDetector
     void onLandingDetected(const QString& arrivalICAO,
@@ -547,6 +547,15 @@ private:
 
     // Install signal connections for the given detector
     void connectDetector(FlightDetector* detector);
+
+    // Ground speed above which the aircraft is taken to be flying. This is
+    // the minimum speed of the current aircraft, or defaultTakeoffSpeedKMH
+    // if the aircraft has none configured. The flight detector gets it as
+    // FlightDetector::Input::takeoffSpeed.
+    [[nodiscard]] static auto takeoffSpeed() -> Units::Speed;
+
+    // Takeoff speed for an aircraft without configured minimum speed
+    static constexpr double defaultTakeoffSpeedKMH = 50.0;
 
     // Load flights via m_storage
     void load();

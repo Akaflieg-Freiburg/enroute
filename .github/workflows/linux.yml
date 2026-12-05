@@ -96,6 +96,9 @@ jobs:
           -DQT_DEPLOY_USE_PATCHELF=ON
         cmake --build build-enroute
         cmake --build build-enroute --target install
+    - name: Unit tests
+      run: |
+        ctest --test-dir build-enroute --output-on-failure
     - name: Lint QML
       run: |
         cmake --build build-enroute --target all_qmllint

@@ -196,7 +196,11 @@ true, or decide that this is intended and document it.
 
 ### 6. A database failure at landing leaves loose ends
 
-- [ ] Open
+- [x] Done, but not as suggested below: the track file is kept. A flight that
+  cannot be stored at its landing is kept in memory and in
+  `unsaved-flights.json`, and the app tries again once a minute and at the next
+  start. The track is put on the map only if the list has the flight with that
+  track file.
 
 **By reading.** Only reachable when the database write fails.
 
@@ -639,6 +643,14 @@ confirmation text for the flight in progress.
 - [ ] **Milliseconds:** times are stored with `Qt::ISODate`, which drops
   milliseconds (verified by probe). A flight differs from itself after a
   restart by less than a second; nothing depends on it today.
+- [ ] **Locked database:** when another process holds a lock on the database,
+  every write waits 5 s (the default busy timeout of Qt's SQLite driver)
+  before it fails, and the app does not respond during that time. Seen in a
+  test for finding 6, with a lock held from outside. Since finding 6, a
+  flight that could not be stored at its landing is tried again once a
+  minute, so the app would stop for 5 s every minute while the lock lasts.
+  Only this app uses the database, so this is not expected in practice. A
+  shorter timeout (connect option `QSQLITE_BUSY_TIMEOUT`) would limit it.
 - [ ] **Stale comments:**
   - `FlightLog.h:465` mentions `displayedTrackIndex`.
   - `FlightLogStorage.h:41` says that `FlightLog` keeps a `QList<Flight>`; the

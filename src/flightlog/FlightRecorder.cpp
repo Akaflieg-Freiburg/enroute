@@ -354,6 +354,12 @@ auto Flightlog::FlightRecorder::exportToIGC(const Flight& flight) const -> QByte
 }
 
 
+auto Flightlog::FlightRecorder::trackFileExists(const Flight& flight) const -> bool
+{
+    return !flight.trackFile().isEmpty() && QFile::exists(m_trackDir + u"/"_s + flight.trackFile());
+}
+
+
 void Flightlog::FlightRecorder::removeTrack(Flight& flight)
 {
     if (flight.trackFile().isEmpty()) {

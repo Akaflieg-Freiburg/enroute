@@ -85,9 +85,12 @@ public:
     /*! \brief Insert a flight, or update it if its uuid already exists
      *
      *  @param flight The flight to persist
+     *  @param error If this is not null, the caller takes over the report of
+     *  a failure: saveError() is not emitted then, and the reason of the
+     *  failure is written to *error instead.
      *  @returns True on success
      */
-    bool upsert(const Flight& flight);
+    bool upsert(const Flight& flight, QString* error = nullptr);
 
     /*! \brief Insert or update multiple flights, in one transaction
      *

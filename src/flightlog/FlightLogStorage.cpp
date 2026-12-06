@@ -464,20 +464,27 @@ auto Flightlog::FlightLogStorage::loadAll() -> QList<Flight>
 }
 
 
-bool Flightlog::FlightLogStorage::upsert(const Flight& flight)
+bool Flightlog::FlightLogStorage::upsert(const Flight& flight, QString* error)
 {
+    auto fail = [this, error](const QString& reason) {
+        if (error != nullptr) {
+            *error = reason;
+        } else {
+            reportWriteError(reason);
+        }
+        return false;
+    };
+
     auto db = QSqlDatabase::database(m_databaseConnectionName);
     if (!db.isOpen()) {
-        reportWriteError(tr("The flight log database is not open."));
-        return false;
+        return fail(tr("The flight log database is not open."));
     }
 
     QSqlQuery query(db);
     query.prepare(upsertStatement());
     bindFlight(query, flight);
     if (!query.exec()) {
-        reportWriteError(query.lastError().text());
-        return false;
+        return fail(query.lastError().text());
     }
     return true;
 }

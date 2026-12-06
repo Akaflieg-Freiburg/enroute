@@ -617,6 +617,42 @@ private:
     // m_currentFlightUuid.
     Flight m_takeoffFlight;
 
+    // Flights that are complete, but could not be written to the database
+    // at their landing. They are not in the list, or are there as saved at
+    // takeoff, without the landing. storeUnsavedFlights() tries again to
+    // write them.
+    QList<Flight> m_unsavedFlights;
+
+    // Copy of m_unsavedFlights, in the format of the JSON export, so that the
+    // flights outlast the end of the app. The file exists only while there
+    // are such flights.
+    const QString m_unsavedFlightsFile {QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + u"/unsaved-flights.json"_s};
+
+    // Runs storeUnsavedFlights() once a minute while there are unsaved
+    // flights
+    QTimer m_unsavedFlightsTimer;
+
+    // Keep a flight that could not be written to the database at its landing
+    void keepUnsavedFlight(const Flight& flight);
+
+    // Give up the unsaved flight with the given UUID, if there is one. Its
+    // track file is not touched.
+    void dropUnsavedFlight(const QUuid& uuid);
+
+    // Write m_unsavedFlights to m_unsavedFlightsFile, or delete the file if
+    // there are none
+    void writeUnsavedFlights();
+
+    // At startup: read m_unsavedFlightsFile and try to store the flights
+    void loadUnsavedFlights();
+
+    // Try to write the unsaved flights to the database, without reporting a
+    // failure. A flight that is not in the list is added. A flight that is
+    // in the list without landing time is completed with its landing. A
+    // flight that is in the list with a landing time is given up: the pilot
+    // has completed the entry in the meantime.
+    void storeUnsavedFlights();
+
     // Filename of the flight whose saved track is displayed, or empty
     QString m_displayedTrackFile;
 

@@ -159,6 +159,13 @@ public:
      */
     [[nodiscard]] QByteArray exportToIGC(const Flight& flight) const;
 
+    /*! \brief Check if the track file of a flight is on disk
+     *
+     *  @param flight The flight
+     *  @returns True if the flight names a track file and that file exists
+     */
+    [[nodiscard]] auto trackFileExists(const Flight& flight) const -> bool;
+
     /*! \brief Delete the track file from disk
      *
      *  Removes the IGC file referenced by the flight's trackFile

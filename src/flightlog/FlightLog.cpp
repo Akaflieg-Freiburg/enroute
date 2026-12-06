@@ -156,6 +156,10 @@ Flightlog::FlightLog::FlightLog(QObject *parent)
     m_flightInProgressTimer.setInterval(60 * 1000); // once a minute
     connect(&m_flightInProgressTimer, &QTimer::timeout, this, &FlightLog::saveFlightInProgress);
 
+    // Try again to store flights that could not be saved at their landing
+    m_unsavedFlightsTimer.setInterval(60 * 1000); // once a minute
+    connect(&m_unsavedFlightsTimer, &QTimer::timeout, this, &FlightLog::storeUnsavedFlights);
+
     // Forward live track updates to the map when no saved track is selected
     connect(m_recorder.get(), &FlightRecorder::trackGeoPathChanged, this, [this]() {
         if (m_displayedTrackFile.isEmpty()) {
@@ -231,6 +235,9 @@ void Flightlog::FlightLog::deferredInitialization()
                 }
             });
 #endif
+
+    // Store flights that could not be saved at their landing
+    loadUnsavedFlights();
 
     // Take up a flight that was in progress when the app ended
     resumeFlightInProgress();
@@ -363,6 +370,9 @@ bool Flightlog::FlightLog::removeFlight(const QString& uuid)
         hideTrack();
     }
 
+    // If the landing of the flight is still waiting to be saved, give it up
+    dropUnsavedFlight(id);
+
     // If the in-progress flight is being removed, reset tracking
     if (flight.uuid() == m_currentFlightUuid) {
         forgetFlightInProgress();
@@ -411,6 +421,7 @@ bool Flightlog::FlightLog::removeFlights(const QStringList& uuids)
         if (!m_displayedTrackFile.isEmpty() && flight.trackFile() == m_displayedTrackFile) {
             hideTrack();
         }
+        dropUnsavedFlight(id);
         if (flight.uuid() == m_currentFlightUuid) {
             forgetFlightInProgress();
             if (m_detector != nullptr && m_detector->detectionState() != FlightDetector::Idle) {
@@ -447,6 +458,14 @@ bool Flightlog::FlightLog::clearFlights()
     for (auto& flight : flights) {
         m_recorder->removeTrack(flight);
     }
+    // Flights that are waiting to be saved go with the log, so that none of
+    // them comes back into the cleared log
+    for (auto& flight : m_unsavedFlights) {
+        m_recorder->removeTrack(flight);
+    }
+    m_unsavedFlights.clear();
+    writeUnsavedFlights();
+    m_unsavedFlightsTimer.stop();
     m_model->reset({});
     return true;
 }
@@ -1112,6 +1131,127 @@ void Flightlog::FlightLog::resumeFlightInProgress()
 }
 
 
+void Flightlog::FlightLog::keepUnsavedFlight(const Flight& flight)
+{
+    dropUnsavedFlight(flight.uuid());
+    m_unsavedFlights.append(flight);
+    writeUnsavedFlights();
+    m_unsavedFlightsTimer.start();
+}
+
+
+void Flightlog::FlightLog::dropUnsavedFlight(const QUuid& uuid)
+{
+    const auto removed = m_unsavedFlights.removeIf([&uuid](const Flight& flight) {
+        return flight.uuid() == uuid;
+    });
+    if (removed == 0) {
+        return;
+    }
+    writeUnsavedFlights();
+    if (m_unsavedFlights.isEmpty()) {
+        m_unsavedFlightsTimer.stop();
+    }
+}
+
+
+void Flightlog::FlightLog::writeUnsavedFlights()
+{
+    if (m_unsavedFlights.isEmpty()) {
+        QFile::remove(m_unsavedFlightsFile);
+        return;
+    }
+
+    // If the file cannot be written, the flights are kept only as long as
+    // the app runs.
+    QSaveFile file(m_unsavedFlightsFile);
+    if (!file.open(QIODevice::WriteOnly)) {
+        return;
+    }
+    file.write(FlightLogExportJSON::toJSON(m_unsavedFlights));
+    file.commit();
+}
+
+
+void Flightlog::FlightLog::loadUnsavedFlights()
+{
+    QFile file(m_unsavedFlightsFile);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return;
+    }
+    m_unsavedFlights = FlightLogExportJSON::fromJSON(file.readAll());
+    file.close();
+    if (m_unsavedFlights.isEmpty()) {
+        // Nothing in the file that can be used
+        QFile::remove(m_unsavedFlightsFile);
+        return;
+    }
+
+    storeUnsavedFlights();
+    if (!m_unsavedFlights.isEmpty()) {
+        m_unsavedFlightsTimer.start();
+    }
+}
+
+
+void Flightlog::FlightLog::storeUnsavedFlights()
+{
+    QList<Flight> remaining;
+    for (const auto& unsaved : std::as_const(m_unsavedFlights)) {
+        // The reason of a failure is not reported: the pilot has been told
+        // at the landing that the flight is kept and tried again.
+        QString error;
+
+        const auto row = m_model->row(unsaved.uuid());
+        if (row < 0) {
+            // The flight could not be saved at takeoff either
+            auto flight = unsaved;
+            resolveCoordinates(flight);
+            if (m_storage->upsert(flight, &error)) {
+                m_model->add(flight);
+            } else {
+                remaining.append(unsaved);
+            }
+            continue;
+        }
+
+        // The flight is in the list as saved at takeoff. The pilot may have
+        // edited the entry since.
+        auto flight = m_model->flights().at(row);
+        if (flight.landingTime().isValid()) {
+            continue;
+        }
+        if (!unsaved.arrivalICAO().isEmpty()) {
+            flight.setArrivalICAO(unsaved.arrivalICAO());
+        }
+        if (unsaved.arrivalCoordinate().isValid()) {
+            flight.setArrivalCoordinate(unsaved.arrivalCoordinate());
+        }
+        flight.setLandingTime(unsaved.landingTime());
+        flight.setLandingCount(unsaved.landingCount());
+        // The entry may lack the track file, if the file could not be noted
+        // at takeoff. It may also name a file that is gone: the track is
+        // deleted at the landing if recording was switched off during the
+        // flight, and the pilot may have removed it since.
+        flight.setTrackFile(m_recorder->trackFileExists(unsaved) ? unsaved.trackFile() : QString {});
+        if (m_storage->upsert(flight, &error)) {
+            // The start time is unchanged, so the flight keeps its row
+            m_model->replace(row, flight);
+        } else {
+            remaining.append(unsaved);
+        }
+    }
+
+    if (remaining.size() != m_unsavedFlights.size()) {
+        m_unsavedFlights = remaining;
+        writeUnsavedFlights();
+    }
+    if (m_unsavedFlights.isEmpty()) {
+        m_unsavedFlightsTimer.stop();
+    }
+}
+
+
 void Flightlog::FlightLog::onTakeoffDetected(const QString& departureICAO,
                                               const QGeoCoordinate& departureCoordinate,
                                               const QDateTime& startTime)
@@ -1212,18 +1352,11 @@ void Flightlog::FlightLog::onLandingDetected(const QString& arrivalICAO,
         // Complete the track file of the recorder, then always clear the
         // recorder — even when recording was off — so no stale points
         // linger in RAM or remain visible on the map.
+        QGeoPath trackPath;
         if (trackRecording()) {
             if (m_recorder->saveTrack(flight)) {
-                // Keep on the map what the pilot has seen there during the
-                // flight: if the live trace was shown, show the saved track
-                // from now on. Cache the geo path for that, then free
-                // recorder RAM. If the live trace was not shown, do not make
-                // a line appear at the landing; the pilot can show the track
-                // from the flight log page.
-                if (showCurrentFlightTrace()) {
-                    m_displayedTrackPath = m_recorder->trackGeoPath();
-                    m_displayedTrackFile = m_displayedTrackPath.path().isEmpty() ? QString{} : flight.trackFile();
-                }
+                // Cache the geo path before the recorder is cleared
+                trackPath = m_recorder->trackGeoPath();
             } else {
                 emit saveError(tr("The GPS track of the flight from %1 could not be saved. The flight is in the log without a track.").arg(flight.departureICAO()));
             }
@@ -1234,15 +1367,47 @@ void Flightlog::FlightLog::onLandingDetected(const QString& arrivalICAO,
             // kept then; delete what has been written of it.
             m_recorder->removeTrack(flight);
         }
-        // Persist first, see addFlight(). On failure, saveError() has been
-        // emitted, and the list is unchanged.
-        if (savedAtTakeoff) {
-            if (m_storage->upsert(flight)) {
+
+        // Persist first, see addFlight(). If the flight cannot be saved, the
+        // list is unchanged. The flight is then kept, with its track file,
+        // and storeUnsavedFlights() tries again.
+        QString error;
+        if (!savedAtTakeoff) {
+            resolveCoordinates(flight);
+        }
+        if (m_storage->upsert(flight, &error)) {
+            if (savedAtTakeoff) {
                 // The start time is unchanged, so the flight keeps its row
                 m_model->replace(row, flight);
+            } else {
+                m_model->add(flight);
             }
         } else {
-            addFlight(flight);
+            keepUnsavedFlight(flight);
+            if (flight.departureICAO().isEmpty()) {
+                emit saveError(tr("The flight could not be saved in the flight log. "
+                                  "The app keeps the flight and tries again to save it. Reason: %1")
+                                   .arg(error));
+            } else {
+                emit saveError(tr("The flight from %1 could not be saved in the flight log. "
+                                  "The app keeps the flight and tries again to save it. Reason: %2")
+                                   .arg(flight.departureICAO(), error));
+            }
+        }
+
+        // Keep on the map what the pilot has seen there during the flight:
+        // if the live trace was shown, show the saved track from now on. If
+        // the live trace was not shown, do not make a line appear at the
+        // landing; the pilot can show the track from the flight log page.
+        // Show the track only if the list has the flight with this track
+        // file: displayedTrackUuid() finds the flight of the track there.
+        const auto storedRow = m_model->row(flight.uuid());
+        if (showCurrentFlightTrace()
+            && !trackPath.path().isEmpty()
+            && (storedRow >= 0)
+            && (m_model->flights().at(storedRow).trackFile() == flight.trackFile())) {
+            m_displayedTrackPath = trackPath;
+            m_displayedTrackFile = flight.trackFile();
         }
         emit displayedTrackPathChanged();
     }

@@ -45,6 +45,6 @@ ctest --test-dir build/claude --output-on-failure  # unit tests (tests/), built 
 - Library-style data emits row-granular signals (begin/endInsertRows,
   begin/endRemoveRows, dataChanged); beginResetModel only for bulk replacement.
 - A test in tests/ compiles the sources it tests directly, without the app. Classes
-  under test (so far: AirplaneFlightDetector) must not use GlobalObject, the clock or
+  under test (so far: FlightDetector) must not use GlobalObject, the clock or
   other parts of the app; they take what they need as arguments. A test for a known
   defect states the wanted behaviour and is marked QEXPECT_FAIL until the fix.

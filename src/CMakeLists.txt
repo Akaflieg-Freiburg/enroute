@@ -107,7 +107,6 @@ set(SOURCES
     navigation/FlightRoute.h
     flightlog/Flight.h
     flightlog/FlightDetector.h
-    flightlog/AirplaneFlightDetector.h
     flightlog/FlightLog.h
     flightlog/FlightLogExportForeFlight.h
     flightlog/FlightLogExportJSON.h
@@ -221,7 +220,7 @@ set(SOURCES
     navigation/BaroCache.cpp
     navigation/Clock.cpp
     flightlog/Flight.cpp
-    flightlog/AirplaneFlightDetector.cpp
+    flightlog/FlightDetector.cpp
     flightlog/FlightLog.cpp
     flightlog/FlightLogExportForeFlight.cpp
     flightlog/FlightLogExportJSON.cpp

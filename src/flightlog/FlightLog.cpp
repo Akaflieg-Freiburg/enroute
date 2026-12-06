@@ -46,7 +46,7 @@
 #include "fileFormats/DataFileAbstract.h"
 #include "geomaps/GeoMapProvider.h"
 #include "geomaps/Waypoint.h"
-#include "flightlog/AirplaneFlightDetector.h"
+#include "flightlog/FlightDetector.h"
 #include "flightlog/FlightLog.h"
 #include "flightlog/FlightLogExportForeFlight.h"
 #include "flightlog/FlightLogExportJSON.h"
@@ -122,6 +122,7 @@ void stopFlightLogService()
 Flightlog::FlightLog::FlightLog(QObject *parent)
     : GlobalObject(parent)
     , m_model(new FlightLogModel(this))
+    , m_detector(new FlightDetector(&FlightLog::lookupAirfield, this))
     , m_recorder(std::make_unique<FlightRecorder>(this))
     , m_storage(std::make_unique<FlightLogStorage>(this))
 {
@@ -135,18 +136,10 @@ Flightlog::FlightLog::FlightLog(QObject *parent)
 
     load();
 
-    // Create the default detector (airplane mode). The detector does not look
-    // at the maps itself, see FlightDetector. It asks this function for the
-    // nearest airfield, at any distance.
-    auto airfieldLookup = [](const QGeoCoordinate& position) -> std::optional<FlightDetector::Airfield> {
-        const auto airfield = nearestAirfield(position, std::numeric_limits<double>::infinity());
-        if (!airfield.isValid()) {
-            return {};
-        }
-        return FlightDetector::Airfield {airfield.shortName(), airfield.coordinate()};
-    };
-    m_detector = new AirplaneFlightDetector(airfieldLookup, this);
-    connectDetector(m_detector);
+    // Takeoff and landing, as the detector finds them
+    connect(m_detector, &FlightDetector::detectionStateChanged, this, &FlightLog::onDetectionStateChanged);
+    connect(m_detector, &FlightDetector::takeoffDetected, this, &FlightLog::onTakeoffDetected);
+    connect(m_detector, &FlightDetector::landingDetected, this, &FlightLog::onLandingDetected);
 
     // The recorder writes the track of the flight in progress to its file as
     // it is recorded. Note the file in the flight as soon as it exists.
@@ -273,9 +266,6 @@ auto Flightlog::FlightLog::displayedTrackUuid() const -> QString
 
 auto Flightlog::FlightLog::detectionState() const -> FlightDetector::DetectionState
 {
-    if (m_detector == nullptr) {
-        return FlightDetector::Idle;
-    }
     return m_detector->detectionState();
 }
 
@@ -376,7 +366,7 @@ bool Flightlog::FlightLog::removeFlight(const QString& uuid)
     // If the in-progress flight is being removed, reset tracking
     if (flight.uuid() == m_currentFlightUuid) {
         forgetFlightInProgress();
-        if (m_detector != nullptr && m_detector->detectionState() != FlightDetector::Idle) {
+        if (m_detector->detectionState() != FlightDetector::Idle) {
             m_detector->resetDetection();
         }
         m_recorder->clearTrack();
@@ -424,7 +414,7 @@ bool Flightlog::FlightLog::removeFlights(const QStringList& uuids)
         dropUnsavedFlight(id);
         if (flight.uuid() == m_currentFlightUuid) {
             forgetFlightInProgress();
-            if (m_detector != nullptr && m_detector->detectionState() != FlightDetector::Idle) {
+            if (m_detector->detectionState() != FlightDetector::Idle) {
                 m_detector->resetDetection();
             }
             m_recorder->clearTrack();
@@ -448,7 +438,7 @@ bool Flightlog::FlightLog::clearFlights()
         return false;
     }
     hideTrack();
-    if (m_detector != nullptr && m_detector->detectionState() != FlightDetector::Idle) {
+    if (m_detector->detectionState() != FlightDetector::Idle) {
         m_detector->resetDetection();
     }
     if (!m_currentFlightUuid.isNull()) {
@@ -637,10 +627,6 @@ auto Flightlog::FlightLog::normalizedTime(const QString& time) -> QString
 
 void Flightlog::FlightLog::endFlight()
 {
-    if (m_detector == nullptr) {
-        return;
-    }
-
     // The flight ends now, at the current position. Without a current
     // position, the flight gets no arrival coordinate.
     QGeoCoordinate position;
@@ -708,7 +694,7 @@ auto Flightlog::FlightLog::nearestAirfield(const QGeoCoordinate& position, doubl
 
 auto Flightlog::FlightLog::currentAirfield() const -> GeoMaps::Waypoint
 {
-    if (m_detector != nullptr && m_detector->detectionState() != FlightDetector::Idle) {
+    if (m_detector->detectionState() != FlightDetector::Idle) {
         return {};
     }
     auto* positionProvider = GlobalObject::positionProvider();
@@ -1007,26 +993,18 @@ auto Flightlog::FlightLog::parseDateTime(const QString& date, const QString& tim
 // Detector signal handlers
 //
 
-void Flightlog::FlightLog::connectDetector(FlightDetector* detector)
+auto Flightlog::FlightLog::lookupAirfield(const QGeoCoordinate& position) -> std::optional<FlightDetector::Airfield>
 {
-    if (detector == nullptr) {
-        return;
+    const auto airfield = nearestAirfield(position, std::numeric_limits<double>::infinity());
+    if (!airfield.isValid()) {
+        return {};
     }
-
-    connect(detector, &FlightDetector::detectionStateChanged,
-            this, &FlightLog::onDetectionStateChanged);
-    connect(detector, &FlightDetector::takeoffDetected,
-            this, &FlightLog::onTakeoffDetected);
-    connect(detector, &FlightDetector::landingDetected,
-            this, &FlightLog::onLandingDetected);
+    return FlightDetector::Airfield {airfield.shortName(), airfield.coordinate()};
 }
 
 
 void Flightlog::FlightLog::onDetectionStateChanged()
 {
-    if (m_detector == nullptr) {
-        return;
-    }
     const auto state = m_detector->detectionState();
     if (state == FlightDetector::Idle) {
         // An idle detector means that there is no live track. A takeoff
@@ -1051,7 +1029,7 @@ void Flightlog::FlightLog::onDetectionStateChanged()
 
 void Flightlog::FlightLog::saveFlightInProgress()
 {
-    if (m_currentFlightUuid.isNull() || (m_detector == nullptr)) {
+    if (m_currentFlightUuid.isNull()) {
         return;
     }
     const auto state = m_detector->detectionState();
@@ -1110,7 +1088,7 @@ void Flightlog::FlightLog::resumeFlightInProgress()
     if ((age < 0) || (age > resumeWindowS)) {
         return;
     }
-    if ((m_detector == nullptr) || !GlobalObject::globalSettings()->autoFlightDetection()) {
+    if (!GlobalObject::globalSettings()->autoFlightDetection()) {
         return;
     }
     const auto row = m_model->row(uuid);
@@ -1445,13 +1423,9 @@ void Flightlog::FlightLog::onPositionUpdated()
     // Only run auto-detection if the setting is enabled
     if (!GlobalObject::globalSettings()->autoFlightDetection()) {
         // If detection was in progress when disabled, reset state
-        if (m_detector != nullptr && m_detector->detectionState() != FlightDetector::Idle) {
+        if (m_detector->detectionState() != FlightDetector::Idle) {
             m_detector->resetDetection();
         }
-        return;
-    }
-
-    if (m_detector == nullptr) {
         return;
     }
 
@@ -1509,7 +1483,7 @@ void Flightlog::FlightLog::onAutoFlightDetectionChanged([[maybe_unused]] bool us
         // later endFlight() call would still pass the detector's guard and
         // emit landingDetected for a flight m_currentFlightUuid (cleared
         // below) can no longer identify.
-        if (m_detector != nullptr && m_detector->detectionState() != FlightDetector::Idle) {
+        if (m_detector->detectionState() != FlightDetector::Idle) {
             m_detector->resetDetection();
         }
 

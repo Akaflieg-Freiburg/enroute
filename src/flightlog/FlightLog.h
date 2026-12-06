@@ -42,15 +42,14 @@ namespace Flightlog {
 class FlightLogStorage;
 class FlightRecorder;
 
-/*! \brief Flight log manager with pluggable automatic flight detection
+/*! \brief Flight log manager with automatic flight detection
  *
  *  This class manages a persistent list of flight log entries and provides
  *  CRUD operations for flights. Automatic takeoff/landing detection is
- *  delegated to a FlightDetector subclass, which can be swapped at runtime
- *  to support different types of flying (e.g. powered aircraft, paragliders).
+ *  delegated to a FlightDetector, whose rules are made for powered aircraft.
  *
- *  The detection state is forwarded from the active FlightDetector and
- *  exposed to QML via the detectionState property.
+ *  The detection state is forwarded from the FlightDetector and exposed to
+ *  QML via the detectionState property.
  */
 
 class FlightLog : public GlobalObject
@@ -329,7 +328,7 @@ public:
 
     /*! \brief Manually end the current in-flight recording
      *
-     *  Delegates to the active FlightDetector. If the detector is in
+     *  Delegates to the FlightDetector. If the detector is in
      *  InFlight or LandingPhase state, it completes the flight entry with
      *  the current UTC time. Does nothing if not in InFlight or LandingPhase.
      */
@@ -511,7 +510,7 @@ signals:
     void backgroundLocationUnavailable(const QString& message);
 
 private slots:
-    // Process position updates — delegates to the active FlightDetector
+    // Process position updates — delegates to the FlightDetector
     void onPositionUpdated();
 
     // Handle detection state change — forwards signal
@@ -555,13 +554,15 @@ private slots:
 private:
     Q_DISABLE_COPY_MOVE(FlightLog)
 
-    // Install signal connections for the given detector
-    void connectDetector(FlightDetector* detector);
+    // The airfield nearest to a position, at any distance, as the flight
+    // detector asks for it. The detector does not look at the maps itself,
+    // see FlightDetector.
+    [[nodiscard]] static auto lookupAirfield(const QGeoCoordinate& position) -> std::optional<FlightDetector::Airfield>;
 
     // Ground speed above which currentAirfield() takes the aircraft to be
     // flying. This is the minimum speed of the current aircraft, or
     // defaultTakeoffSpeedKMH if the aircraft has none configured. The flight
-    // detector has its own speeds, see AirplaneFlightDetector.
+    // detector has its own speeds, see FlightDetector.
     [[nodiscard]] static auto takeoffSpeed() -> Units::Speed;
 
     // Takeoff speed for an aircraft without configured minimum speed
@@ -659,8 +660,9 @@ private:
     // Cached geo path for the displayed saved track
     QGeoPath m_displayedTrackPath;
 
-    // The active flight detector (owned by this object)
-    FlightDetector* m_detector {nullptr};
+    // The flight detector (owned by this object, as its QObject child).
+    // Created in the constructor and never replaced, so it is never null.
+    FlightDetector* const m_detector;
 
     // The flight recorder (owned by this object)
     std::unique_ptr<FlightRecorder> m_recorder;

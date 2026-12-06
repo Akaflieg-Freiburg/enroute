@@ -25,13 +25,12 @@
 #include <limits>
 #include <tuple>
 
-#include "flightlog/AirplaneFlightDetector.h"
+#include "flightlog/FlightDetector.h"
 
 using namespace Qt::Literals::StringLiterals;
-using Flightlog::AirplaneFlightDetector;
 using Flightlog::FlightDetector;
 
-/* Tests for AirplaneFlightDetector
+/* Tests for FlightDetector
  *
  * Every test feeds a constructed sequence of position fixes into a detector
  * and looks at the states and at the takeoffs and landings that it reports.
@@ -165,7 +164,7 @@ public:
     double terrainHeightFT {0.0};                           // height of the terrain above the elevation of the origin; NaN: no terrain data
     QGeoCoordinate origin {EDTF.coordinate};
 
-    AirplaneFlightDetector detector;
+    FlightDetector detector;
     QList<Takeoff> takeoffs;
     QList<Landing> landings;
 
@@ -179,7 +178,7 @@ public:
 } // namespace
 
 
-class tst_AirplaneFlightDetector : public QObject
+class tst_FlightDetector : public QObject
 {
     Q_OBJECT
 
@@ -227,7 +226,7 @@ private:
 };
 
 
-void tst_AirplaneFlightDetector::flightBetweenAirfields()
+void tst_FlightDetector::flightBetweenAirfields()
 {
     Scenario s;
 
@@ -275,7 +274,7 @@ void tst_AirplaneFlightDetector::flightBetweenAirfields()
 }
 
 
-void tst_AirplaneFlightDetector::takeoffAbortedBySpeed()
+void tst_FlightDetector::takeoffAbortedBySpeed()
 {
     Scenario s;
     s.fix(0, 40, 0);
@@ -289,7 +288,7 @@ void tst_AirplaneFlightDetector::takeoffAbortedBySpeed()
 }
 
 
-void tst_AirplaneFlightDetector::takeoffAbortedByTimeout()
+void tst_FlightDetector::takeoffAbortedByTimeout()
 {
     Scenario s;
     s.fix(0, 40, 0);
@@ -301,7 +300,7 @@ void tst_AirplaneFlightDetector::takeoffAbortedByTimeout()
 }
 
 
-void tst_AirplaneFlightDetector::noTakeoffAwayFromAirfields()
+void tst_FlightDetector::noTakeoffAwayFromAirfields()
 {
     Scenario s;
     s.fix(0, 60, 0, 6000); // more than 5 km from the airfield
@@ -315,7 +314,7 @@ void tst_AirplaneFlightDetector::noTakeoffAwayFromAirfields()
 }
 
 
-void tst_AirplaneFlightDetector::noTakeoffHighAboveAirfield()
+void tst_FlightDetector::noTakeoffHighAboveAirfield()
 {
     Scenario s;
     s.fix(0, 100, 600); // more than 500 ft above the airfield
@@ -324,7 +323,7 @@ void tst_AirplaneFlightDetector::noTakeoffHighAboveAirfield()
 }
 
 
-void tst_AirplaneFlightDetector::noTakeoffOnRoadAboveAirfield()
+void tst_FlightDetector::noTakeoffOnRoadAboveAirfield()
 {
     // A car at 60 km/h, 2 km from the airfield, on a road that lies 300 ft
     // above the airfield. It is high above the airfield, but not above the
@@ -339,7 +338,7 @@ void tst_AirplaneFlightDetector::noTakeoffOnRoadAboveAirfield()
 }
 
 
-void tst_AirplaneFlightDetector::takeoffOverRisingTerrain()
+void tst_FlightDetector::takeoffOverRisingTerrain()
 {
     Scenario s;
     s.fix(0, 5, 0);
@@ -361,7 +360,7 @@ void tst_AirplaneFlightDetector::takeoffOverRisingTerrain()
 }
 
 
-void tst_AirplaneFlightDetector::takeoffWithoutTerrainData()
+void tst_FlightDetector::takeoffWithoutTerrainData()
 {
     // Without terrain data, the height above the airfield confirms the takeoff
     Scenario s;
@@ -373,7 +372,7 @@ void tst_AirplaneFlightDetector::takeoffWithoutTerrainData()
 }
 
 
-void tst_AirplaneFlightDetector::noTakeoffWithoutGroundSpeed()
+void tst_FlightDetector::noTakeoffWithoutGroundSpeed()
 {
     Scenario s;
     s.fix(0, NaN, 0);
@@ -382,7 +381,7 @@ void tst_AirplaneFlightDetector::noTakeoffWithoutGroundSpeed()
 }
 
 
-void tst_AirplaneFlightDetector::invalidInputIsIgnored()
+void tst_FlightDetector::invalidInputIsIgnored()
 {
     Scenario s;
     FlightDetector::Input input;
@@ -408,7 +407,7 @@ void tst_AirplaneFlightDetector::invalidInputIsIgnored()
 }
 
 
-void tst_AirplaneFlightDetector::outlanding()
+void tst_FlightDetector::outlanding()
 {
     Scenario s;
     s.takeOff();
@@ -429,7 +428,7 @@ void tst_AirplaneFlightDetector::outlanding()
 }
 
 
-void tst_AirplaneFlightDetector::outlandingTimeRestartsAfterInterruption()
+void tst_FlightDetector::outlandingTimeRestartsAfterInterruption()
 {
     // The aircraft is slow and low, climbs away, and lands 100 s later. The
     // landing time is the start of the second, uninterrupted slow stretch.
@@ -447,7 +446,7 @@ void tst_AirplaneFlightDetector::outlandingTimeRestartsAfterInterruption()
 }
 
 
-void tst_AirplaneFlightDetector::noOutlandingWithoutTerrainData()
+void tst_FlightDetector::noOutlandingWithoutTerrainData()
 {
     Scenario s;
     s.terrainHeightFT = NaN;
@@ -460,7 +459,7 @@ void tst_AirplaneFlightDetector::noOutlandingWithoutTerrainData()
 }
 
 
-void tst_AirplaneFlightDetector::noOutlandingHighAboveGround()
+void tst_FlightDetector::noOutlandingHighAboveGround()
 {
     // A glider that circles in a strong headwind
     Scenario s;
@@ -473,7 +472,7 @@ void tst_AirplaneFlightDetector::noOutlandingHighAboveGround()
 }
 
 
-void tst_AirplaneFlightDetector::flightEndsAfterEighteenHours()
+void tst_FlightDetector::flightEndsAfterEighteenHours()
 {
     // The takeoff phase starts 10 s into the scenario
     constexpr int eighteenHours = 18 * 3600;
@@ -500,7 +499,7 @@ void tst_AirplaneFlightDetector::flightEndsAfterEighteenHours()
 }
 
 
-void tst_AirplaneFlightDetector::endFlight()
+void tst_FlightDetector::endFlight()
 {
     Scenario s;
     s.takeOff();
@@ -526,7 +525,7 @@ void tst_AirplaneFlightDetector::endFlight()
 }
 
 
-void tst_AirplaneFlightDetector::endFlightWithoutPosition()
+void tst_FlightDetector::endFlightWithoutPosition()
 {
     Scenario s;
     s.takeOff();
@@ -540,7 +539,7 @@ void tst_AirplaneFlightDetector::endFlightWithoutPosition()
 }
 
 
-void tst_AirplaneFlightDetector::endFlightOnGroundDoesNothing()
+void tst_FlightDetector::endFlightOnGroundDoesNothing()
 {
     Scenario s;
     s.detector.endFlight(at(0), EDTF.coordinate);
@@ -554,7 +553,7 @@ void tst_AirplaneFlightDetector::endFlightOnGroundDoesNothing()
 }
 
 
-void tst_AirplaneFlightDetector::resetDetection()
+void tst_FlightDetector::resetDetection()
 {
     Scenario s;
     s.takeOff();
@@ -573,7 +572,7 @@ void tst_AirplaneFlightDetector::resetDetection()
 }
 
 
-void tst_AirplaneFlightDetector::fullStopNeedsSixtySeconds()
+void tst_FlightDetector::fullStopNeedsSixtySeconds()
 {
     Scenario s;
     s.takeOff();
@@ -598,7 +597,7 @@ void tst_AirplaneFlightDetector::fullStopNeedsSixtySeconds()
 // argument holds the fixes of the touch-and-go, as (seconds, speedKN,
 // heightFT), between the final approach at 240 s and the climb-out. Returns
 // the landing count of every flight that the detector reports.
-QList<int> tst_AirplaneFlightDetector::landingCountsOfPattern(const QList<std::tuple<int, double, double>>& touchAndGo, Units::Speed minimumSpeed)
+QList<int> tst_FlightDetector::landingCountsOfPattern(const QList<std::tuple<int, double, double>>& touchAndGo, Units::Speed minimumSpeed)
 {
     Scenario s;
     s.minimumSpeed = minimumSpeed;
@@ -624,7 +623,7 @@ QList<int> tst_AirplaneFlightDetector::landingCountsOfPattern(const QList<std::t
 }
 
 
-void tst_AirplaneFlightDetector::touchAndGoIsOneFlight()
+void tst_FlightDetector::touchAndGoIsOneFlight()
 {
     // Pattern work gives one flight, whatever the timing of the
     // touch-and-go.
@@ -658,7 +657,7 @@ void tst_AirplaneFlightDetector::touchAndGoIsOneFlight()
 }
 
 
-void tst_AirplaneFlightDetector::stopAndGo()
+void tst_FlightDetector::stopAndGo()
 {
     // The aircraft stands on the runway for 40 s and takes off again: one
     // flight
@@ -694,7 +693,7 @@ void tst_AirplaneFlightDetector::stopAndGo()
 }
 
 
-void tst_AirplaneFlightDetector::lowAndFastDoesNotEndFlight()
+void tst_FlightDetector::lowAndFastDoesNotEndFlight()
 {
     // A long low pass. No landing is confirmed while the aircraft is faster
     // than the takeoff speed.
@@ -709,7 +708,7 @@ void tst_AirplaneFlightDetector::lowAndFastDoesNotEndFlight()
 }
 
 
-void tst_AirplaneFlightDetector::leavingAirfieldLowAndFast()
+void tst_FlightDetector::leavingAirfieldLowAndFast()
 {
     // The aircraft leaves the 5 km around the airfield without climbing: the
     // landing phase ends, the flight goes on
@@ -732,7 +731,7 @@ void tst_AirplaneFlightDetector::leavingAirfieldLowAndFast()
 }
 
 
-void tst_AirplaneFlightDetector::landingWithoutGroundSpeed()
+void tst_FlightDetector::landingWithoutGroundSpeed()
 {
     // Fixes without ground speed count as slow, so the flight ends
     Scenario s;
@@ -749,7 +748,7 @@ void tst_AirplaneFlightDetector::landingWithoutGroundSpeed()
 }
 
 
-void tst_AirplaneFlightDetector::goAroundIsNotALanding()
+void tst_FlightDetector::goAroundIsNotALanding()
 {
     // A go-around at 50 ft. The aircraft never touches down, and is never
     // slower than the takeoff speed.
@@ -794,7 +793,7 @@ void tst_AirplaneFlightDetector::goAroundIsNotALanding()
 }
 
 
-void tst_AirplaneFlightDetector::speedsOfAircraftWithMinimumSpeed()
+void tst_FlightDetector::speedsOfAircraftWithMinimumSpeed()
 {
     // Minimum speed 60 kn: the takeoff phase starts at half of it, and is
     // aborted below a quarter of it
@@ -811,7 +810,7 @@ void tst_AirplaneFlightDetector::speedsOfAircraftWithMinimumSpeed()
 }
 
 
-void tst_AirplaneFlightDetector::takeoffIntoHeadwind()
+void tst_FlightDetector::takeoffIntoHeadwind()
 {
     // Minimum speed 80 km/h (43 kn). The aircraft climbs at 60 kn airspeed
     // into 30 kn of wind, so its ground speed is 30 kn until it turns.
@@ -834,7 +833,7 @@ void tst_AirplaneFlightDetector::takeoffIntoHeadwind()
 }
 
 
-void tst_AirplaneFlightDetector::stopAndGoIntoHeadwind()
+void tst_FlightDetector::stopAndGoIntoHeadwind()
 {
     // Minimum speed 60 kn. After a stop of 40 s on the runway, the aircraft
     // takes off into a headwind and stays below 60 kn over the ground. It is
@@ -861,7 +860,7 @@ void tst_AirplaneFlightDetector::stopAndGoIntoHeadwind()
 }
 
 
-void tst_AirplaneFlightDetector::touchdownEvidenceUsesMinimumSpeed()
+void tst_FlightDetector::touchdownEvidenceUsesMinimumSpeed()
 {
     // Minimum speed 55 kn, so the moving speed is 27.5 kn
     const auto minimumSpeed = Units::Speed::fromKN(55.0);
@@ -875,7 +874,7 @@ void tst_AirplaneFlightDetector::touchdownEvidenceUsesMinimumSpeed()
 }
 
 
-void tst_AirplaneFlightDetector::outlandingUsesMovingSpeed()
+void tst_FlightDetector::outlandingUsesMovingSpeed()
 {
     // Minimum speed 55 kn. The aircraft flies low and at 40 kn over the
     // ground for more than 60 s, for instance into a headwind. It is below
@@ -900,7 +899,7 @@ void tst_AirplaneFlightDetector::outlandingUsesMovingSpeed()
 }
 
 
-void tst_AirplaneFlightDetector::airfieldWithoutElevationIsIgnored()
+void tst_FlightDetector::airfieldWithoutElevationIsIgnored()
 {
     // The airfield has no elevation. The aircraft and the terrain are at
     // 244 m, as in the other tests. The detector cannot compare the altitude
@@ -922,7 +921,7 @@ void tst_AirplaneFlightDetector::airfieldWithoutElevationIsIgnored()
 }
 
 
-void tst_AirplaneFlightDetector::takeoffAndLandingAreReportedBeforeStateChange()
+void tst_FlightDetector::takeoffAndLandingAreReportedBeforeStateChange()
 {
     // A flight with a full stop
     Scenario s;
@@ -959,7 +958,7 @@ void tst_AirplaneFlightDetector::takeoffAndLandingAreReportedBeforeStateChange()
 }
 
 
-void tst_AirplaneFlightDetector::landingCountOfFlightInProgress()
+void tst_FlightDetector::landingCountOfFlightInProgress()
 {
     Scenario s;
     QCOMPARE(s.detector.landingCount(), 0);
@@ -982,7 +981,7 @@ void tst_AirplaneFlightDetector::landingCountOfFlightInProgress()
 }
 
 
-void tst_AirplaneFlightDetector::resumeFlight()
+void tst_FlightDetector::resumeFlight()
 {
     // The app ended during a flight that started at 10 s and had one
     // touch-and-go. The detector of the new process takes the flight up.
@@ -1056,5 +1055,5 @@ void tst_AirplaneFlightDetector::resumeFlight()
 }
 
 
-QTEST_GUILESS_MAIN(tst_AirplaneFlightDetector)
-#include "tst_AirplaneFlightDetector.moc"
+QTEST_GUILESS_MAIN(tst_FlightDetector)
+#include "tst_FlightDetector.moc"

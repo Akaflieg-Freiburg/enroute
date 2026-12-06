@@ -18,7 +18,7 @@
  *   59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.             *
  ***************************************************************************/
 
-#include "flightlog/AirplaneFlightDetector.h"
+#include "flightlog/FlightDetector.h"
 
 // NOTE: this file must not use GlobalObject, the clock or any other part of
 // the app. Everything the detector knows comes in through process(),
@@ -28,14 +28,14 @@
 using namespace Qt::Literals::StringLiterals;
 
 
-Flightlog::AirplaneFlightDetector::AirplaneFlightDetector(AirfieldLookup airfieldLookup, QObject* parent)
-    : FlightDetector(parent)
+Flightlog::FlightDetector::FlightDetector(AirfieldLookup airfieldLookup, QObject* parent)
+    : QObject(parent)
     , m_airfieldLookup(std::move(airfieldLookup))
 {
 }
 
 
-auto Flightlog::AirplaneFlightDetector::airfieldNear(const QGeoCoordinate& position) const -> std::optional<Airfield>
+auto Flightlog::FlightDetector::airfieldNear(const QGeoCoordinate& position) const -> std::optional<Airfield>
 {
     if (!m_airfieldLookup) {
         return {};
@@ -53,7 +53,7 @@ auto Flightlog::AirplaneFlightDetector::airfieldNear(const QGeoCoordinate& posit
 }
 
 
-void Flightlog::AirplaneFlightDetector::process(const Input& input)
+void Flightlog::FlightDetector::process(const Input& input)
 {
     if (!input.timestamp.isValid() || !input.coordinate.isValid()) {
         return;
@@ -286,7 +286,7 @@ void Flightlog::AirplaneFlightDetector::process(const Input& input)
 }
 
 
-void Flightlog::AirplaneFlightDetector::endFlight(const QDateTime& time, const QGeoCoordinate& position)
+void Flightlog::FlightDetector::endFlight(const QDateTime& time, const QGeoCoordinate& position)
 {
     if (m_detectionState != InFlight && m_detectionState != LandingPhase) {
         return;
@@ -319,7 +319,7 @@ void Flightlog::AirplaneFlightDetector::endFlight(const QDateTime& time, const Q
 }
 
 
-void Flightlog::AirplaneFlightDetector::resetDetection()
+void Flightlog::FlightDetector::resetDetection()
 {
     if (m_detectionState == Idle) {
         return;
@@ -331,7 +331,7 @@ void Flightlog::AirplaneFlightDetector::resetDetection()
 }
 
 
-void Flightlog::AirplaneFlightDetector::resumeFlight(const QDateTime& startTime, int landingCount)
+void Flightlog::FlightDetector::resumeFlight(const QDateTime& startTime, int landingCount)
 {
     if (m_detectionState != Idle || !startTime.isValid()) {
         return;
@@ -345,7 +345,7 @@ void Flightlog::AirplaneFlightDetector::resumeFlight(const QDateTime& startTime,
 }
 
 
-void Flightlog::AirplaneFlightDetector::clearPendingState()
+void Flightlog::FlightDetector::clearPendingState()
 {
     m_pendingDepartureICAO.clear();
     m_pendingDepartureCoordinate = {};

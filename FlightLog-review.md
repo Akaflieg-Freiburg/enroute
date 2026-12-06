@@ -383,7 +383,11 @@ suits unit tests: the detector, `createFlight()` and its day placement,
 
 ### 13. The detector abstraction is half-built
 
-- [ ] Open
+- [x] Done. Decision: remove the base class. `AirplaneFlightDetector` is folded
+  into `FlightDetector`, which is now the one, concrete detector
+  (`FlightDetector.h/.cpp`, `tests/tst_FlightDetector.cpp`). `FlightLog`
+  creates it in its initialiser list, the pointer is `const`, and the null
+  checks are gone. Other parts of this review still use the old file names.
 
 `FlightLog.h:44-53` documents a detector that "can be swapped at runtime".
 There is one implementation and no setter. `FlightLog::currentAirfield()`

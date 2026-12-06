@@ -14,12 +14,11 @@ if(NOT Qt6Test_FOUND)
     return()
 endif()
 
-qt_add_executable(tst_AirplaneFlightDetector
-    tst_AirplaneFlightDetector.cpp
-    ${CMAKE_SOURCE_DIR}/src/flightlog/AirplaneFlightDetector.cpp
-    ${CMAKE_SOURCE_DIR}/src/flightlog/AirplaneFlightDetector.h
+qt_add_executable(tst_FlightDetector
+    tst_FlightDetector.cpp
+    ${CMAKE_SOURCE_DIR}/src/flightlog/FlightDetector.cpp
     ${CMAKE_SOURCE_DIR}/src/flightlog/FlightDetector.h
 )
-target_include_directories(tst_AirplaneFlightDetector PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(tst_AirplaneFlightDetector PRIVATE Qt6::Core Qt6::Positioning Qt6::Qml Qt6::Test)
-add_test(NAME AirplaneFlightDetector COMMAND tst_AirplaneFlightDetector)
+target_include_directories(tst_FlightDetector PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_FlightDetector PRIVATE Qt6::Core Qt6::Positioning Qt6::Qml Qt6::Test)
+add_test(NAME FlightDetector COMMAND tst_FlightDetector)

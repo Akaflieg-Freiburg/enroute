@@ -195,9 +195,9 @@ private slots:
     void lowAndFastDoesNotEndFlight();
     void leavingAirfieldLowAndFast();
     void landingWithoutGroundSpeed();
+    void goAroundIsNotALanding();
 
     // Known defects, see FlightLog-review.md
-    void finding10_goAround();
     void finding11_takeoffIntoHeadwind();
     void smallerPoint_airfieldWithoutElevation();
 
@@ -610,18 +610,21 @@ QList<int> tst_AirplaneFlightDetector::landingCountsOfPattern(const QList<std::t
 
 void tst_AirplaneFlightDetector::touchAndGoIsOneFlight()
 {
-    // Pattern work gives one flight with several landings, whatever the
-    // timing of the touch-and-go.
+    // Pattern work gives one flight, whatever the timing of the
+    // touch-and-go.
     const QList<int> oneFlightTwoLandings {2};
+    const QList<int> oneFlightOneLanding {1};
 
-    // The roll stays above the takeoff speed, and the aircraft climbs out
-    // within 60 s
-    QCOMPARE(landingCountsOfPattern({{250, 45, 0}}), oneFlightTwoLandings);
-    // The roll is below the takeoff speed
+    // The roll is below the takeoff speed: the touch-and-go is a landing
     QCOMPARE(landingCountsOfPattern({{250, 25, 0}, {260, 15, 0}, {270, 25, 0}}), oneFlightTwoLandings);
-    // More than 60 s between the final approach and the climb-out, always
-    // above the takeoff speed
-    QCOMPARE(landingCountsOfPattern({{250, 60, 20}, {280, 55, 5}, {301, 55, 0}}), oneFlightTwoLandings);
+    QCOMPARE(landingCountsOfPattern({{250, 25, 0}}), oneFlightTwoLandings);
+
+    // The roll stays above the takeoff speed. This cannot be told from a
+    // go-around, and is not counted as a landing.
+    QCOMPARE(landingCountsOfPattern({{250, 45, 0}}), oneFlightOneLanding);
+    // The same, with more than 60 s between the final approach and the
+    // climb-out
+    QCOMPARE(landingCountsOfPattern({{250, 60, 20}, {280, 55, 5}, {301, 55, 0}}), oneFlightOneLanding);
 
     // The slow roll in detail
     Scenario s;
@@ -704,6 +707,12 @@ void tst_AirplaneFlightDetector::leavingAirfieldLowAndFast()
     QCOMPARE(s.state(), FlightDetector::InFlight);
     QVERIFY(s.landings.isEmpty());
     QCOMPARE(s.takeoffs.size(), 1);
+
+    // The pass is not a landing
+    s.fix(600, 65, 80, 300);
+    s.fullStop(610);
+    QCOMPARE(s.landings.size(), 1);
+    QCOMPARE(s.landings[0].landingCount, 1);
 }
 
 
@@ -724,23 +733,48 @@ void tst_AirplaneFlightDetector::landingWithoutGroundSpeed()
 }
 
 
-void tst_AirplaneFlightDetector::finding10_goAround()
+void tst_AirplaneFlightDetector::goAroundIsNotALanding()
 {
+    // A go-around at 50 ft. The aircraft never touches down, and is never
+    // slower than the takeoff speed.
     Scenario s;
     s.takeOff();
     s.fix(240, 65, 80, 300); // final
     QCOMPARE(s.state(), FlightDetector::LandingPhase);
-    s.fix(250, 65, 50);      // go-around at 50 ft, the aircraft never touches down
+    s.fix(250, 65, 50);
     s.fix(260, 70, 250, 600);
     QCOMPARE(s.state(), FlightDetector::InFlight);
     s.fix(500, 65, 80, 300);
     s.fullStop(510);
     QCOMPARE(s.landings.size(), 1);
-
-    // If the decision for finding 10 is to count the go-around and to mark the
-    // flight for the pilot, this expectation has to change with it.
-    QEXPECT_FAIL("", "Finding 10: a go-around counts as a landing", Continue);
     QCOMPARE(s.landings[0].landingCount, 1);
+
+    // A fix without ground speed is no evidence of a touchdown
+    Scenario noSpeed;
+    noSpeed.takeOff();
+    noSpeed.fix(240, 65, 80, 300);
+    noSpeed.fix(250, NaN, 50);
+    noSpeed.fix(260, 70, 250, 600);
+    QCOMPARE(noSpeed.state(), FlightDetector::InFlight);
+    noSpeed.fix(500, 65, 80, 300);
+    noSpeed.fullStop(510);
+    QCOMPARE(noSpeed.landings.size(), 1);
+    QCOMPARE(noSpeed.landings[0].landingCount, 1);
+
+    // The evidence of one landing phase does not carry over to the next: a
+    // touch-and-go, then a go-around, then the full stop
+    Scenario both;
+    both.takeOff();
+    both.fix(240, 65, 80, 300);
+    both.fix(250, 20, 0);
+    both.fix(260, 70, 250, 600);
+    both.fix(500, 65, 80, 300);
+    both.fix(510, 65, 50);
+    both.fix(520, 70, 250, 600);
+    both.fix(800, 65, 80, 300);
+    both.fullStop(810);
+    QCOMPARE(both.landings.size(), 1);
+    QCOMPARE(both.landings[0].landingCount, 2);
 }
 
 

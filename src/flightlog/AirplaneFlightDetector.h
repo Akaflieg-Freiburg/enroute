@@ -60,9 +60,13 @@ namespace Flightlog {
  *    headwind — so low speed is only trusted close to the ground.
  *  - **Touch-and-go, go-around**: While in LandingPhase, altitude gain >
  *    200 ft above airfield elevation, or leaving the 5 km around the
- *    airfield, continues the same flight and adds one to its landing count.
- *    Pattern work therefore gives one flight with several landings. A short
- *    slow stretch during the roll does not end the flight.
+ *    airfield, continues the same flight. Pattern work therefore gives one
+ *    flight with several landings. A short slow stretch during the roll does
+ *    not end the flight. The landing count goes up by one only if the ground
+ *    speed was below the takeoff speed at some fix of the landing phase,
+ *    which is taken as evidence of a touchdown. A go-around or a low pass is
+ *    not counted. A touch-and-go whose roll stays above the takeoff speed is
+ *    not counted either, because it cannot be told from a go-around.
  *  - **Abort**: Speed drops below half the takeoff threshold or 60 seconds
  *    elapse in TakeoffPhase without altitude confirmation.
  */
@@ -110,6 +114,10 @@ private:
     // Pending data accumulated during LandingPhase
     QDateTime m_landingPhaseEntryTime;
     int m_landingCount {0};
+
+    // True if a fix of the current landing phase had a ground speed below
+    // the takeoff speed: evidence of a touchdown
+    bool m_slowInLandingPhase {false};
 
     // When sustained low ground speed was first observed. During InFlight,
     // low ground speed near the ground (terrain AGL), for outlanding

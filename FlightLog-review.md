@@ -271,7 +271,14 @@ takeoff speed.
 
 ### 10. A go-around counts as a landing
 
-- [ ] Open (needs a decision)
+- [x] Done. Decision: do not count without evidence. A landing phase that ends
+  with the flight going on adds a landing only if one of its fixes had a
+  ground speed below the takeoff speed. A go-around, a low pass and a flight
+  past the airfield are no longer counted. A touch-and-go whose roll stays
+  above the takeoff speed is not counted either. How often that happens
+  depends on the takeoff speed, see finding 11; the same holds for a
+  go-around into a headwind strong enough to bring the ground speed below it,
+  which is still counted.
 
 Line 211 increments the landing count when the aircraft climbs out of the
 landing phase. The comment calls this an "intentional conservative design".
@@ -314,7 +321,7 @@ use the wind estimate if the app has one.
   `FlightDetector::Input` and finds airfields through a function that
   `FlightLog` supplies; it no longer reads the clock, `GlobalObject` or
   `FlightLog`. `tests/tst_AirplaneFlightDetector.cpp` drives it with constructed
-  flights (`ctest`). Findings 10 and 11 each have a test that states the wanted
+  flights (`ctest`). Finding 11 has a test that states the wanted
   behaviour and is marked `QEXPECT_FAIL`. Replay of recorded IGC files is not
   implemented: there are no recordings from an independent logger yet, and
   `trackFromIGC()` is still part of `FlightRecorder`.

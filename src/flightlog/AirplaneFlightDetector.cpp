@@ -190,6 +190,7 @@ void Flightlog::AirplaneFlightDetector::process(const Input& input)
         // Near airport and low altitude → enter landing phase
         m_landingPhaseEntryTime = input.timestamp;
         m_lowSpeedEntryTime = {};
+        m_slowInLandingPhase = false;
         m_detectionState = LandingPhase;
         emit detectionStateChanged();
         break;
@@ -203,6 +204,9 @@ void Flightlog::AirplaneFlightDetector::process(const Input& input)
         // flight, see below. A fix without ground speed counts as slow, so
         // that a flight without speed data still ends.
         const bool fast = groundSpeed.isFinite() && !(groundSpeed < takeoffSpeed);
+        if (groundSpeed.isFinite() && !fast) {
+            m_slowInLandingPhase = true;
+        }
         if (fast) {
             m_lowSpeedEntryTime = {};
         } else if (!m_lowSpeedEntryTime.isValid()) {
@@ -242,13 +246,19 @@ void Flightlog::AirplaneFlightDetector::process(const Input& input)
             flightGoesOn = elev.isFinite() && (altitudeAMSL - elev) > Units::Distance::fromFT(altitudeGainFT);
         }
         if (flightGoesOn) {
-            // Count the low pass as a landing. GPS data cannot reliably
-            // distinguish a touch-and-go from a balked landing / go-around,
-            // so any approach that descended below the landing threshold near
-            // an airfield is counted — intentional conservative design.
-            m_landingCount++;
+            // Count a landing only if there is evidence of a touchdown: a
+            // ground speed below the takeoff speed during this landing
+            // phase. A go-around, a low pass and a flight past the airfield
+            // do not have it. Neither does a touch-and-go whose roll stays
+            // above the takeoff speed; GPS data cannot tell it from a
+            // go-around, and a logbook must not show landings that did not
+            // happen.
+            if (m_slowInLandingPhase) {
+                m_landingCount++;
+            }
             m_landingPhaseEntryTime = {};
             m_lowSpeedEntryTime = {};
+            m_slowInLandingPhase = false;
             m_detectionState = InFlight;
             emit detectionStateChanged();
         }
@@ -312,4 +322,5 @@ void Flightlog::AirplaneFlightDetector::clearPendingState()
     m_landingPhaseEntryTime = {};
     m_landingCount = 0;
     m_lowSpeedEntryTime = {};
+    m_slowInLandingPhase = false;
 }

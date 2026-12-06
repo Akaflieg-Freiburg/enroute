@@ -400,7 +400,11 @@ the base class and the null checks until a second detector exists.
 
 ### 14. `FlightLog` does too much
 
-- [ ] Open
+- [ ] Open, first of the three extractions done: the platform background code
+  is in the class `FlightLogBackground` (`src/flightlog`), and `FlightLog` has
+  no `#ifdef` left. Its texts keep the translation context of `FlightLog`.
+  Plan for the rest: the editing helpers together with finding 20; the
+  recording session after findings 15, 16, 19 and 24, then decide again.
 
 `FlightLog.cpp` has 1240 lines and holds: CRUD on the log, the wiring of
 detector and recorder, the state of the displayed track, import and export,

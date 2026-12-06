@@ -30,17 +30,6 @@
 
 #include <limits>
 
-#ifdef Q_OS_ANDROID
-#include <QJniObject>
-#include <QCoreApplication>
-#include <QPermissions>
-#include "platform/PlatformAdaptor.h"
-#endif
-
-#ifdef Q_OS_IOS
-#include "ios/ObjCAdapter.h"
-#endif
-
 #include "GlobalObject.h"
 #include "GlobalSettings.h"
 #include "fileFormats/DataFileAbstract.h"
@@ -48,6 +37,7 @@
 #include "geomaps/Waypoint.h"
 #include "flightlog/FlightDetector.h"
 #include "flightlog/FlightLog.h"
+#include "flightlog/FlightLogBackground.h"
 #include "flightlog/FlightLogExportForeFlight.h"
 #include "flightlog/FlightLogExportJSON.h"
 #include "flightlog/FlightLogStorage.h"
@@ -57,62 +47,6 @@
 
 using namespace Qt::Literals::StringLiterals;
 
-#ifdef Q_OS_ANDROID
-namespace {
-
-// Notification IDs — must match FlightLogService.NOTIFICATION_ID_* Java constants.
-constexpr jint NOTIFICATION_ID_EVENT  = 1002;
-constexpr jint NOTIFICATION_ID_NO_GPS = 1004;
-
-void postAndroidNotification(jint id, const QString& title, const QString& message)
-{
-    QJniObject context = QNativeInterface::QAndroidApplication::context();
-    QJniObject::callStaticMethod<void>(
-        "de/akaflieg_freiburg/enroute/FlightLogService",
-        "postNotification",
-        "(Landroid/content/Context;ILjava/lang/String;Ljava/lang/String;)V",
-        context.object(),
-        id,
-        QJniObject::fromString(title).object<jstring>(),
-        QJniObject::fromString(message).object<jstring>());
-}
-
-void cancelAndroidNotification(jint id)
-{
-    QJniObject context = QNativeInterface::QAndroidApplication::context();
-    QJniObject::callStaticMethod<void>(
-        "de/akaflieg_freiburg/enroute/FlightLogService",
-        "cancelNotification",
-        "(Landroid/content/Context;I)V",
-        context.object(),
-        id);
-}
-
-// Returns true if the service runs or is starting, false if Android does not
-// allow it (no location permission on Android 14+, or app in the background).
-bool startFlightLogService()
-{
-    QJniObject context = QNativeInterface::QAndroidApplication::context();
-    auto started = QJniObject::callStaticMethod<jboolean>(
-        "de/akaflieg_freiburg/enroute/FlightLogService",
-        "start",
-        "(Landroid/content/Context;)Z",
-        context.object());
-    return started != 0U;
-}
-
-void stopFlightLogService()
-{
-    QJniObject context = QNativeInterface::QAndroidApplication::context();
-    QJniObject::callStaticMethod<void>(
-        "de/akaflieg_freiburg/enroute/FlightLogService",
-        "stop",
-        "(Landroid/content/Context;)V",
-        context.object());
-}
-
-} // namespace
-#endif
 
 
 //
@@ -125,6 +59,7 @@ Flightlog::FlightLog::FlightLog(QObject *parent)
     , m_detector(new FlightDetector(&FlightLog::lookupAirfield, this))
     , m_recorder(std::make_unique<FlightRecorder>(this))
     , m_storage(std::make_unique<FlightLogStorage>(this))
+    , m_background(std::make_unique<FlightLogBackground>(this))
 {
     connect(m_storage.get(), &FlightLogStorage::saveError, this, &FlightLog::saveError);
 
@@ -186,48 +121,11 @@ void Flightlog::FlightLog::deferredInitialization()
                 emit displayedTrackPathChanged();
             });
 
-#ifdef Q_OS_IOS
-    connect(GlobalObject::positionProvider(), &Positioning::PositionProvider::backgroundLocationUnavailable,
-            this, [this]() {
-                emit backgroundLocationUnavailable(
-                    tr("Automatic flight detection may stop working once the app is in the "
-                       "background. Please grant \"Always\" location access to this app in the "
-                       "system Settings."));
-            });
-#endif
-
-#ifdef Q_OS_ANDROID
-    // After a 30-second grace period, post a notification if auto-detection is
-    // on but still no position data (e.g. GPS disabled, no traffic receiver).
-    m_noGPSTimer.setInterval(30000);
-    m_noGPSTimer.setSingleShot(true);
-    connect(&m_noGPSTimer, &QTimer::timeout, this, [this]() {
-        if (!GlobalObject::globalSettings()->autoFlightDetection()) {
-            return;
-        }
-        if (GlobalObject::positionProvider()->receivingPositionInfo()) {
-            return;
-        }
-        postAndroidNotification(NOTIFICATION_ID_NO_GPS,
-            tr("No Position Data"),
-            tr("Automatic flight detection is active but no GPS or traffic receiver data is being received. Enable Location Service."));
-    });
-
-    connect(GlobalObject::positionProvider(), &Positioning::PositionProvider::receivingPositionInfoChanged,
-            this, &Flightlog::FlightLog::onReceivingPositionInfoChanged);
-
-    // Retry starting the foreground service whenever the window regains focus:
-    // the user may have granted location access in the meantime, in the
-    // startup permission dialog, in our own dialog, or in the system settings.
-    // The window focus also covers multi-window mode, where Qt's application
-    // state does not change around a dialog.
-    connect(GlobalObject::platformAdaptor(), &Platform::PlatformAdaptor_Abstract::windowFocusGained,
-            this, [this]() {
-                if (GlobalObject::globalSettings()->autoFlightDetection()) {
-                    updateForegroundService(false);
-                }
-            });
-#endif
+    // What it takes to go on detecting flights while the app is in the
+    // background
+    m_background->initialize();
+    connect(m_background.get(), &FlightLogBackground::backgroundLocationUnavailable,
+            this, &FlightLog::backgroundLocationUnavailable);
 
     // Store flights that could not be saved at their landing
     loadUnsavedFlights();
@@ -1258,23 +1156,8 @@ void Flightlog::FlightLog::onTakeoffDetected(const QString& departureICAO,
     saveFlightInProgress();
     m_flightInProgressTimer.start();
 
-#ifdef Q_OS_ANDROID
-    // Post a notification with sound so the pilot knows takeoff was detected,
-    // even if the app is in the background.
-    auto title = tr("Takeoff Detected");
-    auto message = tr("Departed %1 at %2 UTC").arg(
-        departureICAO.isEmpty() ? tr("unknown") : departureICAO,
-        timeStr);
-    postAndroidNotification(NOTIFICATION_ID_EVENT, title, message);
-#endif
-
-#ifdef Q_OS_IOS
-    ObjCAdapter::postNotification(
-        tr("Takeoff Detected"),
-        tr("Departed %1 at %2 UTC").arg(
-            departureICAO.isEmpty() ? tr("unknown") : departureICAO,
-            timeStr));
-#endif
+    // Tell the pilot, also if the app is in the background
+    m_background->notifyTakeoff(departureICAO, timeStr);
 
     emit takeoffDetected(timeStr);
 }
@@ -1395,22 +1278,8 @@ void Flightlog::FlightLog::onLandingDetected(const QString& arrivalICAO,
 
     emit landingDetected(timeStr);
 
-#ifdef Q_OS_ANDROID
-    // Post a notification with sound so the pilot knows landing was detected.
-    auto title = tr("Landing Detected");
-    auto message = tr("Landed %1 at %2 UTC").arg(
-        arrivalICAO.isEmpty() ? tr("unknown") : arrivalICAO,
-        timeStr);
-    postAndroidNotification(NOTIFICATION_ID_EVENT, title, message);
-#endif
-
-#ifdef Q_OS_IOS
-    ObjCAdapter::postNotification(
-        tr("Landing Detected"),
-        tr("Landed %1 at %2 UTC").arg(
-            arrivalICAO.isEmpty() ? tr("unknown") : arrivalICAO,
-            timeStr));
-#endif
+    // Tell the pilot, also if the app is in the background
+    m_background->notifyLanding(arrivalICAO, timeStr);
 }
 
 
@@ -1454,20 +1323,12 @@ void Flightlog::FlightLog::onPositionUpdated()
 }
 
 
-// userInitiated is only used on Android, see updateForegroundService().
-void Flightlog::FlightLog::onAutoFlightDetectionChanged([[maybe_unused]] bool userInitiated)
+// userInitiated is only used on Android, see FlightLogBackground.
+void Flightlog::FlightLog::onAutoFlightDetectionChanged(bool userInitiated)
 {
-#ifdef Q_OS_IOS
-    // Request local notification permission when the user first enables
-    // automatic flight detection. The system shows the dialog at most once;
-    // subsequent calls are no-ops if permission was already granted or denied.
-    if (GlobalObject::globalSettings()->autoFlightDetection()) {
-        ObjCAdapter::requestNotificationPermission();
-    }
-    GlobalObject::positionProvider()->setBackgroundUpdates(
-        u"flightlog"_s,
-        GlobalObject::globalSettings()->autoFlightDetection());
-#endif
+    // First, what the platform needs for detection in the background. On
+    // iOS, background location updates are set up before positioning starts.
+    m_background->onAutoFlightDetectionChanged(userInitiated);
 
     // Ensure the satellite GPS source is running whenever auto-detection is
     // enabled. QML calls startUpdates() on Component.onCompleted, but if the
@@ -1500,89 +1361,4 @@ void Flightlog::FlightLog::onAutoFlightDetectionChanged([[maybe_unused]] bool us
             }
         }
     }
-
-#ifdef Q_OS_ANDROID
-    bool enabled = GlobalObject::globalSettings()->autoFlightDetection();
-
-    updateForegroundService(userInitiated);
-
-    // Manage the "no GPS" warning notification.
-    if (enabled && !GlobalObject::positionProvider()->receivingPositionInfo()) {
-        // Start grace-period timer — notification fires only if GPS doesn't
-        // arrive within 30 seconds (avoids false alarm at startup).
-        m_noGPSTimer.start();
-    } else {
-        // Detection disabled or GPS already available: stop any pending timer
-        // and cancel an existing notification.
-        m_noGPSTimer.stop();
-        cancelAndroidNotification(NOTIFICATION_ID_NO_GPS);
-    }
-#endif
 }
-
-
-#ifdef Q_OS_ANDROID
-void Flightlog::FlightLog::updateForegroundService(bool userInitiated)
-{
-    if (!GlobalObject::globalSettings()->autoFlightDetection()) {
-        if (m_foregroundServiceRunning) {
-            stopFlightLogService();
-            m_foregroundServiceRunning = false;
-        }
-        return;
-    }
-
-    // FlightLogService.start() decides whether Android allows the service.
-    // It returns at once if the service already runs.
-    m_foregroundServiceRunning = startFlightLogService();
-    if (m_foregroundServiceRunning) {
-        // Location access may have been granted just now, outside the QML
-        // LocationPermission object, whose status change would otherwise
-        // restart satellite positioning. startUpdates() is idempotent.
-        GlobalObject::positionProvider()->startUpdates();
-        return;
-    }
-
-    // Startup and focus changes stay silent; see deferredInitialization().
-    if (!userInitiated) {
-        return;
-    }
-
-    // The user just switched detection on, but Android does not allow the
-    // service, typically because location permission is missing. Ask for it.
-    // Use the same settings as the QML LocationPermission in Global.qml.
-    // Decide by the outcome of start(), not by the status Qt reports: Qt
-    // reports "approximate only" as denied for a precise request, but
-    // approximate location suffices for the service.
-    QLocationPermission permission;
-    permission.setAccuracy(QLocationPermission::Precise);
-    permission.setAvailability(QLocationPermission::WhenInUse);
-    qApp->requestPermission(permission, this, [this]() {
-        if (!GlobalObject::globalSettings()->autoFlightDetection()) {
-            return;
-        }
-        updateForegroundService(false);
-        if (!m_foregroundServiceRunning) {
-            emit backgroundLocationUnavailable(
-                tr("Automatic flight detection needs access to the device location "
-                   "to keep running while the app is in the background. Please grant "
-                   "location access to this app in the system settings."));
-        }
-    });
-}
-
-
-void Flightlog::FlightLog::onReceivingPositionInfoChanged(bool receiving)
-{
-    if (receiving) {
-        // Position arrived — stop the timer and clear any existing warning.
-        m_noGPSTimer.stop();
-        cancelAndroidNotification(NOTIFICATION_ID_NO_GPS);
-    } else {
-        // Position lost — start the grace-period timer if auto-detection is on.
-        if (GlobalObject::globalSettings()->autoFlightDetection()) {
-            m_noGPSTimer.start();
-        }
-    }
-}
-#endif

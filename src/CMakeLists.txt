@@ -108,6 +108,7 @@ set(SOURCES
     flightlog/Flight.h
     flightlog/FlightDetector.h
     flightlog/FlightLog.h
+    flightlog/FlightLogBackground.h
     flightlog/FlightLogExportForeFlight.h
     flightlog/FlightLogExportJSON.h
     flightlog/FlightLogModel.h
@@ -222,6 +223,7 @@ set(SOURCES
     flightlog/Flight.cpp
     flightlog/FlightDetector.cpp
     flightlog/FlightLog.cpp
+    flightlog/FlightLogBackground.cpp
     flightlog/FlightLogExportForeFlight.cpp
     flightlog/FlightLogExportJSON.cpp
     flightlog/FlightLogModel.cpp

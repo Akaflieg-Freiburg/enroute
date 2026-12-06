@@ -108,6 +108,10 @@ public:
 
     void resetDetection() override;
 
+    [[nodiscard]] auto landingCount() const -> int override { return m_landingCount; }
+
+    void resumeFlight(const QDateTime& startTime, int landingCount) override;
+
 private:
     Q_DISABLE_COPY_MOVE(AirplaneFlightDetector)
 

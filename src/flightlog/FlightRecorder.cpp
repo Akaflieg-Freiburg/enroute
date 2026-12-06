@@ -140,6 +140,49 @@ void Flightlog::FlightRecorder::beginFlight(const Flight& flight)
 }
 
 
+void Flightlog::FlightRecorder::resumeFlight(const Flight& flight)
+{
+    clearTrack();
+    m_flight = flight;
+    m_flightInProgress = true;
+    if (flight.trackFile().isEmpty()) {
+        return;
+    }
+
+    // Read what has been recorded before the app ended. If the file cannot
+    // be read, a new file is started with the first point.
+    m_trackFile.setFileName(m_trackDir + u"/"_s + flight.trackFile());
+    if (!m_trackFile.open(QIODevice::ReadOnly)) {
+        return;
+    }
+    const auto igcData = m_trackFile.readAll();
+    m_trackFile.close();
+
+    auto date = flight.startTime().isValid() ? flight.startTime().toUTC().date() : QDate();
+    m_track = trackFromIGC(igcData, date);
+    for (const auto& pt : std::as_const(m_track)) {
+        m_geoPath.addCoordinate(pt.coordinate);
+    }
+    if (!m_track.isEmpty()) {
+        m_lastCoordinate = m_track.constLast().coordinate;
+        m_lastTimestamp = m_track.constLast().timestamp;
+    }
+
+    // Go on at the end of the file. The app may have ended in the middle of
+    // a line.
+    m_trackFileName = flight.trackFile();
+    if (!m_trackFile.open(QIODevice::WriteOnly | QIODevice::Append)) {
+        m_trackFileFailed = true;
+    } else if (!igcData.isEmpty() && !igcData.endsWith('\n')) {
+        if ((m_trackFile.write("\r\n") != 2) || !m_trackFile.flush()) {
+            m_trackFileFailed = true;
+            m_trackFile.close();
+        }
+    }
+    emit trackGeoPathChanged();
+}
+
+
 void Flightlog::FlightRecorder::closeTrackFile()
 {
     if (m_trackFile.isOpen()) {

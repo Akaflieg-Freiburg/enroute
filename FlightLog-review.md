@@ -109,7 +109,25 @@ exists, but the dependency on initialization order is not stated anywhere.
 
 ### 3. An in-progress flight lives only in RAM
 
-- [ ] Open
+- [x] Done.
+  - The recorder writes every track point to the IGC file of the flight as it
+    is recorded, from the confirmed takeoff on, and the flight entry names the
+    file from then on. If the app dies, the entry without landing time keeps
+    the track up to the last recorded point. The track is still kept in RAM as
+    well, so this does not bound the memory of long flights.
+  - While a flight is in progress, the file `flight-in-progress.json` in the
+    app's data directory holds its UUID, the landings counted so far and the
+    time it was last written (at takeoff, at every change of the detector's
+    state, and once a minute). At startup, if that time is at most 10 minutes
+    ago, the detector resumes in the `InFlight` state and the recorder appends
+    to the same track file; the usual rules then end the flight. If the
+    aircraft has landed in the meantime, the landing is logged at the restart,
+    so up to 10 minutes late. An older file is deleted, and the entry stays
+    without landing time for the pilot to complete.
+  - On Android, the sticky restart of `FlightLogService` still only posts a
+    notification; the flight is resumed when the pilot reopens the app.
+  - Switching detection off during a flight now keeps the track written so
+    far with the entry. Before, the track was discarded.
 
 **By reading.**
 

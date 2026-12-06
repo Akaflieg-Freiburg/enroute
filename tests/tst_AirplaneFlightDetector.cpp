@@ -218,6 +218,8 @@ private slots:
     void outlandingUsesMovingSpeed();
     void airfieldWithoutElevationIsIgnored();
     void takeoffAndLandingAreReportedBeforeStateChange();
+    void landingCountOfFlightInProgress();
+    void resumeFlight();
 
 private:
     // Helper of touchAndGoIsOneFlight
@@ -954,6 +956,103 @@ void tst_AirplaneFlightDetector::takeoffAndLandingAreReportedBeforeStateChange()
     outlanding.fix(700, 10, 20, 20500);
     outlanding.fix(760, 0, 0, 20600);
     QCOMPARE(outlanding.signalOrder, endedByHand);
+}
+
+
+void tst_AirplaneFlightDetector::landingCountOfFlightInProgress()
+{
+    Scenario s;
+    QCOMPARE(s.detector.landingCount(), 0);
+    s.takeOff();
+    QCOMPARE(s.detector.landingCount(), 0);
+
+    // A touch-and-go
+    s.fix(240, 65, 80, 300);
+    s.fix(250, 20, 0);
+    QCOMPARE(s.detector.landingCount(), 0);
+    s.fix(260, 70, 250, 600);
+    QCOMPARE(s.state(), FlightDetector::InFlight);
+    QCOMPARE(s.detector.landingCount(), 1);
+
+    // The landing that ends the flight is reported, and the count starts anew
+    s.fix(500, 65, 80, 300);
+    s.fullStop(510);
+    QCOMPARE(s.landings[0].landingCount, 2);
+    QCOMPARE(s.detector.landingCount(), 0);
+}
+
+
+void tst_AirplaneFlightDetector::resumeFlight()
+{
+    // The app ended during a flight that started at 10 s and had one
+    // touch-and-go. The detector of the new process takes the flight up.
+    Scenario s;
+    s.detector.resumeFlight(at(10), 1);
+    QCOMPARE(s.state(), FlightDetector::InFlight);
+    QCOMPARE(s.detector.landingCount(), 1);
+    QCOMPARE(s.signalOrder, QStringList {u"state"_s});
+    QVERIFY(s.takeoffs.isEmpty());
+
+    // The flight goes on and ends by the usual rules
+    s.fix(600, 90, 1000, 1500);
+    QCOMPARE(s.state(), FlightDetector::InFlight);
+    s.fix(700, 65, 80, 300);
+    QCOMPARE(s.state(), FlightDetector::LandingPhase);
+    const auto stop = s.fullStop(710);
+    QCOMPARE(s.state(), FlightDetector::Idle);
+    QVERIFY(s.takeoffs.isEmpty());
+    QCOMPARE(s.landings.size(), 1);
+    QCOMPARE(s.landings[0].airfield, u"EDTF"_s);
+    QCOMPARE(s.landings[0].time, at(700));
+    QCOMPARE(s.landings[0].coordinate, stop.coordinate);
+    QCOMPARE(s.landings[0].landingCount, 2);
+
+    // The aircraft has landed while the app was not running: the resumed
+    // flight ends as an outlanding does, or by a full stop at an airfield
+    Scenario landed;
+    landed.detector.resumeFlight(at(10), 0);
+    landed.fix(600, 0, 0, 20000);
+    landed.fix(660, 0, 0, 20000);
+    QCOMPARE(landed.state(), FlightDetector::Idle);
+    QCOMPARE(landed.landings.size(), 1);
+    QCOMPARE(landed.landings[0].time, at(600));
+    QCOMPARE(landed.landings[0].landingCount, 1);
+
+    Scenario parked;
+    parked.detector.resumeFlight(at(10), 0);
+    parked.fix(600, 0, 0);
+    QCOMPARE(parked.state(), FlightDetector::LandingPhase);
+    parked.fix(610, 0, 0); // the 60 s of the full stop start with the first fix of the landing phase
+    parked.fix(660, 0, 0);
+    QCOMPARE(parked.state(), FlightDetector::LandingPhase);
+    parked.fix(670, 0, 0);
+    QCOMPARE(parked.state(), FlightDetector::Idle);
+    QCOMPARE(parked.landings.size(), 1);
+    QCOMPARE(parked.landings[0].airfield, u"EDTF"_s);
+    QCOMPARE(parked.landings[0].landingCount, 1);
+
+    // The resumed flight knows its start time: the 18-hour limit counts from
+    // the takeoff
+    Scenario longFlight;
+    longFlight.terrainHeightFT = NaN;
+    longFlight.detector.resumeFlight(at(10), 0);
+    longFlight.fix(600, 60, 500, 20000);
+    longFlight.fix(11 + 18 * 3600, NaN, 0, 20500);
+    QCOMPARE(longFlight.state(), FlightDetector::Idle);
+
+    // A detector that is not idle does not resume, nor one without start time
+    Scenario busy;
+    busy.takeOff();
+    busy.fix(240, 65, 80, 300);
+    busy.fix(250, 20, 0);
+    busy.fix(260, 70, 250, 600);
+    busy.detector.resumeFlight(at(5), 7);
+    QCOMPARE(busy.detector.landingCount(), 1);
+
+    Scenario noStart;
+    noStart.detector.resumeFlight({}, 1);
+    QCOMPARE(noStart.state(), FlightDetector::Idle);
+    QVERIFY(noStart.signalOrder.isEmpty());
 }
 
 

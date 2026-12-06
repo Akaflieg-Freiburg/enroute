@@ -331,6 +331,20 @@ void Flightlog::AirplaneFlightDetector::resetDetection()
 }
 
 
+void Flightlog::AirplaneFlightDetector::resumeFlight(const QDateTime& startTime, int landingCount)
+{
+    if (m_detectionState != Idle || !startTime.isValid()) {
+        return;
+    }
+
+    clearPendingState();
+    m_pendingStartTime = startTime;
+    m_landingCount = qMax(landingCount, 0);
+    m_detectionState = InFlight;
+    emit detectionStateChanged();
+}
+
+
 void Flightlog::AirplaneFlightDetector::clearPendingState()
 {
     m_pendingDepartureICAO.clear();

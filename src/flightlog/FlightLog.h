@@ -24,6 +24,7 @@
 
 #include <QGeoPath>
 #include <QQmlEngine>
+#include <QStandardPaths>
 #include <QTimer>
 #include <QUuid>
 #include <QVariant>
@@ -546,6 +547,9 @@ private slots:
     // The recorder has created the track file of the flight in progress
     void onTrackFileStarted(const QString& trackFile);
 
+    // Write m_flightInProgressFile, if a flight is in progress
+    void saveFlightInProgress();
+
 private:
     Q_DISABLE_COPY_MOVE(FlightLog)
 
@@ -579,8 +583,32 @@ private:
     // flight list; this class persists a change before it changes the model.
     FlightLogModel* m_model {nullptr};
 
+    // No flight is in progress any more: clear m_currentFlightUuid and
+    // delete m_flightInProgressFile
+    void forgetFlightInProgress();
+
+    // At startup: if m_flightInProgressFile says that a flight was in
+    // progress when the app ended, and that was less than resumeWindowS ago,
+    // take the flight up again. The detector then ends it by its usual rules.
+    void resumeFlightInProgress();
+
     // UUID of the flight currently being recorded, or null if none
     QUuid m_currentFlightUuid;
+
+    // This file exists while a flight is in progress, so that the app can
+    // take the flight up again if it ends during the flight, see
+    // resumeFlightInProgress(). It holds the UUID of the flight, the landings
+    // counted so far, and the time when it was last written. It is written at
+    // takeoff, when the detector changes its state, and on every timeout of
+    // m_flightInProgressTimer.
+    const QString m_flightInProgressFile {QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + u"/flight-in-progress.json"_s};
+    QTimer m_flightInProgressTimer;
+
+    // A flight is resumed if the app was last seen alive, with the flight in
+    // progress, at most this long ago. If the aircraft has landed while the
+    // app was not running, the landing is logged at the restart, so this is
+    // also the largest error of that landing time.
+    static constexpr qint64 resumeWindowS = 10 * 60;
 
     // The flight as created at takeoff. Used at landing if it is not in the
     // list because it could not be saved at takeoff, and only if its UUID is

@@ -100,6 +100,20 @@ public:
      */
     void beginFlight(const Flight& flight);
 
+    /*! \brief Continue the track of a flight that was in progress when the
+     *  app ended
+     *
+     *  Call this instead of beginFlight() when the app resumes such a
+     *  flight. The recorder reads the points that are in the track file of
+     *  the flight, so that the track is shown on the map and the file can be
+     *  written anew if necessary, and writes every further point to the end
+     *  of that file. If the flight has no track file, this method is the
+     *  same as beginFlight().
+     *
+     *  @param flight The flight, as stored in the flight log
+     */
+    void resumeFlight(const Flight& flight);
+
     /*! \brief Complete the IGC file of the recorded track
      *
      *  Call this at the landing. If the track has been written to its file

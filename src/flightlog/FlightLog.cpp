@@ -21,7 +21,10 @@
 #include <QDateTime>
 #include <QFile>
 #include <QGeoPath>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QSet>
 #include <QTimeZone>
 
@@ -149,6 +152,10 @@ Flightlog::FlightLog::FlightLog(QObject *parent)
     // it is recorded. Note the file in the flight as soon as it exists.
     connect(m_recorder.get(), &FlightRecorder::trackFileStarted, this, &FlightLog::onTrackFileStarted);
 
+    // Keep the note of the flight in progress up to date
+    m_flightInProgressTimer.setInterval(60 * 1000); // once a minute
+    connect(&m_flightInProgressTimer, &QTimer::timeout, this, &FlightLog::saveFlightInProgress);
+
     // Forward live track updates to the map when no saved track is selected
     connect(m_recorder.get(), &FlightRecorder::trackGeoPathChanged, this, [this]() {
         if (m_displayedTrackFile.isEmpty()) {
@@ -224,6 +231,9 @@ void Flightlog::FlightLog::deferredInitialization()
                 }
             });
 #endif
+
+    // Take up a flight that was in progress when the app ended
+    resumeFlightInProgress();
 
     // If auto-detection was already enabled (persisted setting), start the service now.
     // Do not show a permission dialog here: main.qml requests location access at
@@ -355,7 +365,7 @@ bool Flightlog::FlightLog::removeFlight(const QString& uuid)
 
     // If the in-progress flight is being removed, reset tracking
     if (flight.uuid() == m_currentFlightUuid) {
-        m_currentFlightUuid = {};
+        forgetFlightInProgress();
         if (m_detector != nullptr && m_detector->detectionState() != FlightDetector::Idle) {
             m_detector->resetDetection();
         }
@@ -402,7 +412,7 @@ bool Flightlog::FlightLog::removeFlights(const QStringList& uuids)
             hideTrack();
         }
         if (flight.uuid() == m_currentFlightUuid) {
-            m_currentFlightUuid = {};
+            forgetFlightInProgress();
             if (m_detector != nullptr && m_detector->detectionState() != FlightDetector::Idle) {
                 m_detector->resetDetection();
             }
@@ -431,7 +441,7 @@ bool Flightlog::FlightLog::clearFlights()
         m_detector->resetDetection();
     }
     if (!m_currentFlightUuid.isNull()) {
-        m_currentFlightUuid = {};
+        forgetFlightInProgress();
         m_recorder->clearTrack();
     }
     for (auto& flight : flights) {
@@ -994,7 +1004,91 @@ void Flightlog::FlightLog::onDetectionStateChanged()
         m_displayedTrackPath = {};
         emit displayedTrackPathChanged();
     }
+    // A touch-and-go changes the landing count of the flight in progress
+    saveFlightInProgress();
     emit detectionStateChanged();
+}
+
+
+void Flightlog::FlightLog::saveFlightInProgress()
+{
+    if (m_currentFlightUuid.isNull() || (m_detector == nullptr)) {
+        return;
+    }
+    const auto state = m_detector->detectionState();
+    if ((state != FlightDetector::InFlight) && (state != FlightDetector::LandingPhase)) {
+        return;
+    }
+
+    QJsonObject json;
+    json[u"uuid"_s] = m_currentFlightUuid.toString(QUuid::WithoutBraces);
+    json[u"landingCount"_s] = m_detector->landingCount();
+    json[u"lastSeen"_s] = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
+
+    // If the file cannot be written, the flight is not resumed after the app
+    // has ended. The flight log itself is not affected.
+    QSaveFile file(m_flightInProgressFile);
+    if (!file.open(QIODevice::WriteOnly)) {
+        return;
+    }
+    file.write(QJsonDocument(json).toJson(QJsonDocument::Compact));
+    file.commit();
+}
+
+
+void Flightlog::FlightLog::forgetFlightInProgress()
+{
+    m_currentFlightUuid = {};
+    m_flightInProgressTimer.stop();
+    QFile::remove(m_flightInProgressFile);
+}
+
+
+void Flightlog::FlightLog::resumeFlightInProgress()
+{
+    QFile file(m_flightInProgressFile);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return;
+    }
+    const auto json = QJsonDocument::fromJson(file.readAll()).object();
+    file.close();
+
+    // The file has served its purpose. A resumed flight writes it anew.
+    QFile::remove(m_flightInProgressFile);
+
+    const auto uuid = QUuid::fromString(json[u"uuid"_s].toString());
+    const auto lastSeen = QDateTime::fromString(json[u"lastSeen"_s].toString(), Qt::ISODate);
+    const auto landingCount = json[u"landingCount"_s].toInt();
+    if (uuid.isNull() || !lastSeen.isValid()) {
+        return;
+    }
+
+    // Do not resume a flight that the app has not seen for long: the aircraft
+    // may have landed long ago, and the detector would log the landing now.
+    // The flight then stays in the log without landing time, for the pilot to
+    // complete.
+    const auto age = lastSeen.secsTo(QDateTime::currentDateTimeUtc());
+    if ((age < 0) || (age > resumeWindowS)) {
+        return;
+    }
+    if ((m_detector == nullptr) || !GlobalObject::globalSettings()->autoFlightDetection()) {
+        return;
+    }
+    const auto row = m_model->row(uuid);
+    if (row < 0) {
+        return;
+    }
+    const auto flight = m_model->flights().at(row);
+    if (!flight.startTime().isValid() || flight.landingTime().isValid()) {
+        return;
+    }
+
+    m_currentFlightUuid = uuid;
+    m_takeoffFlight = flight;
+    m_recorder->resumeFlight(flight);
+    // Emits detectionStateChanged(), which writes the file
+    m_detector->resumeFlight(flight.startTime(), landingCount);
+    m_flightInProgressTimer.start();
 }
 
 
@@ -1021,6 +1115,10 @@ void Flightlog::FlightLog::onTakeoffDetected(const QString& departureICAO,
     // From now on, the recorder writes the track to its file as it is
     // recorded. It reports the file through onTrackFileStarted().
     m_recorder->beginFlight(flight);
+
+    // Note that a flight is in progress, see resumeFlightInProgress()
+    saveFlightInProgress();
+    m_flightInProgressTimer.start();
 
 #ifdef Q_OS_ANDROID
     // Post a notification with sound so the pilot knows takeoff was detected,
@@ -1123,7 +1221,7 @@ void Flightlog::FlightLog::onLandingDetected(const QString& arrivalICAO,
     }
 
     // Flight recording is complete
-    m_currentFlightUuid = {};
+    forgetFlightInProgress();
 
     emit landingDetected(timeStr);
 
@@ -1229,7 +1327,7 @@ void Flightlog::FlightLog::onAutoFlightDetectionChanged([[maybe_unused]] bool us
         // the pilot can edit it manually.
         if (!m_currentFlightUuid.isNull()) {
             m_recorder->clearTrack();
-            m_currentFlightUuid = {};
+            forgetFlightInProgress();
             if (m_displayedTrackFile.isEmpty()) {
                 // Was showing the live trace — tell the map it's gone
                 emit displayedTrackPathChanged();

@@ -180,6 +180,31 @@ public:
      */
     virtual void resetDetection() = 0;
 
+    /*! \brief Number of landings counted so far in the flight in progress
+     *
+     *  These are the touch-and-goes of the flight. The landing that ends the
+     *  flight is not included; landingDetected() reports the total.
+     *
+     *  @returns The number of landings, 0 if no flight is in progress
+     */
+    [[nodiscard]] virtual int landingCount() const = 0;
+
+    /*! \brief Resume a flight that was in progress when the app ended
+     *
+     *  Puts an idle detector into the InFlight state, as if it had detected
+     *  the takeoff of the flight itself. It emits detectionStateChanged(),
+     *  but not takeoffDetected(): the takeoff has been reported before the
+     *  app ended. From then on, the detector ends the flight by its usual
+     *  rules.
+     *
+     *  Does nothing unless the detection state is Idle and the start time is
+     *  valid.
+     *
+     *  @param startTime The takeoff time of the flight
+     *  @param landingCount The landings counted so far, see landingCount()
+     */
+    virtual void resumeFlight(const QDateTime& startTime, int landingCount) = 0;
+
 signals:
     /*! \brief Emitted when the detection state changes
      *

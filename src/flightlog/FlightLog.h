@@ -548,10 +548,10 @@ private:
     // Install signal connections for the given detector
     void connectDetector(FlightDetector* detector);
 
-    // Ground speed above which the aircraft is taken to be flying. This is
-    // the minimum speed of the current aircraft, or defaultTakeoffSpeedKMH
-    // if the aircraft has none configured. The flight detector gets it as
-    // FlightDetector::Input::takeoffSpeed.
+    // Ground speed above which currentAirfield() takes the aircraft to be
+    // flying. This is the minimum speed of the current aircraft, or
+    // defaultTakeoffSpeedKMH if the aircraft has none configured. The flight
+    // detector has its own speeds, see AirplaneFlightDetector.
     [[nodiscard]] static auto takeoffSpeed() -> Units::Speed;
 
     // Takeoff speed for an aircraft without configured minimum speed

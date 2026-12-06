@@ -97,8 +97,13 @@ public:
          */
         Units::Distance altitudeAGL;
 
-        /*! \brief Ground speed above which the aircraft is taken to be flying */
-        Units::Speed takeoffSpeed;
+        /*! \brief Minimum speed of the aircraft
+         *
+         *  This is an airspeed, as configured for the aircraft. Not finite if
+         *  the aircraft has none configured. A detector derives from it the
+         *  ground speeds that it compares the fix with.
+         */
+        Units::Speed minimumSpeed;
     };
 
     /*! \brief An airfield, as a detector sees it */
@@ -144,8 +149,8 @@ public:
      *  Called on every position update when auto-detection is enabled.
      *  Subclasses implement the state machine transitions here.
      *
-     *  An input without valid timestamp, without valid coordinate or without
-     *  finite takeoff speed is ignored.
+     *  An input without valid timestamp or without valid coordinate is
+     *  ignored.
      *
      *  @param input The position fix
      */

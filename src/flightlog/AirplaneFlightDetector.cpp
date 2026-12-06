@@ -50,13 +50,22 @@ auto Flightlog::AirplaneFlightDetector::airfieldNear(const QGeoCoordinate& posit
 
 void Flightlog::AirplaneFlightDetector::process(const Input& input)
 {
-    if (!input.timestamp.isValid() || !input.coordinate.isValid() || !input.takeoffSpeed.isFinite()) {
+    if (!input.timestamp.isValid() || !input.coordinate.isValid()) {
         return;
     }
 
     const auto groundSpeed = input.groundSpeed;
     const auto altitudeAMSL = input.altitudeAMSL;
-    const auto takeoffSpeed = input.takeoffSpeed;
+
+    // The two ground speeds that the fix is compared with, see the class
+    // documentation. The ground speed is the airspeed minus the headwind, and
+    // the wind is not known. The moving speed is therefore well below the
+    // speeds that the aircraft flies at, so that a takeoff into a headwind is
+    // still seen.
+    const bool hasMinimumSpeed = input.minimumSpeed.isFinite();
+    const auto defaultSpeed = Units::Speed::fromKMH(defaultSpeedKMH);
+    const auto movingSpeed = hasMinimumSpeed ? movingSpeedFactor * input.minimumSpeed : defaultSpeed;
+    const auto touchdownSpeed = hasMinimumSpeed ? input.minimumSpeed : defaultSpeed;
 
     switch (m_detectionState) {
 
@@ -67,7 +76,7 @@ void Flightlog::AirplaneFlightDetector::process(const Input& input)
         }
 
         // Speed must exceed takeoff threshold
-        if (groundSpeed < takeoffSpeed) {
+        if (groundSpeed < movingSpeed) {
             return;
         }
 
@@ -99,7 +108,7 @@ void Flightlog::AirplaneFlightDetector::process(const Input& input)
     case TakeoffPhase: {
         // Abort takeoff detection if speed drops significantly
         // or if more than 1 minute has elapsed without altitude confirmation
-        if ((groundSpeed.isFinite() && groundSpeed < takeoffAbortSpeedFactor * takeoffSpeed)
+        if ((groundSpeed.isFinite() && groundSpeed < takeoffAbortSpeedFactor * movingSpeed)
             || (m_pendingStartTime.isValid() && m_pendingStartTime.secsTo(input.timestamp) > takeoffConfirmTimeoutS)) {
             resetDetection();
             return;
@@ -135,7 +144,7 @@ void Flightlog::AirplaneFlightDetector::process(const Input& input)
         // headwind — so low speed is only trusted close to the ground.
         const auto altAGL = input.altitudeAGL;
         const bool nearGround = altAGL.isFinite() && altAGL < Units::Distance::fromFT(landingAltitudeAGLFT);
-        const bool lowSpeed = groundSpeed.isFinite() && groundSpeed < takeoffSpeed;
+        const bool lowSpeed = groundSpeed.isFinite() && groundSpeed < movingSpeed;
         if (nearGround && lowSpeed) {
             if (!m_lowSpeedEntryTime.isValid()) {
                 m_lowSpeedEntryTime = input.timestamp;
@@ -159,7 +168,7 @@ void Flightlog::AirplaneFlightDetector::process(const Input& input)
         // above the minimum, so it won't be affected.
         if (m_pendingStartTime.isValid()
             && m_pendingStartTime.secsTo(input.timestamp) > static_cast<qint64>(maxFlightDurationH * 3600)
-            && (!groundSpeed.isFinite() || groundSpeed < takeoffSpeed)) {
+            && (!groundSpeed.isFinite() || groundSpeed < movingSpeed)) {
             endFlight(input.timestamp, input.coordinate);
             return;
         }
@@ -198,13 +207,13 @@ void Flightlog::AirplaneFlightDetector::process(const Input& input)
 
     case LandingPhase: {
         // A full stop ends the flight: the aircraft has not been faster than
-        // the takeoff speed for landingConfirmTimeoutS. A single slow fix is
+        // the moving speed for landingConfirmTimeoutS. A single slow fix is
         // not enough. In a touch-and-go the aircraft is slow during the roll
         // and takes off again, and that is one more landing of the same
         // flight, see below. A fix without ground speed counts as slow, so
         // that a flight without speed data still ends.
-        const bool fast = groundSpeed.isFinite() && !(groundSpeed < takeoffSpeed);
-        if (groundSpeed.isFinite() && !fast) {
+        const bool fast = groundSpeed.isFinite() && !(groundSpeed < movingSpeed);
+        if (groundSpeed.isFinite() && groundSpeed < touchdownSpeed) {
             m_slowInLandingPhase = true;
         }
         if (fast) {
@@ -247,10 +256,10 @@ void Flightlog::AirplaneFlightDetector::process(const Input& input)
         }
         if (flightGoesOn) {
             // Count a landing only if there is evidence of a touchdown: a
-            // ground speed below the takeoff speed during this landing
+            // ground speed below the touchdown speed during this landing
             // phase. A go-around, a low pass and a flight past the airfield
             // do not have it. Neither does a touch-and-go whose roll stays
-            // above the takeoff speed; GPS data cannot tell it from a
+            // above the touchdown speed; GPS data cannot tell it from a
             // go-around, and a logbook must not show landings that did not
             // happen.
             if (m_slowInLandingPhase) {

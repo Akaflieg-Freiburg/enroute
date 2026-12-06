@@ -1135,7 +1135,7 @@ void Flightlog::FlightLog::onPositionUpdated()
     }
 
     // The detector does not see the position provider, see FlightDetector.
-    // Hand it the fix, and the takeoff speed of the current aircraft.
+    // Hand it the fix, and the minimum speed of the current aircraft.
     if (!info.isValid()) {
         return;
     }
@@ -1144,7 +1144,7 @@ void Flightlog::FlightLog::onPositionUpdated()
                          .groundSpeed = info.groundSpeed(),
                          .altitudeAMSL = info.trueAltitudeAMSL(),
                          .altitudeAGL = info.trueAltitudeAGL(),
-                         .takeoffSpeed = takeoffSpeed()});
+                         .minimumSpeed = GlobalObject::navigator()->aircraft().minimumSpeed()});
 }
 
 

@@ -115,7 +115,7 @@ public:
         FlightDetector::Input input;
         input.timestamp = at(seconds);
         input.coordinate = origin.atDistanceAndAzimuth(distanceM, 0.0);
-        input.takeoffSpeed = takeoffSpeed;
+        input.minimumSpeed = minimumSpeed;
         if (std::isfinite(speedKN)) {
             input.groundSpeed = Units::Speed::fromKN(speedKN);
         }
@@ -152,7 +152,7 @@ public:
     [[nodiscard]] auto state() const { return detector.detectionState(); }
 
     // The world. Change these before feeding fixes.
-    Units::Speed takeoffSpeed {Units::Speed::fromKMH(50.0)}; // 27 kn
+    Units::Speed minimumSpeed {};                           // minimum speed of the aircraft; not finite: none, the detector then compares with 50 km/h (27 kn)
     double terrainHeightFT {0.0};                           // height of the terrain above the elevation of the origin; NaN: no terrain data
     QGeoCoordinate origin {EDTF.coordinate};
 
@@ -196,14 +196,18 @@ private slots:
     void leavingAirfieldLowAndFast();
     void landingWithoutGroundSpeed();
     void goAroundIsNotALanding();
+    void speedsOfAircraftWithMinimumSpeed();
+    void takeoffIntoHeadwind();
+    void stopAndGoIntoHeadwind();
+    void touchdownEvidenceUsesMinimumSpeed();
+    void outlandingUsesMovingSpeed();
 
     // Known defects, see FlightLog-review.md
-    void finding11_takeoffIntoHeadwind();
     void smallerPoint_airfieldWithoutElevation();
 
 private:
     // Helper of touchAndGoIsOneFlight
-    static QList<int> landingCountsOfPattern(const QList<std::tuple<int, double, double>>& touchAndGo);
+    static QList<int> landingCountsOfPattern(const QList<std::tuple<int, double, double>>& touchAndGo, Units::Speed minimumSpeed = {});
 };
 
 
@@ -370,7 +374,6 @@ void tst_AirplaneFlightDetector::invalidInputIsIgnored()
     input.coordinate = EDTF.coordinate;
     input.groundSpeed = Units::Speed::fromKN(40);
     input.altitudeAMSL = Units::Distance::fromM(244);
-    input.takeoffSpeed = s.takeoffSpeed;
 
     auto noTime = input;
     noTime.timestamp = {};
@@ -382,12 +385,8 @@ void tst_AirplaneFlightDetector::invalidInputIsIgnored()
     s.detector.process(noCoordinate);
     QCOMPARE(s.state(), FlightDetector::Idle);
 
-    auto noTakeoffSpeed = input;
-    noTakeoffSpeed.takeoffSpeed = {};
-    s.detector.process(noTakeoffSpeed);
-    QCOMPARE(s.state(), FlightDetector::Idle);
-
-    // The complete input does start the takeoff phase
+    // The complete input does start the takeoff phase. The aircraft has no
+    // minimum speed, which is in order.
     s.detector.process(input);
     QCOMPARE(s.state(), FlightDetector::TakeoffPhase);
 }
@@ -583,9 +582,10 @@ void tst_AirplaneFlightDetector::fullStopNeedsSixtySeconds()
 // argument holds the fixes of the touch-and-go, as (seconds, speedKN,
 // heightFT), between the final approach at 240 s and the climb-out. Returns
 // the landing count of every flight that the detector reports.
-QList<int> tst_AirplaneFlightDetector::landingCountsOfPattern(const QList<std::tuple<int, double, double>>& touchAndGo)
+QList<int> tst_AirplaneFlightDetector::landingCountsOfPattern(const QList<std::tuple<int, double, double>>& touchAndGo, Units::Speed minimumSpeed)
 {
     Scenario s;
+    s.minimumSpeed = minimumSpeed;
     s.takeOff();
     s.fix(120, 90, 1000, 1500); // downwind
     s.fix(240, 65, 80, 300);    // final, less than 100 ft above the airfield
@@ -778,23 +778,109 @@ void tst_AirplaneFlightDetector::goAroundIsNotALanding()
 }
 
 
-void tst_AirplaneFlightDetector::finding11_takeoffIntoHeadwind()
+void tst_AirplaneFlightDetector::speedsOfAircraftWithMinimumSpeed()
+{
+    // Minimum speed 60 kn: the takeoff phase starts at half of it, and is
+    // aborted below a quarter of it
+    Scenario s;
+    s.minimumSpeed = Units::Speed::fromKN(60.0);
+    s.fix(0, 29, 0);
+    QCOMPARE(s.state(), FlightDetector::Idle);
+    s.fix(5, 31, 0, 50);
+    QCOMPARE(s.state(), FlightDetector::TakeoffPhase);
+    s.fix(10, 16, 0, 100);
+    QCOMPARE(s.state(), FlightDetector::TakeoffPhase);
+    s.fix(15, 14, 0, 150);
+    QCOMPARE(s.state(), FlightDetector::Idle);
+}
+
+
+void tst_AirplaneFlightDetector::takeoffIntoHeadwind()
 {
     // Minimum speed 80 km/h (43 kn). The aircraft climbs at 60 kn airspeed
     // into 30 kn of wind, so its ground speed is 30 kn until it turns.
     Scenario s;
-    s.takeoffSpeed = Units::Speed::fromKMH(80.0);
+    s.minimumSpeed = Units::Speed::fromKMH(80.0);
     s.fix(0, 5, 0);
     s.fix(10, 25, 0, 50);
+    QCOMPARE(s.state(), FlightDetector::TakeoffPhase);
     s.fix(20, 30, 100, 200);
     s.fix(40, 30, 400, 500);
+    QCOMPARE(s.state(), FlightDetector::InFlight);
     s.fix(70, 30, 800, 950);
     s.fix(100, 30, 1200, 1400);
     s.fix(130, 90, 1500, 1000); // downwind turn
     s.fix(600, 100, 3000, 15000);
 
-    QEXPECT_FAIL("", "Finding 11: ground speed is compared with the minimum airspeed", Continue);
     QCOMPARE(s.takeoffs.size(), 1);
+    QCOMPARE(s.takeoffs[0].time, at(10));
+    QVERIFY(s.landings.isEmpty());
+}
+
+
+void tst_AirplaneFlightDetector::stopAndGoIntoHeadwind()
+{
+    // Minimum speed 60 kn. After a stop of 40 s on the runway, the aircraft
+    // takes off into a headwind and stays below 60 kn over the ground. It is
+    // moving again, so this is no full stop.
+    Scenario s;
+    s.minimumSpeed = Units::Speed::fromKN(60.0);
+    s.takeOff();
+    s.fix(240, 65, 80, 300);
+    s.fix(250, 20, 0);
+    s.fix(260, 0, 0);
+    s.fix(290, 0, 0);
+    s.fix(300, 35, 0, 50);
+    s.fix(320, 40, 100, 300);
+    QCOMPARE(s.state(), FlightDetector::LandingPhase);
+    QVERIFY(s.landings.isEmpty());
+    s.fix(330, 40, 250, 500);
+    QCOMPARE(s.state(), FlightDetector::InFlight);
+
+    s.fix(500, 65, 80, 300);
+    s.fullStop(510);
+    QCOMPARE(s.takeoffs.size(), 1);
+    QCOMPARE(s.landings.size(), 1);
+    QCOMPARE(s.landings[0].landingCount, 2);
+}
+
+
+void tst_AirplaneFlightDetector::touchdownEvidenceUsesMinimumSpeed()
+{
+    // Minimum speed 55 kn, so the moving speed is 27.5 kn
+    const auto minimumSpeed = Units::Speed::fromKN(55.0);
+
+    // A touch-and-go with a roll at 45 kn. That is below the minimum speed,
+    // and counts as a landing, although the aircraft keeps moving.
+    QCOMPARE(landingCountsOfPattern({{250, 45, 0}}, minimumSpeed), QList<int> {2});
+
+    // A go-around at 65 kn is not a landing
+    QCOMPARE(landingCountsOfPattern({{250, 65, 50}}, minimumSpeed), QList<int> {1});
+}
+
+
+void tst_AirplaneFlightDetector::outlandingUsesMovingSpeed()
+{
+    // Minimum speed 55 kn. The aircraft flies low and at 40 kn over the
+    // ground for more than 60 s, for instance into a headwind. It is below
+    // its minimum speed, but it is moving, and has not landed.
+    Scenario s;
+    s.minimumSpeed = Units::Speed::fromKN(55.0);
+    s.takeOff();
+    s.fix(600, 60, 500, 20000);
+    s.fix(700, 40, 20, 20500);
+    s.fix(730, 40, 20, 21100);
+    s.fix(760, 40, 20, 21700);
+    QCOMPARE(s.state(), FlightDetector::InFlight);
+    QVERIFY(s.landings.isEmpty());
+
+    // Below the moving speed, it has
+    s.fix(800, 10, 0, 22000);
+    s.fix(830, 0, 0, 22050);
+    s.fix(860, 0, 0, 22050);
+    QCOMPARE(s.state(), FlightDetector::Idle);
+    QCOMPARE(s.landings.size(), 1);
+    QCOMPARE(s.landings[0].time, at(800));
 }
 
 

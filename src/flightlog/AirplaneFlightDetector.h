@@ -32,12 +32,26 @@ namespace Flightlog {
  *  (airplanes, motor gliders, etc.). It uses ground speed, altitude AGL,
  *  and proximity to ICAO airfields to detect takeoff and landing.
  *
- *  Detection criteria:
- *  The takeoff speed below is Input::takeoffSpeed. FlightLog passes the
- *  minimum speed of the current aircraft, or 50 km/h if the aircraft has none
- *  configured.
+ *  The detector compares the ground speed with two speeds that it derives
+ *  from the minimum speed of the aircraft, Input::minimumSpeed.
  *
- *  - **Takeoff**: Ground speed exceeds the takeoff speed within 5 km of an
+ *  - The **moving speed** is half the minimum speed. At or above it, the
+ *    aircraft is taken to be in its takeoff roll or flying; below it, to be
+ *    standing or taxiing. The minimum speed is an airspeed, and the ground
+ *    speed is lower by the headwind, which the detector does not know. With
+ *    the factor one half, a takeoff into a headwind of up to half the
+ *    minimum speed, and more for an aircraft that climbs faster than its
+ *    minimum speed, is still detected.
+ *  - The **touchdown speed** is the minimum speed. A ground speed below it
+ *    during the landing phase is taken as evidence that the aircraft has
+ *    touched down. It is not lowered: at half the minimum speed, hardly any
+ *    roll of a touch-and-go would count.
+ *
+ *  For an aircraft without minimum speed, both are 50 km/h.
+ *
+ *  Detection criteria:
+ *
+ *  - **Takeoff**: Ground speed reaches the moving speed within 5 km of an
  *    airfield, confirmed by altitude gain of at least 200 ft above airfield
  *    elevation within 60 seconds. Where terrain elevation data is available,
  *    the confirmation also needs 200 ft above the terrain directly
@@ -46,10 +60,10 @@ namespace Flightlog {
  *  - **Landing (near a charted airfield)**: Altitude below 100 ft above
  *    airfield elevation within 5 km of an airfield starts the landing phase.
  *    The landing is confirmed, and the flight ends, when the aircraft has
- *    then not been faster than the takeoff speed for 60 seconds. The landing
+ *    then been below the moving speed for 60 seconds. The landing
  *    time is the start of the landing phase.
  *  - **Landing (anywhere, e.g. an outlanding)**: Ground speed below the
- *    takeoff speed, sustained for 60 seconds, while
+ *    moving speed, sustained for 60 seconds, while
  *    below 100 ft above the terrain directly underneath (from elevation
  *    data, not tied to any airfield). This is what lets an outlanding away
  *    from any charted airfield still be detected automatically and
@@ -63,11 +77,11 @@ namespace Flightlog {
  *    airfield, continues the same flight. Pattern work therefore gives one
  *    flight with several landings. A short slow stretch during the roll does
  *    not end the flight. The landing count goes up by one only if the ground
- *    speed was below the takeoff speed at some fix of the landing phase,
+ *    speed was below the touchdown speed at some fix of the landing phase,
  *    which is taken as evidence of a touchdown. A go-around or a low pass is
- *    not counted. A touch-and-go whose roll stays above the takeoff speed is
- *    not counted either, because it cannot be told from a go-around.
- *  - **Abort**: Speed drops below half the takeoff threshold or 60 seconds
+ *    not counted. A touch-and-go whose roll stays above the touchdown speed
+ *    is not counted either, because it cannot be told from a go-around.
+ *  - **Abort**: Speed drops below half the moving speed or 60 seconds
  *    elapse in TakeoffPhase without altitude confirmation.
  */
 class AirplaneFlightDetector : public FlightDetector
@@ -116,7 +130,7 @@ private:
     int m_landingCount {0};
 
     // True if a fix of the current landing phase had a ground speed below
-    // the takeoff speed: evidence of a touchdown
+    // the touchdown speed: evidence of a touchdown
     bool m_slowInLandingPhase {false};
 
     // When sustained low ground speed was first observed. During InFlight,
@@ -131,7 +145,9 @@ private:
     static constexpr double altitudeGainFT = 200.0;             ///< Minimum altitude above airfield elevation (and above the terrain, where known) to confirm takeoff
     static constexpr double landingAltitudeAGLFT = 100.0;       ///< Maximum altitude above airfield elevation (or terrain, for the airfield-independent outlanding check) to detect landing
     static constexpr double maxTakeoffAltitudeAGLFT = 500.0;    ///< Maximum altitude above airfield to consider a takeoff
-    static constexpr double takeoffAbortSpeedFactor = 0.5;      ///< Speed drop factor to abort takeoff detection
+    static constexpr double movingSpeedFactor = 0.5;            ///< Moving speed, as a fraction of the minimum speed of the aircraft
+    static constexpr double defaultSpeedKMH = 50.0;             ///< Moving speed and touchdown speed for an aircraft without minimum speed
+    static constexpr double takeoffAbortSpeedFactor = 0.5;      ///< Abort takeoff detection below this fraction of the moving speed
     static constexpr double maxFlightDurationH = 18.0;          ///< Last-resort auto-end after this many hours InFlight, for when even the outlanding check can't confirm a landing (e.g. no terrain data for the region)
     static constexpr qint64 takeoffConfirmTimeoutS = 60;        ///< Abort takeoff detection if no altitude gain after this many seconds
     static constexpr qint64 landingConfirmTimeoutS = 60;        ///< Confirm landing (near an airfield, or the airfield-independent outlanding check) if speed stays low for this many seconds

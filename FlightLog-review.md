@@ -290,7 +290,15 @@ confirm.
 
 ### 11. Ground speed is compared with the aircraft's minimum speed
 
-- [ ] Open
+- [x] Done. The detector gets the minimum speed of the aircraft
+  (`FlightDetector::Input::minimumSpeed`) and derives two ground speeds from
+  it. The moving speed, half the minimum speed, is used to start the takeoff
+  phase, for the outlanding rule and for the full stop; the takeoff phase is
+  aborted below half of it. The touchdown speed, the minimum speed itself, is
+  used for the evidence of a touchdown (finding 10). For an aircraft without
+  minimum speed, both are 50 km/h, as before. The factor one half is a choice,
+  not a measured value. A go-around into a headwind that brings the ground
+  speed below the minimum speed is still counted as a landing.
 
 `takeoffSpeed()` returns the aircraft's minimum speed, which is an airspeed,
 and compares it with ground speed. A slow aircraft that takes off into a strong
@@ -321,8 +329,8 @@ use the wind estimate if the app has one.
   `FlightDetector::Input` and finds airfields through a function that
   `FlightLog` supplies; it no longer reads the clock, `GlobalObject` or
   `FlightLog`. `tests/tst_AirplaneFlightDetector.cpp` drives it with constructed
-  flights (`ctest`). Finding 11 has a test that states the wanted
-  behaviour and is marked `QEXPECT_FAIL`. Replay of recorded IGC files is not
+  flights (`ctest`). The tests for findings 7–11 state the
+  behaviour that was decided and pass. Replay of recorded IGC files is not
   implemented: there are no recordings from an independent logger yet, and
   `trackFromIGC()` is still part of `FlightRecorder`.
 

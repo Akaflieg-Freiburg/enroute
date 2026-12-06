@@ -883,6 +883,15 @@ auto Flightlog::FlightLog::displayedTrackPath() const -> QGeoPath
         return {};
     }
 
+    // The live trace is shown once the takeoff is confirmed. The recorder
+    // has points during the takeoff phase as well, but most takeoff phases
+    // end without a takeoff: a fast taxi, or a car near an airfield. Their
+    // trace would appear on the map and vanish again.
+    const auto state = detectionState();
+    if ((state != FlightDetector::InFlight) && (state != FlightDetector::LandingPhase)) {
+        return {};
+    }
+
     // Live recording track (empty if not recording)
     return m_recorder->trackGeoPath();
 }
@@ -999,9 +1008,20 @@ void Flightlog::FlightLog::onDetectionStateChanged()
     if (m_detector == nullptr) {
         return;
     }
-    if (m_detector->detectionState() == FlightDetector::InFlight) {
+    const auto state = m_detector->detectionState();
+    if (state == FlightDetector::Idle) {
+        // An idle detector means that there is no live track. A takeoff
+        // phase that ends without a takeoff leaves points in the recorder;
+        // discard them. At a landing, onLandingDetected() has run before and
+        // has saved and cleared the track already.
+        m_recorder->clearTrack();
+    }
+    if (state == FlightDetector::InFlight) {
         m_displayedTrackFile.clear();
         m_displayedTrackPath = {};
+    }
+    // The live trace depends on the state, see displayedTrackPath()
+    if (m_displayedTrackFile.isEmpty()) {
         emit displayedTrackPathChanged();
     }
     // A touch-and-go changes the landing count of the flight in progress

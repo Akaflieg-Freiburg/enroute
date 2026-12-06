@@ -50,7 +50,10 @@ namespace Flightlog {
  *  is recorded. If the app dies during the flight, the file holds the track
  *  up to the last recorded point.
  *
- *  - **TakeoffPhase → abort (Idle)**: Track is discarded on next cycle.
+ *  - **TakeoffPhase → abort (Idle)**: The points of the takeoff phase stay
+ *    in the recorder until the next takeoff phase starts. FlightLog calls
+ *    clearTrack() whenever the detector returns to Idle, so that they do
+ *    not stay.
  *  - **LandingPhase → Idle**: Recording ends. Track saving is handled
  *    externally by FlightLog::onLandingDetected.
  *  - **LandingPhase → InFlight**: Touch-and-go. FlightLog must call

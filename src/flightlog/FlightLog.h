@@ -111,6 +111,8 @@ public:
      *
      *  Returns the geo path of the selected saved track, or the live
      *  recording track if in flight and no saved track is selected.
+     *  The live track is shown from the confirmed takeoff on, and then
+     *  includes the takeoff roll; it is not shown during the takeoff phase.
      *  Empty when no track is displayed.
      */
     Q_PROPERTY(QGeoPath displayedTrackPath READ displayedTrackPath NOTIFY displayedTrackPathChanged)

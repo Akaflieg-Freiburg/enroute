@@ -155,7 +155,11 @@ swipes the app away):
 
 ### 4. A stale trace stays on the map after an aborted takeoff phase
 
-- [ ] Open
+- [x] Done. `FlightLog::onDetectionStateChanged()` clears the recorder whenever
+  the detector returns to `Idle`. In addition, the live trace is shown only
+  from the confirmed takeoff on, and then includes the takeoff roll; a takeoff
+  phase that ends without a takeoff does not show a line at all. The recorder
+  still learns the detector's state by polling, see finding 15.
 
 **By reading.**
 

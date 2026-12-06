@@ -180,7 +180,9 @@ detector returns to `Idle` without a takeoff. See also finding 15.
 
 ### 5. The saved track is shown after landing, whatever the trace setting
 
-- [ ] Open
+- [x] Done. At the landing, the saved track is put on the map only if "Show
+  live flight trace on map" is on. With the setting off, no line appears; the
+  track is saved as before and can be shown from the flight log page.
 
 **By reading.**
 

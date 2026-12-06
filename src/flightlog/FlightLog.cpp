@@ -1214,9 +1214,16 @@ void Flightlog::FlightLog::onLandingDetected(const QString& arrivalICAO,
         // linger in RAM or remain visible on the map.
         if (trackRecording()) {
             if (m_recorder->saveTrack(flight)) {
-                // Cache the geo path for map display, then free recorder RAM
-                m_displayedTrackPath = m_recorder->trackGeoPath();
-                m_displayedTrackFile = m_displayedTrackPath.path().isEmpty() ? QString{} : flight.trackFile();
+                // Keep on the map what the pilot has seen there during the
+                // flight: if the live trace was shown, show the saved track
+                // from now on. Cache the geo path for that, then free
+                // recorder RAM. If the live trace was not shown, do not make
+                // a line appear at the landing; the pilot can show the track
+                // from the flight log page.
+                if (showCurrentFlightTrace()) {
+                    m_displayedTrackPath = m_recorder->trackGeoPath();
+                    m_displayedTrackFile = m_displayedTrackPath.path().isEmpty() ? QString{} : flight.trackFile();
+                }
             } else {
                 emit saveError(tr("The GPS track of the flight from %1 could not be saved. The flight is in the log without a track.").arg(flight.departureICAO()));
             }

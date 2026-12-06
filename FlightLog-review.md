@@ -311,13 +311,18 @@ use the wind estimate if the app has one.
 
 ### Smaller points
 
-- [ ] An airfield without elevation: the "already well above the airfield"
+- [x] An airfield without elevation: the "already well above the airfield"
   test is skipped (lines 66-70), `m_pendingDepartureElevation` is not finite,
   the takeoff can never be confirmed, and the state flips between `Idle` and
   `TakeoffPhase` every 60 s.
-- [ ] `detectionStateChanged()` is emitted before `takeoffDetected()` and
+  Done: the detector ignores an airfield without elevation. The app never
+  hands it one: `Waypoint::isValid()` rejects an airfield without `ELE`, and
+  the lookup in `FlightLog` returns nothing for an invalid waypoint.
+- [x] `detectionStateChanged()` is emitted before `takeoffDetected()` and
   `landingDetected()`, so a QML binding on the state runs before the model is
   updated.
+  Done: `takeoffDetected()` and `landingDetected()` are emitted first. No
+  binding or handler depended on the old order.
 
 ---
 

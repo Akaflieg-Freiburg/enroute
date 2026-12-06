@@ -115,7 +115,9 @@ public:
         /*! \brief Position of the airfield
          *
          *  The altitude is the elevation of the airfield. It is NaN if the
-         *  elevation is unknown.
+         *  elevation is unknown. A detector ignores such an airfield: no
+         *  takeoff and no landing is detected there, and it does not give its
+         *  name to a flight.
          */
         QGeoCoordinate coordinate;
     };
@@ -179,7 +181,13 @@ public:
     virtual void resetDetection() = 0;
 
 signals:
-    /*! \brief Emitted when the detection state changes */
+    /*! \brief Emitted when the detection state changes
+     *
+     *  When a takeoff or a landing changes the state, takeoffDetected() or
+     *  landingDetected() is emitted first. Whoever reacts to the state then
+     *  finds the takeoff or landing already reported. detectionState()
+     *  returns the new state during all of these signals.
+     */
     void detectionStateChanged();
 
     /*! \brief Emitted when a takeoff is confirmed

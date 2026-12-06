@@ -36,11 +36,11 @@ using Flightlog::FlightDetector;
  * Every test feeds a constructed sequence of position fixes into a detector
  * and looks at the states and at the takeoffs and landings that it reports.
  *
- * Tests for known defects state the behaviour that is wanted and are marked
+ * A test for a known defect states the behaviour that is wanted and is marked
  * with QEXPECT_FAIL and the number of the finding in FlightLog-review.md. Such
  * a test is reported as XFAIL as long as the defect exists. When the defect
  * is fixed, the test is reported as XPASS, which counts as a failure: remove
- * the QEXPECT_FAIL line then.
+ * the QEXPECT_FAIL line then. At present there is no such test.
  */
 
 namespace {
@@ -90,10 +90,19 @@ public:
         QObject::connect(&detector, &FlightDetector::takeoffDetected, &detector,
                          [this](const QString& airfield, const QGeoCoordinate& coordinate, const QDateTime& time) {
                              takeoffs.append({airfield, coordinate, time});
+                             stateAtSignal.append(detector.detectionState());
+                             signalOrder.append(u"takeoff"_s);
                          });
         QObject::connect(&detector, &FlightDetector::landingDetected, &detector,
                          [this](const QString& airfield, const QGeoCoordinate& coordinate, const QDateTime& time, int landingCount) {
                              landings.append({airfield, coordinate, time, landingCount});
+                             stateAtSignal.append(detector.detectionState());
+                             signalOrder.append(u"landing"_s);
+                         });
+        QObject::connect(&detector, &FlightDetector::detectionStateChanged, &detector,
+                         [this]() {
+                             stateAtSignal.append(detector.detectionState());
+                             signalOrder.append(u"state"_s);
                          });
     }
 
@@ -159,6 +168,12 @@ public:
     AirplaneFlightDetector detector;
     QList<Takeoff> takeoffs;
     QList<Landing> landings;
+
+    // The signals of the detector in the order of their emission, as
+    // "takeoff", "landing" and "state", and the state of the detector at
+    // each of them
+    QStringList signalOrder;
+    QList<FlightDetector::DetectionState> stateAtSignal;
 };
 
 } // namespace
@@ -201,9 +216,8 @@ private slots:
     void stopAndGoIntoHeadwind();
     void touchdownEvidenceUsesMinimumSpeed();
     void outlandingUsesMovingSpeed();
-
-    // Known defects, see FlightLog-review.md
-    void smallerPoint_airfieldWithoutElevation();
+    void airfieldWithoutElevationIsIgnored();
+    void takeoffAndLandingAreReportedBeforeStateChange();
 
 private:
     // Helper of touchAndGoIsOneFlight
@@ -884,17 +898,62 @@ void tst_AirplaneFlightDetector::outlandingUsesMovingSpeed()
 }
 
 
-void tst_AirplaneFlightDetector::smallerPoint_airfieldWithoutElevation()
+void tst_AirplaneFlightDetector::airfieldWithoutElevationIsIgnored()
 {
     // The airfield has no elevation. The aircraft and the terrain are at
-    // 244 m, as in the other tests.
+    // 244 m, as in the other tests. The detector cannot compare the altitude
+    // with the airfield, and does not start a takeoff phase that it could
+    // never confirm.
     Scenario s(QList<FlightDetector::Airfield> {{u"EDTF"_s, {48.0227, 7.8327}}});
     s.takeOff();
     s.fix(120, 90, 1000, 3000);
     s.fix(600, 100, 3000, 15000);
+    QCOMPARE(s.state(), FlightDetector::Idle);
+    QVERIFY(s.signalOrder.isEmpty());
 
-    QEXPECT_FAIL("", "Smaller point: without airfield elevation, the takeoff is never confirmed", Continue);
-    QCOMPARE(s.takeoffs.size(), 1);
+    // It does not give its name to a flight either
+    Scenario landing({EDTF, {u"XXXX"_s, {48.3693, 7.8277}}});
+    landing.takeOff();
+    landing.detector.endFlight(at(500), QGeoCoordinate(48.3693, 7.8277));
+    QCOMPARE(landing.landings.size(), 1);
+    QCOMPARE(landing.landings[0].airfield, QString());
+}
+
+
+void tst_AirplaneFlightDetector::takeoffAndLandingAreReportedBeforeStateChange()
+{
+    // A flight with a full stop
+    Scenario s;
+    s.takeOff();
+    s.fix(240, 65, 80, 300);
+    s.fullStop(250);
+    const QStringList flight {u"state"_s,                // takeoff phase
+                              u"takeoff"_s, u"state"_s,  // in flight
+                              u"state"_s,                // landing phase
+                              u"landing"_s, u"state"_s}; // idle
+    QCOMPARE(s.signalOrder, flight);
+
+    // The detector is in its new state at every signal
+    const QList<FlightDetector::DetectionState> states {FlightDetector::TakeoffPhase,
+                                                        FlightDetector::InFlight, FlightDetector::InFlight,
+                                                        FlightDetector::LandingPhase,
+                                                        FlightDetector::Idle, FlightDetector::Idle};
+    QCOMPARE(s.stateAtSignal, states);
+
+    // A flight that is ended by hand
+    Scenario manual;
+    manual.takeOff();
+    manual.detector.endFlight(at(500), EDTF.coordinate);
+    const QStringList endedByHand {u"state"_s, u"takeoff"_s, u"state"_s, u"landing"_s, u"state"_s};
+    QCOMPARE(manual.signalOrder, endedByHand);
+
+    // An outlanding
+    Scenario outlanding;
+    outlanding.takeOff();
+    outlanding.fix(600, 60, 500, 20000);
+    outlanding.fix(700, 10, 20, 20500);
+    outlanding.fix(760, 0, 0, 20600);
+    QCOMPARE(outlanding.signalOrder, endedByHand);
 }
 
 

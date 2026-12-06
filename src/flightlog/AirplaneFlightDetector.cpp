@@ -44,6 +44,11 @@ auto Flightlog::AirplaneFlightDetector::airfieldNear(const QGeoCoordinate& posit
     if (!airfield.has_value() || (position.distanceTo(airfield->coordinate) > airfieldProximityM)) {
         return {};
     }
+    // An airfield without elevation is ignored: every test compares the
+    // altitude of the fix with the elevation of the airfield.
+    if (!qIsFinite(airfield->coordinate.altitude())) {
+        return {};
+    }
     return airfield;
 }
 
@@ -123,11 +128,13 @@ void Flightlog::AirplaneFlightDetector::process(const Input& input)
         if (altitudeAMSL.isFinite() && m_pendingDepartureElevation.isFinite()
             && (altitudeAMSL - m_pendingDepartureElevation) > Units::Distance::fromFT(altitudeGainFT)
             && aboveGround) {
+            // Report the takeoff before the state change, so that whoever
+            // reacts to the state finds the flight already there.
             m_detectionState = InFlight;
-            emit detectionStateChanged();
             emit takeoffDetected(m_pendingDepartureICAO,
                                  m_pendingDepartureCoordinate,
                                  m_pendingStartTime);
+            emit detectionStateChanged();
         }
         break;
     }
@@ -236,11 +243,12 @@ void Flightlog::AirplaneFlightDetector::process(const Input& input)
             m_landingCount++;
             auto landingCount = m_landingCount;
 
-            // Reset state before emitting signal
+            // Reset state before emitting signals. Report the landing
+            // before the state change, see the takeoff.
             m_detectionState = Idle;
             clearPendingState();
-            emit detectionStateChanged();
             emit landingDetected(arrivalICAO, arrivalCoordinate, landingTime, landingCount);
+            emit detectionStateChanged();
             break;
         }
 
@@ -302,11 +310,12 @@ void Flightlog::AirplaneFlightDetector::endFlight(const QDateTime& time, const Q
     // prior touch-and-goes already incremented m_landingCount to.
     auto landingCount = m_landingCount + 1;
 
-    // Reset state before emitting signal
+    // Reset state before emitting signals. Report the landing before the
+    // state change, see the takeoff in process().
     m_detectionState = Idle;
     clearPendingState();
-    emit detectionStateChanged();
     emit landingDetected(arrivalICAO, position, time, landingCount);
+    emit detectionStateChanged();
 }
 
 

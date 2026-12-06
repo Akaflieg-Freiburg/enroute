@@ -112,7 +112,7 @@ private:
     Q_DISABLE_COPY_MOVE(AirplaneFlightDetector)
 
     // The airfield nearest to the position, if it is closer than
-    // airfieldProximityM
+    // airfieldProximityM and has an elevation
     [[nodiscard]] auto airfieldNear(const QGeoCoordinate& position) const -> std::optional<Airfield>;
 
     AirfieldLookup m_airfieldLookup;

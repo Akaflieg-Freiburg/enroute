@@ -44,8 +44,10 @@ namespace Flightlog {
  *    underneath, so that a car on a road above the airfield is not taken for
  *    an aircraft.
  *  - **Landing (near a charted airfield)**: Altitude below 100 ft above
- *    airfield elevation within 5 km of an airfield, confirmed by speed
- *    dropping below the takeoff speed.
+ *    airfield elevation within 5 km of an airfield starts the landing phase.
+ *    The landing is confirmed, and the flight ends, when the aircraft has
+ *    then not been faster than the takeoff speed for 60 seconds. The landing
+ *    time is the start of the landing phase.
  *  - **Landing (anywhere, e.g. an outlanding)**: Ground speed below the
  *    takeoff speed, sustained for 60 seconds, while
  *    below 100 ft above the terrain directly underneath (from elevation
@@ -56,9 +58,11 @@ namespace Flightlog {
  *    The altitude gate matters: ground speed alone can read near
  *    zero while still fully airborne — e.g. a glider circling in a strong
  *    headwind — so low speed is only trusted close to the ground.
- *  - **Go-around**: While in LandingPhase, altitude gain > 200 ft above
- *    airfield elevation ends the current flight leg and starts a new one
- *    from the touch-and-go airport.
+ *  - **Touch-and-go, go-around**: While in LandingPhase, altitude gain >
+ *    200 ft above airfield elevation, or leaving the 5 km around the
+ *    airfield, continues the same flight and adds one to its landing count.
+ *    Pattern work therefore gives one flight with several landings. A short
+ *    slow stretch during the roll does not end the flight.
  *  - **Abort**: Speed drops below half the takeoff threshold or 60 seconds
  *    elapse in TakeoffPhase without altitude confirmation.
  */
@@ -107,9 +111,11 @@ private:
     QDateTime m_landingPhaseEntryTime;
     int m_landingCount {0};
 
-    // When sustained low ground speed near the ground (terrain AGL) was
-    // first observed during InFlight, for outlanding detection away from
-    // any airfield. Invalid whenever that condition isn't currently met.
+    // When sustained low ground speed was first observed. During InFlight,
+    // low ground speed near the ground (terrain AGL), for outlanding
+    // detection away from any airfield. During LandingPhase, ground speed
+    // that is low or unknown, for the full stop. Invalid whenever that
+    // condition isn't currently met.
     QDateTime m_lowSpeedEntryTime;
 
     // Detection thresholds

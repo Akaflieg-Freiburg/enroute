@@ -140,6 +140,15 @@ public:
         fix(seconds + 30, 70, 250, 800);
     }
 
+    // Roll out at the origin and stand still. The aircraft is slow from
+    // 'seconds' on, and the last fix, 60 s later, confirms the landing.
+    FlightDetector::Input fullStop(int seconds)
+    {
+        fix(seconds, 20, 0);
+        fix(seconds + 30, 5, 0);
+        return fix(seconds + 60, 0, 0);
+    }
+
     [[nodiscard]] auto state() const { return detector.detectionState(); }
 
     // The world. Change these before feeding fixes.
@@ -180,15 +189,20 @@ private slots:
     void endFlightWithoutPosition();
     void endFlightOnGroundDoesNothing();
     void resetDetection();
+    void fullStopNeedsSixtySeconds();
+    void touchAndGoIsOneFlight();
+    void stopAndGo();
+    void lowAndFastDoesNotEndFlight();
+    void leavingAirfieldLowAndFast();
+    void landingWithoutGroundSpeed();
 
     // Known defects, see FlightLog-review.md
-    void finding9_touchAndGoTimings();
     void finding10_goAround();
     void finding11_takeoffIntoHeadwind();
     void smallerPoint_airfieldWithoutElevation();
 
 private:
-    // Helper of finding9_touchAndGoTimings
+    // Helper of touchAndGoIsOneFlight
     static QList<int> landingCountsOfPattern(const QList<std::tuple<int, double, double>>& touchAndGo);
 };
 
@@ -224,10 +238,14 @@ void tst_AirplaneFlightDetector::flightBetweenAirfields()
     s.fix(1840, 60, 10, 100);
     QCOMPARE(s.state(), FlightDetector::LandingPhase);
     QVERIFY(s.landings.isEmpty());
-    const auto stop = s.fix(1850, 20, 0); // slower than the takeoff speed
+    s.fix(1850, 20, 0); // slower than the takeoff speed
+    QCOMPARE(s.state(), FlightDetector::LandingPhase);
+    QVERIFY(s.landings.isEmpty());
+    const auto stop = s.fix(1910, 0, 0, 50); // slow for 60 s
     QCOMPARE(s.state(), FlightDetector::Idle);
 
-    // The landing time is the start of the landing phase
+    // The landing time is the start of the landing phase, the landing
+    // position is where the aircraft stands at the confirmation
     QCOMPARE(s.landings.size(), 1);
     QCOMPARE(s.landings[0].airfield, u"EDTL"_s);
     QCOMPARE(s.landings[0].time, at(1830));
@@ -533,10 +551,31 @@ void tst_AirplaneFlightDetector::resetDetection()
     // The next flight starts from scratch
     s.takeOff(1000);
     s.fix(1300, 65, 80, 300);
-    s.fix(1310, 20, 0);
+    s.fullStop(1310);
     QCOMPARE(s.takeoffs.size(), 2);
     QCOMPARE(s.landings.size(), 1);
     QCOMPARE(s.landings[0].landingCount, 1);
+}
+
+
+void tst_AirplaneFlightDetector::fullStopNeedsSixtySeconds()
+{
+    Scenario s;
+    s.takeOff();
+    s.fix(240, 65, 80, 300); // final
+    s.fix(250, 20, 0);       // slow
+    s.fix(280, 30, 0, 100);  // faster than the takeoff speed: the slow stretch starts again
+    s.fix(290, 20, 0, 200);
+    s.fix(349, 5, 0, 300);
+    QCOMPARE(s.state(), FlightDetector::LandingPhase);
+    QVERIFY(s.landings.isEmpty());
+    s.fix(350, 5, 0, 300);
+    QCOMPARE(s.state(), FlightDetector::Idle);
+
+    QCOMPARE(s.landings.size(), 1);
+    QCOMPARE(s.landings[0].time, at(240));
+    QCOMPARE(s.landings[0].landingCount, 1);
+    QCOMPARE(s.takeoffs.size(), 1);
 }
 
 
@@ -559,7 +598,7 @@ QList<int> tst_AirplaneFlightDetector::landingCountsOfPattern(const QList<std::t
     s.fix(t + 15, 65, 250, 600); // more than 200 ft above the airfield
     s.fix(t + 120, 90, 1000, 1500);
     s.fix(t + 240, 65, 80, 300);
-    s.fix(t + 250, 20, 0); // full stop
+    s.fullStop(t + 250);
 
     QList<int> result;
     for (const auto& landing : std::as_const(s.landings)) {
@@ -569,23 +608,119 @@ QList<int> tst_AirplaneFlightDetector::landingCountsOfPattern(const QList<std::t
 }
 
 
-void tst_AirplaneFlightDetector::finding9_touchAndGoTimings()
+void tst_AirplaneFlightDetector::touchAndGoIsOneFlight()
 {
+    // Pattern work gives one flight with several landings, whatever the
+    // timing of the touch-and-go.
+    const QList<int> oneFlightTwoLandings {2};
+
     // The roll stays above the takeoff speed, and the aircraft climbs out
     // within 60 s
-    const auto quick = landingCountsOfPattern({{250, 45, 0}});
-    // One fix of the roll is below the takeoff speed
-    const auto slowRoll = landingCountsOfPattern({{250, 25, 0}});
+    QCOMPARE(landingCountsOfPattern({{250, 45, 0}}), oneFlightTwoLandings);
+    // The roll is below the takeoff speed
+    QCOMPARE(landingCountsOfPattern({{250, 25, 0}, {260, 15, 0}, {270, 25, 0}}), oneFlightTwoLandings);
     // More than 60 s between the final approach and the climb-out, always
     // above the takeoff speed
-    const auto longFloat = landingCountsOfPattern({{250, 60, 20}, {280, 55, 5}, {301, 55, 0}});
+    QCOMPARE(landingCountsOfPattern({{250, 60, 20}, {280, 55, 5}, {301, 55, 0}}), oneFlightTwoLandings);
 
-    // Whatever pattern work is decided to produce, one flight with two
-    // landings or two flights, it must not depend on these timings.
-    QEXPECT_FAIL("", "Finding 9: a slow roll splits the flight in two", Continue);
-    QCOMPARE(slowRoll, quick);
-    QEXPECT_FAIL("", "Finding 9: a long landing phase splits the flight in two", Continue);
-    QCOMPARE(longFloat, quick);
+    // The slow roll in detail
+    Scenario s;
+    s.takeOff();
+    s.fix(240, 65, 80, 300);
+    QCOMPARE(s.state(), FlightDetector::LandingPhase);
+    s.fix(250, 25, 0);
+    s.fix(270, 25, 0, 100);
+    QCOMPARE(s.state(), FlightDetector::LandingPhase);
+    s.fix(275, 60, 50, 200);
+    s.fix(285, 65, 250, 600);
+    QCOMPARE(s.state(), FlightDetector::InFlight);
+    QVERIFY(s.landings.isEmpty());
+    QCOMPARE(s.takeoffs.size(), 1);
+}
+
+
+void tst_AirplaneFlightDetector::stopAndGo()
+{
+    // The aircraft stands on the runway for 40 s and takes off again: one
+    // flight
+    Scenario s;
+    s.takeOff();
+    s.fix(240, 65, 80, 300);
+    s.fix(250, 20, 0);
+    s.fix(260, 0, 0);
+    s.fix(290, 0, 0);
+    s.fix(300, 40, 0, 100);
+    s.fix(310, 65, 250, 600);
+    QCOMPARE(s.state(), FlightDetector::InFlight);
+    s.fix(500, 65, 80, 300);
+    s.fullStop(510);
+    QCOMPARE(s.takeoffs.size(), 1);
+    QCOMPARE(s.landings.size(), 1);
+    QCOMPARE(s.landings[0].landingCount, 2);
+
+    // The aircraft is slow for more than 60 s, for instance because it
+    // taxies back, and takes off again: two flights
+    Scenario taxiBack;
+    taxiBack.takeOff();
+    taxiBack.fix(240, 65, 80, 300);
+    taxiBack.fullStop(250);
+    QCOMPARE(taxiBack.state(), FlightDetector::Idle);
+    taxiBack.takeOff(400);
+    taxiBack.fix(700, 65, 80, 300);
+    taxiBack.fullStop(710);
+    QCOMPARE(taxiBack.takeoffs.size(), 2);
+    QCOMPARE(taxiBack.landings.size(), 2);
+    QCOMPARE(taxiBack.landings[0].landingCount, 1);
+    QCOMPARE(taxiBack.landings[1].landingCount, 1);
+}
+
+
+void tst_AirplaneFlightDetector::lowAndFastDoesNotEndFlight()
+{
+    // A long low pass. No landing is confirmed while the aircraft is faster
+    // than the takeoff speed.
+    Scenario s;
+    s.takeOff();
+    s.fix(240, 65, 80, 300);
+    for (int t = 250; t <= 400; t += 10) {
+        s.fix(t, 65, 50, 300 + 3 * (t - 240));
+        QCOMPARE(s.state(), FlightDetector::LandingPhase);
+    }
+    QVERIFY(s.landings.isEmpty());
+}
+
+
+void tst_AirplaneFlightDetector::leavingAirfieldLowAndFast()
+{
+    // The aircraft leaves the 5 km around the airfield without climbing: the
+    // landing phase ends, the flight goes on
+    Scenario s;
+    s.takeOff();
+    s.fix(240, 65, 80, 300);
+    QCOMPARE(s.state(), FlightDetector::LandingPhase);
+    s.fix(300, 65, 80, 4000);
+    QCOMPARE(s.state(), FlightDetector::LandingPhase);
+    s.fix(340, 65, 80, 5500);
+    QCOMPARE(s.state(), FlightDetector::InFlight);
+    QVERIFY(s.landings.isEmpty());
+    QCOMPARE(s.takeoffs.size(), 1);
+}
+
+
+void tst_AirplaneFlightDetector::landingWithoutGroundSpeed()
+{
+    // Fixes without ground speed count as slow, so the flight ends
+    Scenario s;
+    s.takeOff();
+    s.fix(240, NaN, 80, 300);
+    QCOMPARE(s.state(), FlightDetector::LandingPhase);
+    s.fix(250, NaN, 0);
+    s.fix(309, NaN, 0);
+    QCOMPARE(s.state(), FlightDetector::LandingPhase);
+    s.fix(310, NaN, 0);
+    QCOMPARE(s.state(), FlightDetector::Idle);
+    QCOMPARE(s.landings.size(), 1);
+    QCOMPARE(s.landings[0].time, at(240));
 }
 
 
@@ -599,7 +734,7 @@ void tst_AirplaneFlightDetector::finding10_goAround()
     s.fix(260, 70, 250, 600);
     QCOMPARE(s.state(), FlightDetector::InFlight);
     s.fix(500, 65, 80, 300);
-    s.fix(510, 20, 0); // full stop
+    s.fullStop(510);
     QCOMPARE(s.landings.size(), 1);
 
     // If the decision for finding 10 is to count the go-around and to mark the

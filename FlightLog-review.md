@@ -239,7 +239,15 @@ the button. Using fix timestamps throughout also makes replay possible.
 
 ### 9. A touch-and-go has three possible outcomes
 
-- [ ] Open (needs a decision)
+- [x] Done. Decision: pattern work gives one flight with n landings. In the
+  landing phase, the flight ends only when the aircraft has not been faster
+  than the takeoff speed for 60 s; a fix without ground speed counts as slow.
+  A slow roll no longer ends the flight, and the 60 s timeout since the start
+  of the landing phase is gone. The landing phase also ends, and the flight
+  goes on, when the aircraft leaves the 5 km around the airfield. The landing
+  is therefore reported 60 s after the aircraft slows down; the logged landing
+  time is still the start of the landing phase. An aircraft that is slow for
+  more than 60 s and takes off again (taxi-back) still gives two flights.
 
 In `LandingPhase` (lines 174-219) the landing is confirmed if the speed is
 below the takeoff speed **or** 60 s have passed since entry (lines 176-177).
@@ -306,7 +314,7 @@ use the wind estimate if the app has one.
   `FlightDetector::Input` and finds airfields through a function that
   `FlightLog` supplies; it no longer reads the clock, `GlobalObject` or
   `FlightLog`. `tests/tst_AirplaneFlightDetector.cpp` drives it with constructed
-  flights (`ctest`). Findings 9–11 each have a test that states the wanted
+  flights (`ctest`). Findings 10 and 11 each have a test that states the wanted
   behaviour and is marked `QEXPECT_FAIL`. Replay of recorded IGC files is not
   implemented: there are no recordings from an independent logger yet, and
   `trackFromIGC()` is still part of `FlightRecorder`.

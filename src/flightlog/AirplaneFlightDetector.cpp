@@ -196,9 +196,20 @@ void Flightlog::AirplaneFlightDetector::process(const Input& input)
     }
 
     case LandingPhase: {
-        // Confirmed landing: speed drops below threshold or timeout
-        if ((groundSpeed.isFinite() && groundSpeed < takeoffSpeed)
-            || (m_landingPhaseEntryTime.isValid() && m_landingPhaseEntryTime.secsTo(input.timestamp) > landingConfirmTimeoutS)) {
+        // A full stop ends the flight: the aircraft has not been faster than
+        // the takeoff speed for landingConfirmTimeoutS. A single slow fix is
+        // not enough. In a touch-and-go the aircraft is slow during the roll
+        // and takes off again, and that is one more landing of the same
+        // flight, see below. A fix without ground speed counts as slow, so
+        // that a flight without speed data still ends.
+        const bool fast = groundSpeed.isFinite() && !(groundSpeed < takeoffSpeed);
+        if (fast) {
+            m_lowSpeedEntryTime = {};
+        } else if (!m_lowSpeedEntryTime.isValid()) {
+            m_lowSpeedEntryTime = input.timestamp;
+        }
+        if (m_lowSpeedEntryTime.isValid()
+            && m_lowSpeedEntryTime.secsTo(input.timestamp) >= landingConfirmTimeoutS) {
             // Use the time we first went low as the landing time
             auto landingTime = m_landingPhaseEntryTime.isValid() ? m_landingPhaseEntryTime : input.timestamp;
             // Arrival coordinate is the real GPS fix, not the airfield's
@@ -220,24 +231,26 @@ void Flightlog::AirplaneFlightDetector::process(const Input& input)
             break;
         }
 
-        // Aborted approach: climbed back above the landing threshold without
-        // touching down — revert to InFlight, no landing recorded.
-        if (altitudeAMSL.isFinite()) {
-            const auto closestAD2 = airfieldNear(input.coordinate);
-            if (closestAD2.has_value()) {
-                auto elev = Units::Distance::fromM(closestAD2->coordinate.altitude());
-                if (elev.isFinite()
-                    && (altitudeAMSL - elev) > Units::Distance::fromFT(altitudeGainFT)) {
-                    // Count the low pass as a landing. GPS data cannot reliably
-                    // distinguish a touch-and-go from a balked landing / go-around,
-                    // so any approach that descended below the landing threshold near
-                    // an airfield is counted — intentional conservative design.
-                    m_landingCount++;
-                    m_landingPhaseEntryTime = {};
-                    m_detectionState = InFlight;
-                    emit detectionStateChanged();
-                }
-            }
+        // No full stop (yet). The flight goes on if the aircraft has climbed
+        // back above the airfield, or has left its vicinity.
+        bool flightGoesOn = false;
+        const auto closestAD = airfieldNear(input.coordinate);
+        if (!closestAD.has_value()) {
+            flightGoesOn = true;
+        } else if (altitudeAMSL.isFinite()) {
+            auto elev = Units::Distance::fromM(closestAD->coordinate.altitude());
+            flightGoesOn = elev.isFinite() && (altitudeAMSL - elev) > Units::Distance::fromFT(altitudeGainFT);
+        }
+        if (flightGoesOn) {
+            // Count the low pass as a landing. GPS data cannot reliably
+            // distinguish a touch-and-go from a balked landing / go-around,
+            // so any approach that descended below the landing threshold near
+            // an airfield is counted — intentional conservative design.
+            m_landingCount++;
+            m_landingPhaseEntryTime = {};
+            m_lowSpeedEntryTime = {};
+            m_detectionState = InFlight;
+            emit detectionStateChanged();
         }
         break;
     }

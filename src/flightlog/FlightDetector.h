@@ -189,8 +189,10 @@ signals:
 
     /*! \brief Emitted when a landing is confirmed
      *
-     *  Emitted on LandingPhase → Idle transition, after speed drops below
-     *  the confirmation threshold.
+     *  Emitted when the flight ends: on the LandingPhase → Idle transition,
+     *  after the aircraft has come to a full stop, and when the flight is
+     *  ended in any other way. A touch-and-go does not end the flight and
+     *  does not emit this signal; it adds to the landing count.
      *
      *  @param arrivalICAO ICAO code of the arrival airport (may be empty)
      *  @param arrivalCoordinate Coordinate of the arrival airport

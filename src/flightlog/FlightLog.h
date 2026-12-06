@@ -432,7 +432,8 @@ public:
      *  @param uuid UUID of the flight whose track to delete (with or without braces)
      *
      *  @returns True if the flight log was changed. False if there was nothing
-     *  to do, or if the change could not be stored; in the latter case
+     *  to do, if the flight is in progress and its track is still being
+     *  written, or if the change could not be stored; in the latter case
      *  saveError() has been emitted.
      */
     Q_INVOKABLE bool removeTrack(const QString& uuid);
@@ -541,6 +542,9 @@ private slots:
                            const QGeoCoordinate& arrivalCoordinate,
                            const QDateTime& landingTime,
                            int landingCount);
+
+    // The recorder has created the track file of the flight in progress
+    void onTrackFileStarted(const QString& trackFile);
 
 private:
     Q_DISABLE_COPY_MOVE(FlightLog)

@@ -21,6 +21,7 @@
 #include <QDir>
 #include <QFile>
 #include <QGeoPath>
+#include <QSaveFile>
 
 #include "flightlog/FlightRecorder.h"
 
@@ -83,10 +84,12 @@ void Flightlog::FlightRecorder::recordFiltered(const Positioning::PositionInfo& 
         return;
     }
 
-    m_track.append(makeTrackPoint(info, pressureAltitude));
+    const auto point = makeTrackPoint(info, pressureAltitude);
+    m_track.append(point);
     m_geoPath.addCoordinate(info.coordinate());
     m_lastCoordinate = info.coordinate();
     m_lastTimestamp = info.timestamp();
+    writeToTrackFile(point);
     emit trackGeoPathChanged();
 }
 
@@ -99,6 +102,7 @@ void Flightlog::FlightRecorder::processPositionUpdate(FlightDetector::DetectionS
     if (state != m_previousState) {
         if (state == FlightDetector::TakeoffPhase) {
             // New detection cycle — clear everything
+            closeTrackFile();
             m_lastCoordinate = {};
             m_lastTimestamp = {};
             m_track.clear();
@@ -122,8 +126,83 @@ void Flightlog::FlightRecorder::processPositionUpdate(FlightDetector::DetectionS
 }
 
 
+void Flightlog::FlightRecorder::beginFlight(const Flight& flight)
+{
+    closeTrackFile();
+    m_flight = flight;
+    m_flightInProgress = true;
+
+    // The takeoff phase has usually recorded points already. If not, the
+    // file is started with the first point, see writeToTrackFile().
+    if (!m_track.isEmpty()) {
+        startTrackFile();
+    }
+}
+
+
+void Flightlog::FlightRecorder::closeTrackFile()
+{
+    if (m_trackFile.isOpen()) {
+        m_trackFile.close();
+    }
+    m_trackFileName.clear();
+    m_trackFileFailed = false;
+    m_flightInProgress = false;
+    m_flight = {};
+}
+
+
+void Flightlog::FlightRecorder::startTrackFile()
+{
+    const QDir dir;
+    if (!dir.mkpath(m_trackDir)) {
+        m_trackFileFailed = true;
+        return;
+    }
+
+    const auto name = trackFileName(m_flight);
+    const auto igcData = toIGC(m_flight, m_track);
+    m_trackFile.setFileName(m_trackDir + u"/"_s + name);
+    if (!m_trackFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        m_trackFileFailed = true;
+        return;
+    }
+    if ((m_trackFile.write(igcData) != igcData.size()) || !m_trackFile.flush()) {
+        m_trackFileFailed = true;
+        m_trackFile.close();
+        m_trackFile.remove();
+        return;
+    }
+    m_trackFileName = name;
+    emit trackFileStarted(name);
+}
+
+
+void Flightlog::FlightRecorder::writeToTrackFile(const TrackPoint& point)
+{
+    if (!m_flightInProgress || m_trackFileFailed) {
+        return;
+    }
+    if (!m_trackFile.isOpen()) {
+        // Writes the whole track, which includes the point
+        startTrackFile();
+        return;
+    }
+
+    // Flush after every point: what has been handed to the operating system
+    // survives the death of this process.
+    const auto record = bRecord(point);
+    if ((m_trackFile.write(record) != record.size()) || !m_trackFile.flush()) {
+        // Keep what is in the file. saveTrack() writes the file anew.
+        m_trackFileFailed = true;
+        m_trackFile.close();
+    }
+}
+
+
 void Flightlog::FlightRecorder::clearTrack()
 {
+    closeTrackFile();
     m_track.clear();
     m_track.squeeze();
     m_geoPath = {};
@@ -146,30 +225,49 @@ bool Flightlog::FlightRecorder::saveTrack(Flight& flight)
         return true;
     }
 
+    // The usual case: the track is in its file already, see
+    // writeToTrackFile()
+    if (m_trackFile.isOpen() && !m_trackFileFailed) {
+        m_trackFile.close();
+        flight.setTrackFile(m_trackFileName);
+        return true;
+    }
+
+    // Otherwise write the whole track. This replaces an incomplete file only
+    // if all of it can be written.
+
     // Ensure tracks directory exists
     const QDir dir;
     if (!dir.mkpath(m_trackDir)) {
         return false;
     }
 
+    const auto name = trackFileName(flight);
+    auto igcData = toIGC(flight, m_track);
+    QSaveFile file(m_trackDir + u"/"_s + name);
+    if (!file.open(QIODevice::WriteOnly)) {
+        return false;
+    }
+    if (file.write(igcData) != igcData.size()) {
+        file.cancelWriting();
+        return false;
+    }
+    if (!file.commit()) {
+        return false;
+    }
+    flight.setTrackFile(name);
+    return true;
+}
+
+
+auto Flightlog::FlightRecorder::trackFileName(const Flight& flight) -> QString
+{
     // Generate filename from start time (seconds precision avoids collisions for
     // back-to-back legs whose start times fall within the same minute)
     auto dateTimeStr = flight.startTime().isValid()
         ? flight.startTime().toUTC().toString(u"yyyyMMdd_HHmmss"_s)
         : QDateTime::currentDateTimeUtc().toString(u"yyyyMMdd_HHmmss"_s);
-    auto trackFileName = u"track_%1.igc"_s.arg(dateTimeStr);
-
-    auto igcData = toIGC(flight, m_track);
-    QFile file(m_trackDir + u"/"_s + trackFileName);
-    if (!file.open(QIODevice::WriteOnly)) {
-        return false;
-    }
-    if (file.write(igcData) != igcData.size()) {
-        file.remove();
-        return false;
-    }
-    flight.setTrackFile(trackFileName);
-    return true;
+    return u"track_%1.igc"_s.arg(dateTimeStr);
 }
 
 
@@ -255,47 +353,53 @@ auto Flightlog::FlightRecorder::toIGC(const Flight& flight, const FlightTrack& t
 
     // B-records: track fixes
     for (const auto& pt : track) {
-        if (!pt.isValid()) {
-            continue;
-        }
-
-        auto utc = pt.timestamp.toUTC().time();
-        auto lat = pt.coordinate.latitude();
-        auto lon = pt.coordinate.longitude();
-
-        // Latitude: DDMMmmmN/S
-        auto latChar = lat >= 0 ? 'N' : 'S';
-        lat = std::abs(lat);
-        const int latDeg = static_cast<int>(lat);
-        const int latMin = static_cast<int>((lat - latDeg) * 60000);
-
-        // Longitude: DDDMMmmmE/W
-        auto lonChar = lon >= 0 ? 'E' : 'W';
-        lon = std::abs(lon);
-        const int lonDeg = static_cast<int>(lon);
-        const int lonMin = static_cast<int>((lon - lonDeg) * 60000);
-
-        // Pressure altitude and GPS altitude from coordinate
-        const int gpsAlt = !qIsNaN(pt.coordinate.altitude()) ? static_cast<int>(std::round(pt.coordinate.altitude())) : 0;
-        const int pressAlt = std::isfinite(pt.pressureAltitude) ? static_cast<int>(std::round(pt.pressureAltitude)) : 0;
-
-        // B-record: BHHMMSSDDMMmmmNDDDMMmmmEAPPPPPGGGGG
-        igc.append(QStringLiteral("B%1%2%3%4%5%6%7%8%9A%10%11\r\n")
-            .arg(utc.hour(), 2, 10, QChar(u'0'))
-            .arg(utc.minute(), 2, 10, QChar(u'0'))
-            .arg(utc.second(), 2, 10, QChar(u'0'))
-            .arg(latDeg, 2, 10, QChar(u'0'))
-            .arg(latMin, 5, 10, QChar(u'0'))
-            .arg(QLatin1Char(latChar))
-            .arg(lonDeg, 3, 10, QChar(u'0'))
-            .arg(lonMin, 5, 10, QChar(u'0'))
-            .arg(QLatin1Char(lonChar))
-            .arg(pressAlt, 5, 10, QChar(u'0'))
-            .arg(gpsAlt, 5, 10, QChar(u'0'))
-            .toUtf8());
+        igc.append(bRecord(pt));
     }
 
     return igc;
+}
+
+
+auto Flightlog::FlightRecorder::bRecord(const TrackPoint& pt) -> QByteArray
+{
+    if (!pt.isValid()) {
+        return {};
+    }
+
+    auto utc = pt.timestamp.toUTC().time();
+    auto lat = pt.coordinate.latitude();
+    auto lon = pt.coordinate.longitude();
+
+    // Latitude: DDMMmmmN/S
+    auto latChar = lat >= 0 ? 'N' : 'S';
+    lat = std::abs(lat);
+    const int latDeg = static_cast<int>(lat);
+    const int latMin = static_cast<int>((lat - latDeg) * 60000);
+
+    // Longitude: DDDMMmmmE/W
+    auto lonChar = lon >= 0 ? 'E' : 'W';
+    lon = std::abs(lon);
+    const int lonDeg = static_cast<int>(lon);
+    const int lonMin = static_cast<int>((lon - lonDeg) * 60000);
+
+    // Pressure altitude and GPS altitude from coordinate
+    const int gpsAlt = !qIsNaN(pt.coordinate.altitude()) ? static_cast<int>(std::round(pt.coordinate.altitude())) : 0;
+    const int pressAlt = std::isfinite(pt.pressureAltitude) ? static_cast<int>(std::round(pt.pressureAltitude)) : 0;
+
+    // B-record: BHHMMSSDDMMmmmNDDDMMmmmEAPPPPPGGGGG
+    return QStringLiteral("B%1%2%3%4%5%6%7%8%9A%10%11\r\n")
+        .arg(utc.hour(), 2, 10, QChar(u'0'))
+        .arg(utc.minute(), 2, 10, QChar(u'0'))
+        .arg(utc.second(), 2, 10, QChar(u'0'))
+        .arg(latDeg, 2, 10, QChar(u'0'))
+        .arg(latMin, 5, 10, QChar(u'0'))
+        .arg(QLatin1Char(latChar))
+        .arg(lonDeg, 3, 10, QChar(u'0'))
+        .arg(lonMin, 5, 10, QChar(u'0'))
+        .arg(QLatin1Char(lonChar))
+        .arg(pressAlt, 5, 10, QChar(u'0'))
+        .arg(gpsAlt, 5, 10, QChar(u'0'))
+        .toUtf8();
 }
 
 

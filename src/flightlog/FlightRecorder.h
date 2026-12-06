@@ -20,6 +20,7 @@
 
 #pragma once
 
+#include <QFile>
 #include <QGeoPath>
 #include <QStandardPaths>
 
@@ -43,6 +44,11 @@ namespace Flightlog {
  *  Recording is driven by calling processPositionUpdate() with the
  *  current detection state on every position update. Track points are
  *  recorded during TakeoffPhase, InFlight, and LandingPhase states.
+ *
+ *  Once beginFlight() has told the recorder which flight the track belongs
+ *  to, every point is written to the IGC file of that flight as soon as it
+ *  is recorded. If the app dies during the flight, the file holds the track
+ *  up to the last recorded point.
  *
  *  - **TakeoffPhase → abort (Idle)**: Track is discarded on next cycle.
  *  - **LandingPhase → Idle**: Recording ends. Track saving is handled
@@ -80,9 +86,25 @@ public:
                                const Positioning::PositionInfo& info,
                                Units::Distance pressureAltitude = {});
 
-    /*! \brief Save the recorded track to an IGC file
+    /*! \brief Tell the recorder which flight the track belongs to
      *
-     *  Writes the recorder's in-memory track as an IGC file in the tracks
+     *  Call this when the takeoff of the flight is confirmed. The recorder
+     *  writes the points recorded so far to the IGC file of the flight, and
+     *  from then on every point as it is recorded. It emits
+     *  trackFileStarted() when it has created the file. That is at once if
+     *  points have been recorded already, and with the first point
+     *  otherwise.
+     *
+     *  @param flight The flight whose metadata to use for the IGC headers
+     *  and for the file name
+     */
+    void beginFlight(const Flight& flight);
+
+    /*! \brief Complete the IGC file of the recorded track
+     *
+     *  Call this at the landing. If the track has been written to its file
+     *  as it was recorded, this method closes the file. Otherwise it writes
+     *  the recorder's in-memory track as an IGC file in the tracks
      *  directory, using metadata from the flight. Sets the trackFile
      *  property on the flight.
      *
@@ -94,8 +116,10 @@ public:
 
     /*! \brief Clear the in-memory track data
      *
-     *  Frees the recorded track points from RAM. Call after saveTrack()
-     *  and after caching the geo path for display.
+     *  Frees the recorded track points from RAM, and ends the writing that
+     *  beginFlight() has started. A track file that has been written stays
+     *  on disk. Call after saveTrack() and after caching the geo path for
+     *  display.
      */
     void clearTrack();
 
@@ -167,6 +191,13 @@ signals:
      */
     void trackGeoPathChanged();
 
+    /*! \brief Emitted when the recorder has created the track file of the
+     *  flight given to beginFlight()
+     *
+     *  @param trackFile Name of the file, relative to the tracks directory
+     */
+    void trackFileStarted(const QString& trackFile);
+
 private:
     Q_DISABLE_COPY_MOVE(FlightRecorder)
 
@@ -179,6 +210,23 @@ private:
     // Record a point if thresholds are met
     void recordFiltered(const Positioning::PositionInfo& info, Units::Distance pressureAltitude);
 
+    // Name of the track file of a flight, relative to the tracks directory
+    static auto trackFileName(const Flight& flight) -> QString;
+
+    // One B-record, with line end. Empty if the point is not valid.
+    static auto bRecord(const TrackPoint& pt) -> QByteArray;
+
+    // Create the track file of m_flight and write m_track to it. Sets
+    // m_trackFileFailed on failure.
+    void startTrackFile();
+
+    // Append a point to the track file of m_flight, if a flight is in
+    // progress. Creates the file if there is none yet.
+    void writeToTrackFile(const TrackPoint& point);
+
+    // End what beginFlight() has started. The file stays on disk.
+    void closeTrackFile();
+
     // Last recorded point for distance/time filtering
     QGeoCoordinate m_lastCoordinate;
     QDateTime m_lastTimestamp;
@@ -188,6 +236,22 @@ private:
 
     // Accumulated track points
     FlightTrack m_track;
+
+    // True between beginFlight() and closeTrackFile(): points are written
+    // to the track file of m_flight as they are recorded
+    bool m_flightInProgress {false};
+
+    // The flight given to beginFlight()
+    Flight m_flight;
+
+    // The track file of m_flight, open while it is written, and its name
+    // relative to the tracks directory
+    QFile m_trackFile;
+    QString m_trackFileName;
+
+    // True if the track file could not be created or written. Nothing more
+    // is written then; saveTrack() writes the whole track at the landing.
+    bool m_trackFileFailed {false};
 
     // Cached geo path kept in sync with m_track for O(1) reads
     QGeoPath m_geoPath;

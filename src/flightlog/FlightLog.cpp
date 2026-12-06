@@ -145,6 +145,10 @@ Flightlog::FlightLog::FlightLog(QObject *parent)
     m_detector = new AirplaneFlightDetector(airfieldLookup, this);
     connectDetector(m_detector);
 
+    // The recorder writes the track of the flight in progress to its file as
+    // it is recorded. Note the file in the flight as soon as it exists.
+    connect(m_recorder.get(), &FlightRecorder::trackFileStarted, this, &FlightLog::onTrackFileStarted);
+
     // Forward live track updates to the map when no saved track is selected
     connect(m_recorder.get(), &FlightRecorder::trackGeoPathChanged, this, [this]() {
         if (m_displayedTrackFile.isEmpty()) {
@@ -828,6 +832,11 @@ bool Flightlog::FlightLog::removeTrack(const QString& uuid)
         return false;
     }
 
+    // The recorder is writing the track file of the flight in progress
+    if (flight.uuid() == m_currentFlightUuid) {
+        return false;
+    }
+
     // Persist the flight without its track reference first. Only then delete
     // the file, so a database failure cannot leave a row pointing to a
     // missing file. upsert() has already emitted saveError() on failure.
@@ -1009,6 +1018,10 @@ void Flightlog::FlightLog::onTakeoffDetected(const QString& departureICAO,
     m_currentFlightUuid = flight.uuid();
     m_takeoffFlight = flight;
 
+    // From now on, the recorder writes the track to its file as it is
+    // recorded. It reports the file through onTrackFileStarted().
+    m_recorder->beginFlight(flight);
+
 #ifdef Q_OS_ANDROID
     // Post a notification with sound so the pilot knows takeoff was detected,
     // even if the app is in the background.
@@ -1028,6 +1041,30 @@ void Flightlog::FlightLog::onTakeoffDetected(const QString& departureICAO,
 #endif
 
     emit takeoffDetected(timeStr);
+}
+
+
+void Flightlog::FlightLog::onTrackFileStarted(const QString& trackFile)
+{
+    if (m_currentFlightUuid.isNull()) {
+        return;
+    }
+    if (m_takeoffFlight.uuid() == m_currentFlightUuid) {
+        m_takeoffFlight.setTrackFile(trackFile);
+    }
+
+    // The flight is not in the list if it could not be saved at takeoff
+    const auto row = m_model->row(m_currentFlightUuid);
+    if (row < 0) {
+        return;
+    }
+    auto flight = m_model->flights().at(row);
+    flight.setTrackFile(trackFile);
+    // Persist first, see addFlight(). On failure, saveError() has been
+    // emitted. The landing sets the track file again.
+    if (m_storage->upsert(flight)) {
+        m_model->replace(row, flight);
+    }
 }
 
 
@@ -1054,8 +1091,8 @@ void Flightlog::FlightLog::onLandingDetected(const QString& arrivalICAO,
         flight.setLandingTime(landingTime);
         flight.setLandingCount(landingCount);
 
-        // Save the track from the recorder to an IGC file, then always
-        // clear it — even when recording was off — so no stale points
+        // Complete the track file of the recorder, then always clear the
+        // recorder — even when recording was off — so no stale points
         // linger in RAM or remain visible on the map.
         if (trackRecording()) {
             if (m_recorder->saveTrack(flight)) {
@@ -1067,6 +1104,11 @@ void Flightlog::FlightLog::onLandingDetected(const QString& arrivalICAO,
             }
         }
         m_recorder->clearTrack();
+        if (!trackRecording()) {
+            // Recording was switched off during the flight. The track is not
+            // kept then; delete what has been written of it.
+            m_recorder->removeTrack(flight);
+        }
         // Persist first, see addFlight(). On failure, saveError() has been
         // emitted, and the list is unchanged.
         if (savedAtTakeoff) {

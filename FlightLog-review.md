@@ -471,7 +471,17 @@ the ground in the background.
 
 ### 18. The JSON export is not a backup
 
-- [ ] Open
+- [x] Done. Decision: the JSON export is an exchange format for flight
+  entries, not a backup; tracks stay out.
+  - The export no longer names track files. The format still can, because
+    `unsaved-flights.json` (finding 6) needs it.
+  - A file of a later version is refused with a message of its own.
+  - An entry without valid `uuid` gets a UUID computed from its content, so a
+    second import does not duplicate it.
+  - A flight log without flights is no longer reported as invalid.
+  - `FlightLogExportJSON` has unit tests (`tests/tst_FlightLogExportJSON.cpp`).
+  - To do when the flight log gets its manual page: say there that the JSON
+    export does not contain the GPS tracks.
 
 - Tracks are not part of the export, so they are lost when the log is moved to
   another device.

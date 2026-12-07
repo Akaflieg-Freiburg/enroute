@@ -117,13 +117,6 @@ auto Flightlog::Flight::suggestedFilename() const -> QString
 }
 
 
-auto Flightlog::Flight::normalizedAirfield(const QString& text) -> QString
-{
-    const auto trimmed = text.trimmed();
-    return (trimmed.size() <= 4) ? trimmed.toUpper() : trimmed;
-}
-
-
 auto Flightlog::Flight::operator==(const Flightlog::Flight& other) const -> bool
 {
     return m_id == other.m_id

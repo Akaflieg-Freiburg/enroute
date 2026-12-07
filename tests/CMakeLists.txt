@@ -22,3 +22,14 @@ qt_add_executable(tst_FlightDetector
 target_include_directories(tst_FlightDetector PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_FlightDetector PRIVATE Qt6::Core Qt6::Positioning Qt6::Qml Qt6::Test)
 add_test(NAME FlightDetector COMMAND tst_FlightDetector)
+
+# FlightLogExportJSON uses the class Flight, but only what the header defines.
+# Flight.cpp is left out: it needs Navigation::Aircraft, and with it the app.
+qt_add_executable(tst_FlightLogExportJSON
+    tst_FlightLogExportJSON.cpp
+    ${CMAKE_SOURCE_DIR}/src/flightlog/FlightLogExportJSON.cpp
+    ${CMAKE_SOURCE_DIR}/src/flightlog/FlightLogExportJSON.h
+)
+target_include_directories(tst_FlightLogExportJSON PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_FlightLogExportJSON PRIVATE Qt6::Core Qt6::Positioning Qt6::Qml Qt6::Test)
+add_test(NAME FlightLogExportJSON COMMAND tst_FlightLogExportJSON)

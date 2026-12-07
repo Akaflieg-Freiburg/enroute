@@ -655,7 +655,13 @@ auto Flightlog::FlightLog::exportToForeFlight(const QStringList& uuids) const ->
 
 auto Flightlog::FlightLog::exportToJSON(const QStringList& uuids) const -> QByteArray
 {
-    return FlightLogExportJSON::toJSON(flightsForUuids(uuids));
+    // The export is for the exchange of flight entries. The GPS tracks are
+    // not part of it, so do not name files that the receiver does not have.
+    auto flights = flightsForUuids(uuids);
+    for (auto& flight : flights) {
+        flight.setTrackFile({});
+    }
+    return FlightLogExportJSON::toJSON(flights);
 }
 
 
@@ -668,9 +674,16 @@ auto Flightlog::FlightLog::importFromJSON(const QString& fileName) -> QString
     const auto raw = file->readAll();
     file->close();
 
-    const auto imported = FlightLogExportJSON::fromJSON(raw);
-    if (imported.isEmpty()) {
+    auto result = FlightLogExportJSON::ReadResult::Ok;
+    const auto imported = FlightLogExportJSON::fromJSON(raw, &result);
+    switch (result) {
+    case FlightLogExportJSON::ReadResult::Ok:
+        // A flight log without flights is in order. Nothing is imported.
+        break;
+    case FlightLogExportJSON::ReadResult::NotAFlightLog:
         return tr("The file does not contain a valid flight log.");
+    case FlightLogExportJSON::ReadResult::NewerVersion:
+        return tr("The file was written by a newer version of this app and cannot be imported with this version.");
     }
 
     const auto& flights = m_model->flights();
@@ -687,8 +700,9 @@ auto Flightlog::FlightLog::importFromJSON(const QString& fileName) -> QString
         }
         auto flight = importedFlight;
         // The JSON export format never includes the actual IGC track data,
-        // only metadata, so a trackFile name inherited from the exporting
-        // device's filesystem would not point to an existing file here.
+        // only metadata. A file exported by an earlier version of this app
+        // still names the track file of the exporting device, which does
+        // not exist here.
         flight.setTrackFile({});
         resolveCoordinates(flight);
         existingUuids.insert(flight.uuid());

@@ -363,7 +363,11 @@ public:
      *
      *  @returns Normalized code or name
      */
-    [[nodiscard]] static QString normalizedAirfield(const QString& text);
+    [[nodiscard]] static QString normalizedAirfield(const QString& text)
+    {
+        const auto trimmed = text.trimmed();
+        return (trimmed.size() <= 4) ? trimmed.toUpper() : trimmed;
+    }
 
     /*! \brief Comparison operator
      *

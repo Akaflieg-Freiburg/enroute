@@ -399,6 +399,9 @@ public:
      *  Returns the JSON bytes ready for sharing, in the format produced by
      *  FlightLogExportJSON. If @p uuids is empty, all flights are included.
      *
+     *  The export is for the exchange of flight entries, not a backup: it
+     *  contains neither the GPS tracks nor the names of the track files.
+     *
      *  @param uuids UUIDs of the flights to include; empty means all
      *  @returns JSON content, or empty if no matching flights
      */

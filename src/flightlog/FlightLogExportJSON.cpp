@@ -76,10 +76,15 @@ auto Flightlog::FlightLogExportJSON::toJSON(const Flight& flight) -> QJsonObject
 
 auto Flightlog::FlightLogExportJSON::fromJSON(const QJsonObject& json) -> Flight
 {
-    // Restore UUID; generate a fresh one for entries created before this
-    // field was added, or if it's malformed.
-    auto uuidStr = json.value(u"uuid"_s).toString();
-    auto uuid = uuidStr.isEmpty() ? QUuid::createUuid() : QUuid::fromString(uuidStr);
+    // Restore the UUID. An entry created before this field was added, or
+    // one with a malformed UUID, gets a UUID computed from its content: a
+    // random one would differ every time the entry is read, and the flight
+    // would be imported again with every import of the same file.
+    auto uuid = QUuid::fromString(json.value(u"uuid"_s).toString());
+    if (uuid.isNull()) {
+        static const QUuid namespaceUuid {u"{6f1c2c5e-9d0b-4a59-8d3f-5a2b6f0d3c41}"_s};
+        uuid = QUuid::createUuidV5(namespaceUuid, QJsonDocument(json).toJson(QJsonDocument::Compact));
+    }
     Flight f(uuid);
 
     f.setDepartureICAO(json.value(u"departureICAO"_s).toString());
@@ -130,7 +135,7 @@ auto Flightlog::FlightLogExportJSON::toJSON(const QList<Flight>& flights) -> QBy
 
     QJsonObject root;
     root[u"content"_s] = u"flightLog"_s;
-    root[u"version"_s] = 1;
+    root[u"version"_s] = formatVersion;
     root[u"exportDate"_s] = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
     root[u"flights"_s] = array;
 
@@ -138,12 +143,25 @@ auto Flightlog::FlightLogExportJSON::toJSON(const QList<Flight>& flights) -> QBy
 }
 
 
-auto Flightlog::FlightLogExportJSON::fromJSON(const QByteArray& content) -> QList<Flight>
+auto Flightlog::FlightLogExportJSON::fromJSON(const QByteArray& content, ReadResult* result) -> QList<Flight>
 {
+    auto finish = [result](ReadResult outcome) {
+        if (result != nullptr) {
+            *result = outcome;
+        }
+    };
+
     const auto doc = QJsonDocument::fromJson(content);
     if (!doc.isObject() || doc.object().value(u"content"_s).toString() != u"flightLog"_s) {
+        finish(ReadResult::NotAFlightLog);
         return {};
     }
+    // Content without version is taken to be of the first version
+    if (doc.object().value(u"version"_s).toInt(1) > formatVersion) {
+        finish(ReadResult::NewerVersion);
+        return {};
+    }
+    finish(ReadResult::Ok);
 
     QList<Flight> flights;
     const auto array = doc.object().value(u"flights"_s).toArray();

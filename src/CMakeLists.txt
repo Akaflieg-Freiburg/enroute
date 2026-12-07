@@ -107,6 +107,7 @@ set(SOURCES
     navigation/FlightRoute.h
     flightlog/Flight.h
     flightlog/FlightDetector.h
+    flightlog/FlightEdit.h
     flightlog/FlightLog.h
     flightlog/FlightLogBackground.h
     flightlog/FlightLogExportForeFlight.h
@@ -223,6 +224,7 @@ set(SOURCES
     navigation/Clock.cpp
     flightlog/Flight.cpp
     flightlog/FlightDetector.cpp
+    flightlog/FlightEdit.cpp
     flightlog/FlightLog.cpp
     flightlog/FlightLogBackground.cpp
     flightlog/FlightLogExportForeFlight.cpp

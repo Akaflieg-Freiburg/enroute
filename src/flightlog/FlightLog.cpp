@@ -20,10 +20,8 @@
 
 #include <QDateTime>
 #include <QGeoPath>
-#include <QRegularExpression>
 #include <QSet>
 #include <QStandardPaths>
-#include <QTimeZone>
 
 #include <limits>
 
@@ -33,6 +31,7 @@
 #include "geomaps/GeoMapProvider.h"
 #include "geomaps/Waypoint.h"
 #include "flightlog/FlightDetector.h"
+#include "flightlog/FlightEdit.h"
 #include "flightlog/FlightLog.h"
 #include "flightlog/FlightLogBackground.h"
 #include "flightlog/FlightLogExportForeFlight.h"
@@ -343,76 +342,9 @@ bool Flightlog::FlightLog::updateFlight(const QString& uuid, const Flightlog::Fl
 }
 
 
-// Parse a date entered by the user. Returns an invalid QDate unless the text
-// is a valid calendar date in yyyy-MM-dd format.
-static auto parseDate(const QString& text) -> QDate
-{
-    static const QRegularExpression pattern(u"^(\\d{4})-(\\d{2})-(\\d{2})$"_s);
-    const auto match = pattern.match(text.trimmed());
-    if (!match.hasMatch()) {
-        return {};
-    }
-    return QDate(match.captured(1).toInt(), match.captured(2).toInt(), match.captured(3).toInt());
-}
-
-
-// Parse a time entered by the user. Returns an invalid QTime unless the text
-// is a valid time of day in HH:mm, H:mm, HHmm or Hmm format.
-static auto parseTime(const QString& text) -> QTime
-{
-    static const QRegularExpression pattern(u"^(\\d{1,2}):?(\\d{2})$"_s);
-    const auto match = pattern.match(text.trimmed());
-    if (!match.hasMatch()) {
-        return {};
-    }
-    return QTime(match.captured(1).toInt(), match.captured(2).toInt());
-}
-
-
-// Editors show and deliver times with a resolution of one minute. If the
-// edited time is the original time cut to the full minute, then the user did
-// not change it, and the original time is kept, seconds included.
-static auto keepSeconds(const QDateTime& original, const QDateTime& edited) -> QDateTime
-{
-    if (!original.isValid() || !edited.isValid()) {
-        return edited;
-    }
-    auto fullMinute = original.toUTC();
-    fullMinute.setTime(QTime(fullMinute.time().hour(), fullMinute.time().minute()));
-    return (fullMinute == edited) ? original : edited;
-}
-
-
 auto Flightlog::FlightLog::applyEdits(const Flightlog::Flight& original, const Flightlog::Flight& edited) -> Flightlog::Flight
 {
-    // Start from the original, so that the fields that cannot be edited
-    // (identity, track file, coordinates) are kept by default.
-    auto f = original;
-
-    // Only clear a coordinate when its ICAO code actually changes, so
-    // resolveCoordinates() below re-derives it from the new code. If the
-    // code is unchanged, the coordinate is left exactly as it was — this is
-    // what protects a real GPS-derived coordinate (from automatic detection
-    // or the "End Flight" button) from being replaced by an ICAO-based
-    // approximation just because some other field was edited.
-    if (edited.departureICAO() != original.departureICAO()) {
-        f.setDepartureCoordinate({});
-    }
-    if (edited.arrivalICAO() != original.arrivalICAO()) {
-        f.setArrivalCoordinate({});
-    }
-
-    f.setDepartureICAO(edited.departureICAO());
-    f.setArrivalICAO(edited.arrivalICAO());
-    f.setOffBlockTime(keepSeconds(original.offBlockTime(), edited.offBlockTime()));
-    f.setStartTime(keepSeconds(original.startTime(), edited.startTime()));
-    f.setLandingTime(keepSeconds(original.landingTime(), edited.landingTime()));
-    f.setOnBlockTime(keepSeconds(original.onBlockTime(), edited.onBlockTime()));
-    f.setPilotName(edited.pilotName());
-    f.setAircraftCallsign(edited.aircraftCallsign());
-    f.setComments(edited.comments());
-    f.setLandingCount(edited.landingCount());
-
+    auto f = FlightEdit::applyEdits(original, edited);
     resolveCoordinates(f);
     return f;
 }
@@ -430,61 +362,26 @@ auto Flightlog::FlightLog::createFlight(
     const QString& aircraftCallsign,
     const QString& comments) -> Flightlog::Flight
 {
-    Flight f;
-    f.setDepartureICAO(departureICAO);
-    f.setArrivalICAO(arrivalICAO);
-
-    // The date is the date of the start time. Place the other times around
-    // the start time, so that a flight can pass midnight UTC.
-    const auto startTime = parseDateTime(date, startTimeStr);
-    auto offBlockTime = parseDateTime(date, offBlockTimeStr);
-    auto landingTime = parseDateTime(date, landingTimeStr);
-    auto onBlockTime = parseDateTime(date, onBlockTimeStr);
-    if (startTime.isValid()) {
-        if (offBlockTime.isValid() && (offBlockTime > startTime)) {
-            offBlockTime = offBlockTime.addDays(-1);
-        }
-        if (landingTime.isValid() && (landingTime < startTime)) {
-            landingTime = landingTime.addDays(1);
-        }
-        // The landing time is less than a day after the start time, so that
-        // this loop runs twice at most.
-        const auto& arrivalTime = landingTime.isValid() ? landingTime : startTime;
-        while (onBlockTime.isValid() && (onBlockTime < arrivalTime)) {
-            onBlockTime = onBlockTime.addDays(1);
-        }
-    }
-    f.setOffBlockTime(offBlockTime);
-    f.setStartTime(startTime);
-    f.setLandingTime(landingTime);
-    f.setOnBlockTime(onBlockTime);
-    f.setPilotName(pilotName);
-    f.setAircraftCallsign(aircraftCallsign);
-    f.setComments(comments);
-    f.setLandingCount(1);
-    return f;
+    return FlightEdit::flightFromTexts(departureICAO, arrivalICAO, date, offBlockTimeStr, startTimeStr, landingTimeStr, onBlockTimeStr,
+                                       pilotName, aircraftCallsign, comments);
 }
 
 
 auto Flightlog::FlightLog::isValidDate(const QString& date) -> bool
 {
-    return parseDate(date).isValid();
+    return FlightEdit::isValidDate(date);
 }
 
 
 auto Flightlog::FlightLog::isValidTime(const QString& time) -> bool
 {
-    return parseTime(time).isValid();
+    return FlightEdit::isValidTime(time);
 }
 
 
 auto Flightlog::FlightLog::normalizedTime(const QString& time) -> QString
 {
-    const auto parsed = parseTime(time);
-    if (!parsed.isValid()) {
-        return time;
-    }
-    return parsed.toString(u"HH:mm"_s);
+    return FlightEdit::normalizedTime(time);
 }
 
 
@@ -859,17 +756,6 @@ void Flightlog::FlightLog::resolveCoordinates(Flight& flight)
 void Flightlog::FlightLog::load()
 {
     m_model->reset(m_storage->loadAll());
-}
-
-
-auto Flightlog::FlightLog::parseDateTime(const QString& date, const QString& timeStr) -> QDateTime
-{
-    const auto parsedDate = parseDate(date);
-    const auto parsedTime = parseTime(timeStr);
-    if (!parsedDate.isValid() || !parsedTime.isValid()) {
-        return {};
-    }
-    return QDateTime(parsedDate, parsedTime, QTimeZone::UTC);
 }
 
 

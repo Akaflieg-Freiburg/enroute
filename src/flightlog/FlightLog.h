@@ -600,10 +600,6 @@ private:
     // Collect the flights matching the given UUID strings, in log order; returns all flights if the list is empty
     [[nodiscard]] auto flightsForUuids(const QStringList& uuids) const -> QList<Flight>;
 
-    // Helper to parse a date+time string to a QDateTime in UTC. Returns an
-    // invalid QDateTime unless isValidDate(date) and isValidTime(timeStr).
-    static auto parseDateTime(const QString& date, const QString& timeStr) -> QDateTime;
-
     // The flights of the log (owned by this object). Sole owner of the
     // flight list; this class persists a change before it changes the model.
     FlightLogModel* m_model {nullptr};

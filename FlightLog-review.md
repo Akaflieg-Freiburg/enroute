@@ -400,7 +400,7 @@ the base class and the null checks until a second detector exists.
 
 ### 14. `FlightLog` does too much
 
-- [ ] Open, two of the three extractions done.
+- [x] Done, in three extractions.
   - The platform background code is in the class `FlightLogBackground`
     (`src/flightlog`), and `FlightLog` has no `#ifdef` left. Its texts keep
     the translation context of `FlightLog`.
@@ -413,7 +413,7 @@ the base class and the null checks until a second detector exists.
     app's position type. Both classes are tested in
     `tests/tst_FlightSession.cpp`. `FlightLog::storeFlight()` replaces six
     places that each wrote a flight to the database and then to the list.
-  - Left: the editing helpers, together with finding 20.
+  - The editing helpers are in the class `FlightEdit`, see finding 20.
 
 `FlightLog.cpp` has 1240 lines and holds: CRUD on the log, the wiring of
 detector and recorder, the state of the displayed track, import and export,
@@ -534,7 +534,35 @@ helper for the side effects.
 
 ### 20. `createFlight()` takes ten positional strings
 
-- [ ] Open
+- [x] Done.
+  - The rules of the editor are in the class `FlightEdit` (`src/flightlog`):
+    the texts of the fields, the flight that they stand for, the errors and
+    the warnings. It does not use other parts of the app and is tested in
+    `tests/tst_FlightEdit.cpp`. The QML type `FlightEditor` puts it in front
+    of the dialog and adds the clock, the coordinates from the maps and the
+    texts of the errors and warnings.
+  - `createFlight()`, `applyEdits()`, `isValidDate()`, `isValidTime()` and
+    `normalizedTime()` are gone from the `FlightLog` singleton, and with them
+    the validation in JavaScript and the re-creation of the binding with
+    `Qt.binding`. The page opens the dialog with `edit(flight)` or
+    `addFlight(departure, arrival, callsign)`. `updateFlight()` stores the
+    flight that the editor delivers and no longer applies the edits a second
+    time.
+  - The defect is fixed by a rule, not by a date for each time. A time stays
+    as it is stored while the user touches neither its field nor a field that
+    decides about its day: the date and the takeoff time for all times, and
+    the landing time for the on-block time. A field is touched once its text
+    has differed from the text that the dialog showed at first. The time of
+    a touched field is placed around the takeoff as before, so that clearing
+    a field and typing the time again repairs an entry. The price: typing a
+    character and deleting it also counts as touching.
+  - The editor now shows times that it could not show before, so it has four
+    more warnings, for stored times in the wrong order: off-block after
+    takeoff, landing before takeoff, on-block before landing, on-block before
+    takeoff.
+  - To do when the flight log gets its manual page: say that the editor
+    leaves alone what the user does not touch, and that a time is moved to
+    the day of the takeoff by typing it again.
 
 `createFlight()` (`FlightLog.cpp:523-568`) is called with ten string arguments,
 for instance `createFlight(departure, nearestAD, "", "", "", "", "", "", acName, "")`

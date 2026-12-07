@@ -77,6 +77,19 @@ auto timeText(const QDateTime& time) -> QString
 }
 
 
+// The time cut to the full minute, in UTC. This is the time as a field shows
+// it.
+auto fullMinute(const QDateTime& time) -> QDateTime
+{
+    if (!time.isValid()) {
+        return {};
+    }
+    auto result = time.toUTC();
+    result.setTime(QTime(result.time().hour(), result.time().minute()));
+    return result;
+}
+
+
 // The fields show and deliver times with a resolution of one minute. If the
 // edited time is the original time cut to the full minute, then the user did
 // not change it, and the original time is kept, seconds included.
@@ -85,9 +98,7 @@ auto keepSeconds(const QDateTime& original, const QDateTime& edited) -> QDateTim
     if (!original.isValid() || !edited.isValid()) {
         return edited;
     }
-    auto fullMinute = original.toUTC();
-    fullMinute.setTime(QTime(fullMinute.time().hour(), fullMinute.time().minute()));
-    return (fullMinute == edited) ? original : edited;
+    return (fullMinute(original) == edited) ? original : edited;
 }
 
 
@@ -127,6 +138,8 @@ Flightlog::FlightEdit::FlightEdit(const Flight& flight, const QDateTime& now)
     m_texts[Comments] = flight.comments();
     // A flight has at least one landing
     m_texts[Landings] = QString::number(qMax(1, flight.landingCount()));
+
+    m_initialTexts = m_texts;
 }
 
 
@@ -143,7 +156,7 @@ auto Flightlog::FlightEdit::newFlight(const QString& departure, const QString& a
 
 void Flightlog::FlightEdit::setText(Field field, const QString& text, const QDateTime& now)
 {
-    m_texts[field] = text;
+    store(field, text);
 
     if ((field != Takeoff) || !m_dateIsAutomatic) {
         return;
@@ -155,14 +168,23 @@ void Flightlog::FlightEdit::setText(Field field, const QString& text, const QDat
     // The most recent time that matches the takeoff field
     const auto today = now.toUTC().date();
     const QDateTime takeoff(today, time, QTimeZone::UTC);
-    m_texts[Date] = ((takeoff > now) ? today.addDays(-1) : today).toString(u"yyyy-MM-dd"_s);
+    store(Date, ((takeoff > now) ? today.addDays(-1) : today).toString(u"yyyy-MM-dd"_s));
 }
 
 
 void Flightlog::FlightEdit::pickDate(const QString& date)
 {
-    m_texts[Date] = date;
+    store(Date, date);
     m_dateIsAutomatic = false;
+}
+
+
+void Flightlog::FlightEdit::store(Field field, const QString& text)
+{
+    m_texts[field] = text;
+    if (text != m_initialTexts[field]) {
+        m_touched[field] = true;
+    }
 }
 
 
@@ -170,13 +192,39 @@ auto Flightlog::FlightEdit::result(const QDateTime& now) const -> Result
 {
     Result result;
 
-    auto edited = flightFromTexts(m_texts[Departure], m_texts[Arrival], m_texts[Date], m_texts[OffBlock], m_texts[Takeoff],
-                                  m_texts[Landing], m_texts[OnBlock], m_texts[Pilot], m_texts[Callsign], m_texts[Comments]);
+    // Start from the original, so that what cannot be edited (identity,
+    // track file, coordinates) is kept by default.
+    auto& flight = result.flight;
+    flight = m_original;
+
+    flight.setDepartureICAO(m_texts[Departure]);
+    flight.setArrivalICAO(m_texts[Arrival]);
+    // Discard a coordinate only when the code of its airfield actually
+    // changes. If the code is unchanged, the coordinate is left exactly as
+    // it was. This is what protects a coordinate from a real GPS fix (from
+    // automatic detection or the "End Flight" button) from being replaced
+    // by the charted position of the airfield just because some other field
+    // was edited.
+    if (flight.departureICAO() != m_original.departureICAO()) {
+        flight.setDepartureCoordinate({});
+    }
+    if (flight.arrivalICAO() != m_original.arrivalICAO()) {
+        flight.setArrivalCoordinate({});
+    }
+
+    const auto times = placedTimes();
+    flight.setOffBlockTime(times.offBlock);
+    flight.setStartTime(times.takeoff);
+    flight.setLandingTime(times.landing);
+    flight.setOnBlockTime(times.onBlock);
+
+    flight.setPilotName(m_texts[Pilot]);
+    flight.setAircraftCallsign(m_texts[Callsign]);
+    flight.setComments(m_texts[Comments]);
     // A flight has at least one landing. An empty field means one. So does a
     // field that is not acceptable; the flight cannot be saved then.
     const auto landings = parseLandings(m_texts[Landings]);
-    edited.setLandingCount(landings.value_or(1));
-    result.flight = applyEdits(m_original, edited);
+    flight.setLandingCount(landings.value_or(1));
 
     const auto takeoff = result.flight.startTime();
     auto describe = [&now, &takeoff](const QString& text, const QDateTime& time) {
@@ -247,14 +295,31 @@ auto Flightlog::FlightEdit::result(const QDateTime& now) const -> Result
     if (m_texts[Arrival].trimmed().isEmpty() && landing.isValid()) {
         result.warnings << Warning::NoArrival;
     }
-    if (offBlock.isValid() && takeoff.isValid() && (offBlock.msecsTo(takeoff) > hour * 1000)) {
-        result.warnings << Warning::LongTaxiOut;
+    // Times in the wrong order are compared at the full minute, as the
+    // fields show them. Times that this class places are never in the wrong
+    // order; times that it keeps can be.
+    if (offBlock.isValid() && takeoff.isValid()) {
+        if (fullMinute(offBlock) > fullMinute(takeoff)) {
+            result.warnings << Warning::OffBlockAfterTakeoff;
+        } else if (offBlock.msecsTo(takeoff) > hour * 1000) {
+            result.warnings << Warning::LongTaxiOut;
+        }
     }
-    if (takeoff.isValid() && landing.isValid() && (takeoff.msecsTo(landing) > 12 * hour * 1000)) {
-        result.warnings << Warning::LongFlight;
+    if (takeoff.isValid() && landing.isValid()) {
+        if (fullMinute(landing) < fullMinute(takeoff)) {
+            result.warnings << Warning::LandingBeforeTakeoff;
+        } else if (takeoff.msecsTo(landing) > 12 * hour * 1000) {
+            result.warnings << Warning::LongFlight;
+        }
     }
-    if (landing.isValid() && onBlock.isValid() && (landing.msecsTo(onBlock) > hour * 1000)) {
-        result.warnings << Warning::LongTaxiIn;
+    if (landing.isValid() && onBlock.isValid()) {
+        if (fullMinute(onBlock) < fullMinute(landing)) {
+            result.warnings << Warning::OnBlockBeforeLanding;
+        } else if (landing.msecsTo(onBlock) > hour * 1000) {
+            result.warnings << Warning::LongTaxiIn;
+        }
+    } else if (takeoff.isValid() && onBlock.isValid() && (fullMinute(onBlock) < fullMinute(takeoff))) {
+        result.warnings << Warning::OnBlockBeforeTakeoff;
     }
 
     return result;
@@ -283,74 +348,58 @@ auto Flightlog::FlightEdit::normalizedTime(const QString& time) -> QString
 }
 
 
-auto Flightlog::FlightEdit::flightFromTexts(const QString& departure, const QString& arrival, const QString& date, const QString& offBlock,
-                                            const QString& takeoff, const QString& landing, const QString& onBlock, const QString& pilot,
-                                            const QString& callsign, const QString& comments) -> Flight
+auto Flightlog::FlightEdit::placedTimes() const -> Times
 {
-    Flight f;
-    f.setDepartureICAO(departure);
-    f.setArrivalICAO(arrival);
+    Times times;
+    const auto& date = m_texts[Date];
 
-    // The date is the date of the takeoff. Place the other times around the
-    // takeoff, so that a flight can pass midnight UTC.
-    const auto startTime = parseDateTime(date, takeoff);
-    auto offBlockTime = parseDateTime(date, offBlock);
-    auto landingTime = parseDateTime(date, landing);
-    auto onBlockTime = parseDateTime(date, onBlock);
-    if (startTime.isValid()) {
-        if (offBlockTime.isValid() && (offBlockTime > startTime)) {
-            offBlockTime = offBlockTime.addDays(-1);
+    // A time stays as it is while the user touches neither its field nor a
+    // field that decides about its day.
+    const bool takeoffTouched = m_touched[Date] || m_touched[Takeoff];
+    const bool landingTouched = takeoffTouched || m_touched[Landing];
+
+    // The times are placed at the full minute, as the fields show them. The
+    // takeoff and the landing at the full minute are what the other times
+    // are compared with.
+    const auto takeoff = parseDateTime(date, m_texts[Takeoff]);
+    times.takeoff = keepSeconds(m_original.startTime(), takeoff);
+
+    if (!takeoffTouched && !m_touched[OffBlock]) {
+        times.offBlock = m_original.offBlockTime();
+    } else {
+        auto offBlock = parseDateTime(date, m_texts[OffBlock]);
+        if (takeoff.isValid() && offBlock.isValid() && (offBlock > takeoff)) {
+            offBlock = offBlock.addDays(-1);
         }
-        if (landingTime.isValid() && (landingTime < startTime)) {
-            landingTime = landingTime.addDays(1);
-        }
-        // The landing time is less than a day after the takeoff, so that
-        // this loop runs twice at most.
-        const auto& arrivalTime = landingTime.isValid() ? landingTime : startTime;
-        while (onBlockTime.isValid() && (onBlockTime < arrivalTime)) {
-            onBlockTime = onBlockTime.addDays(1);
-        }
-    }
-    f.setOffBlockTime(offBlockTime);
-    f.setStartTime(startTime);
-    f.setLandingTime(landingTime);
-    f.setOnBlockTime(onBlockTime);
-    f.setPilotName(pilot);
-    f.setAircraftCallsign(callsign);
-    f.setComments(comments);
-    f.setLandingCount(1);
-    return f;
-}
-
-
-auto Flightlog::FlightEdit::applyEdits(const Flight& original, const Flight& edited) -> Flight
-{
-    // Start from the original, so that the fields that cannot be edited
-    // (identity, track file, coordinates) are kept by default.
-    auto f = original;
-
-    // Discard a coordinate only when the code of its airfield actually
-    // changes. If the code is unchanged, the coordinate is left exactly as
-    // it was. This is what protects a coordinate from a real GPS fix (from
-    // automatic detection or the "End Flight" button) from being replaced
-    // by the charted position of the airfield just because some other field
-    // was edited.
-    if (edited.departureICAO() != original.departureICAO()) {
-        f.setDepartureCoordinate({});
-    }
-    if (edited.arrivalICAO() != original.arrivalICAO()) {
-        f.setArrivalCoordinate({});
+        times.offBlock = keepSeconds(m_original.offBlockTime(), offBlock);
     }
 
-    f.setDepartureICAO(edited.departureICAO());
-    f.setArrivalICAO(edited.arrivalICAO());
-    f.setOffBlockTime(keepSeconds(original.offBlockTime(), edited.offBlockTime()));
-    f.setStartTime(keepSeconds(original.startTime(), edited.startTime()));
-    f.setLandingTime(keepSeconds(original.landingTime(), edited.landingTime()));
-    f.setOnBlockTime(keepSeconds(original.onBlockTime(), edited.onBlockTime()));
-    f.setPilotName(edited.pilotName());
-    f.setAircraftCallsign(edited.aircraftCallsign());
-    f.setComments(edited.comments());
-    f.setLandingCount(edited.landingCount());
-    return f;
+    QDateTime landing;
+    if (!landingTouched) {
+        times.landing = m_original.landingTime();
+        landing = fullMinute(times.landing);
+    } else {
+        landing = parseDateTime(date, m_texts[Landing]);
+        if (takeoff.isValid() && landing.isValid() && (landing < takeoff)) {
+            landing = landing.addDays(1);
+        }
+        times.landing = keepSeconds(m_original.landingTime(), landing);
+    }
+
+    if (!landingTouched && !m_touched[OnBlock]) {
+        times.onBlock = m_original.onBlockTime();
+    } else {
+        auto onBlock = parseDateTime(date, m_texts[OnBlock]);
+        const auto& arrival = landing.isValid() ? landing : takeoff;
+        if (takeoff.isValid() && onBlock.isValid() && (onBlock < arrival)) {
+            // The day of the arrival, or the day after it
+            onBlock = onBlock.addDays(onBlock.date().daysTo(arrival.date()));
+            if (onBlock < arrival) {
+                onBlock = onBlock.addDays(1);
+            }
+        }
+        times.onBlock = keepSeconds(m_original.onBlockTime(), onBlock);
+    }
+
+    return times;
 }

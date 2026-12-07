@@ -246,9 +246,16 @@ private slots:
     void landingBeforeTakeoffStaysWhenAnotherFieldIsEdited();
     void distantBlockTimesStayWhenAnotherFieldIsEdited();
     void unusualTimeIsShownAsItIs();
+    void unusualFlightIsUnchangedIfNothingIsEdited();
+    void storedTimesInTheWrongOrder();
     void retypedTimeIsPlacedAroundTheTakeoff();
+    void touchedFieldStaysTouched();
+    void restoredTextWithoutChangeIsNotTouched();
     void changedTakeoffPlacesTheOtherTimes();
     void pickedDatePlacesTheOtherTimes();
+    void changedLandingPlacesTheOnBlockTime();
+    void retypedOnBlockFollowsTheStoredLanding();
+    void retypedOffBlockLeavesTheOtherTimes();
 };
 
 
@@ -500,6 +507,12 @@ void tst_FlightEdit::offBlockAfterTakeoffIsOnThePreviousDay()
     QCOMPARE(result.offBlock.dayOffset(), -1);
     QCOMPARE(result.errors, QList<Error>());
     QCOMPARE(result.warnings, QList<Warning> {Warning::LongTaxiOut});
+
+    // An off-block time at the minute of the takeoff is on the same day
+    type(edit, FlightEdit::OffBlock, u"1002"_s);
+    QCOMPARE(edit.result(now).flight.offBlockTime(), utc(2026, 11, 20, 10, 2));
+    QCOMPARE(edit.result(now).offBlock.dayOffset(), 0);
+    QCOMPARE(edit.result(now).warnings, QList<Warning>());
 }
 
 
@@ -1101,7 +1114,6 @@ void tst_FlightEdit::lateLandingStaysWhenAnotherFieldIsEdited()
     const auto result = edit.result(now);
 
     QCOMPARE(result.flight.pilotName(), u"Dora"_s);
-    QEXPECT_FAIL("", "Finding 20 of FlightLog-review.md: the landing is moved to the day of the takeoff", Abort);
     QCOMPARE(result.flight.landingTime(), flight.landingTime());
     QCOMPARE(result.flight.onBlockTime(), flight.onBlockTime());
     QCOMPARE(result.flight.startTime(), flight.startTime());
@@ -1115,7 +1127,6 @@ void tst_FlightEdit::landingBeforeTakeoffStaysWhenAnotherFieldIsEdited()
     type(edit, FlightEdit::Comments, u"checked"_s);
     const auto result = edit.result(now);
 
-    QEXPECT_FAIL("", "Finding 20 of FlightLog-review.md: the landing is moved to the next day", Abort);
     QCOMPARE(result.flight.landingTime(), flight.landingTime());
 }
 
@@ -1130,7 +1141,6 @@ void tst_FlightEdit::distantBlockTimesStayWhenAnotherFieldIsEdited()
 
     QCOMPARE(result.flight.startTime(), flight.startTime());
     QCOMPARE(result.flight.landingTime(), flight.landingTime());
-    QEXPECT_FAIL("", "Finding 20 of FlightLog-review.md: the block times are moved to the day of the takeoff", Abort);
     QCOMPARE(result.flight.offBlockTime(), flight.offBlockTime());
     QCOMPARE(result.flight.onBlockTime(), flight.onBlockTime());
 }
@@ -1143,11 +1153,76 @@ void tst_FlightEdit::unusualTimeIsShownAsItIs()
     const auto result = edit.result(now);
 
     QCOMPARE(edit.text(FlightEdit::Landing), u"11:00"_s);
-    QEXPECT_FAIL("", "Finding 20 of FlightLog-review.md: the editor shows the landing on the day of the takeoff", Abort);
     QCOMPARE(result.landing.dayOffset(), 3);
     QCOMPARE(result.onBlock.dayOffset(), 3);
     QCOMPARE(result.warnings, QList<Warning> {Warning::LongFlight});
     QCOMPARE(result.errors, QList<Error>());
+}
+
+
+void tst_FlightEdit::unusualFlightIsUnchangedIfNothingIsEdited()
+{
+    // Opening the editor and pressing OK changes nothing
+    for (const auto& flight : {flightWithLateLanding(), flightWithLandingBeforeTakeoff(), flightWithDistantBlockTimes()}) {
+        const FlightEdit edit(flight, now);
+        QCOMPARE(difference(edit.result(now).flight, flight), QString());
+        QCOMPARE(edit.result(now).errors, QList<Error>());
+    }
+
+    // The user sees that the times are unusual
+    const auto result = FlightEdit(flightWithDistantBlockTimes(), now).result(now);
+    QCOMPARE(result.offBlock.dayOffset(), -2);
+    QCOMPARE(result.onBlock.dayOffset(), 2);
+    QCOMPARE(result.warnings, (QList<Warning> {Warning::LongTaxiOut, Warning::LongTaxiIn}));
+
+    const auto backwards = FlightEdit(flightWithLandingBeforeTakeoff(), now).result(now);
+    QCOMPARE(backwards.landing.dayOffset(), 0);
+    QCOMPARE(backwards.landing.time(), utc(2026, 11, 9, 9, 0));
+    QCOMPARE(backwards.warnings, QList<Warning> {Warning::LandingBeforeTakeoff});
+}
+
+
+void tst_FlightEdit::storedTimesInTheWrongOrder()
+{
+    // A flight whose four times are stored in reverse order
+    Flight flight;
+    flight.setDepartureICAO(u"EDTF"_s);
+    flight.setArrivalICAO(u"EDTF"_s);
+    flight.setOffBlockTime(utc(2026, 11, 9, 12, 0));
+    flight.setStartTime(utc(2026, 11, 9, 11, 0));
+    flight.setLandingTime(utc(2026, 11, 9, 10, 0));
+    flight.setOnBlockTime(utc(2026, 11, 9, 9, 0));
+    flight.setLandingCount(1);
+    FlightEdit edit(flight, now);
+
+    QCOMPARE(difference(edit.result(now).flight, flight), QString());
+    QCOMPARE(edit.result(now).errors, QList<Error>());
+    QCOMPARE(edit.result(now).warnings,
+             (QList<Warning> {Warning::OffBlockAfterTakeoff, Warning::LandingBeforeTakeoff, Warning::OnBlockBeforeLanding}));
+
+    // The user types the landing again: landing and on-block time are
+    // placed, the off-block time stays
+    type(edit, FlightEdit::Landing, u"1000"_s);
+    QCOMPARE(edit.result(now).flight.landingTime(), utc(2026, 11, 10, 10, 0));
+    QCOMPARE(edit.result(now).flight.onBlockTime(), utc(2026, 11, 11, 9, 0));
+    QCOMPARE(edit.result(now).flight.offBlockTime(), flight.offBlockTime());
+    QCOMPARE(edit.result(now).warnings, (QList<Warning> {Warning::OffBlockAfterTakeoff, Warning::LongFlight, Warning::LongTaxiIn}));
+
+    // Without landing time, the on-block time is compared with the takeoff
+    flight.setLandingTime({});
+    const FlightEdit noLanding(flight, now);
+    QCOMPARE(noLanding.result(now).warnings, (QList<Warning> {Warning::OffBlockAfterTakeoff, Warning::OnBlockBeforeTakeoff}));
+
+    // Times in the same minute are not in the wrong order, whatever their
+    // seconds
+    Flight sameMinute;
+    sameMinute.setDepartureICAO(u"EDTF"_s);
+    sameMinute.setArrivalICAO(u"EDTF"_s);
+    sameMinute.setOffBlockTime(utc(2026, 11, 9, 10, 0, 50));
+    sameMinute.setStartTime(utc(2026, 11, 9, 10, 0, 40));
+    sameMinute.setLandingTime(utc(2026, 11, 9, 10, 0, 30));
+    sameMinute.setOnBlockTime(utc(2026, 11, 9, 10, 0, 20));
+    QCOMPARE(FlightEdit(sameMinute, now).result(now).warnings, QList<Warning>());
 }
 
 
@@ -1165,6 +1240,47 @@ void tst_FlightEdit::retypedTimeIsPlacedAroundTheTakeoff()
     QCOMPARE(result.flight.onBlockTime(), utc(2026, 11, 10, 11, 5));
     QCOMPARE(result.flight.startTime(), flight.startTime());
     QCOMPARE(result.warnings, QList<Warning>());
+}
+
+
+void tst_FlightEdit::touchedFieldStaysTouched()
+{
+    // The user types another time and then the old one again, without
+    // clearing the field first. The field shows "11:00" at the start and at
+    // the end.
+    const auto flight = flightWithLateLanding();
+    FlightEdit edit(flight, now);
+    edit.setText(FlightEdit::Landing, u"11:0"_s, now);
+    QCOMPARE(edit.result(now).errors, QList<Error> {Error::InvalidLandingTime});
+    edit.setText(FlightEdit::Landing, u"11:00"_s, now);
+    const auto result = edit.result(now);
+
+    QCOMPARE(edit.text(FlightEdit::Landing), u"11:00"_s);
+    QCOMPARE(result.flight.landingTime(), utc(2026, 11, 10, 11, 0));
+    QCOMPARE(result.landing.dayOffset(), 0);
+    QCOMPARE(result.errors, QList<Error>());
+
+    // A picked date that is picked back
+    FlightEdit other(flight, now);
+    other.pickDate(u"2026-11-11"_s);
+    other.pickDate(u"2026-11-10"_s);
+    QCOMPARE(other.result(now).flight.landingTime(), utc(2026, 11, 10, 11, 0));
+}
+
+
+void tst_FlightEdit::restoredTextWithoutChangeIsNotTouched()
+{
+    // The dialog writes the texts that it shows back to the editor. Texts
+    // that are the same as before touch nothing.
+    const auto flight = flightWithLateLanding();
+    FlightEdit edit(flight, now);
+    for (const auto field : {FlightEdit::Departure, FlightEdit::Arrival, FlightEdit::OffBlock, FlightEdit::Takeoff, FlightEdit::Landing,
+                             FlightEdit::OnBlock, FlightEdit::Pilot, FlightEdit::Callsign, FlightEdit::Comments, FlightEdit::Landings}) {
+        edit.setText(field, edit.text(field), now);
+    }
+    edit.pickDate(edit.text(FlightEdit::Date));
+
+    QCOMPARE(difference(edit.result(now).flight, flight), QString());
 }
 
 
@@ -1189,6 +1305,79 @@ void tst_FlightEdit::pickedDatePlacesTheOtherTimes()
     QCOMPARE(result.flight.startTime(), utc(2026, 11, 11, 10, 0));
     QCOMPARE(result.flight.landingTime(), utc(2026, 11, 11, 11, 0));
     QCOMPARE(result.flight.onBlockTime(), utc(2026, 11, 11, 11, 5));
+}
+
+
+void tst_FlightEdit::changedLandingPlacesTheOnBlockTime()
+{
+    // An ordinary flight: the landing is moved behind the on-block time,
+    // which the user does not touch. The on-block time is never before the
+    // landing, so that it goes to the next day, and the user gets a warning.
+    FlightEdit edit(ordinaryFlight(), now);
+    type(edit, FlightEdit::Landing, u"1130"_s);
+    auto result = edit.result(now);
+
+    QCOMPARE(result.flight.landingTime(), utc(2026, 11, 20, 11, 30));
+    QCOMPARE(result.flight.onBlockTime(), utc(2026, 11, 21, 11, 25));
+    QCOMPARE(result.warnings, QList<Warning> {Warning::LongTaxiIn});
+
+    // The landing of the unusual flight is typed again, and the on-block
+    // time comes with it to the day of the takeoff
+    FlightEdit unusual(flightWithLateLanding(), now);
+    type(unusual, FlightEdit::Landing, u"1100"_s);
+    result = unusual.result(now);
+
+    QCOMPARE(result.flight.landingTime(), utc(2026, 11, 10, 11, 0));
+    QCOMPARE(result.flight.onBlockTime(), utc(2026, 11, 10, 11, 5));
+    QCOMPARE(result.warnings, QList<Warning>());
+}
+
+
+void tst_FlightEdit::retypedOnBlockFollowsTheStoredLanding()
+{
+    // The landing is not touched and stays three days after the takeoff.
+    // The on-block time is typed again and is placed after that landing.
+    const auto flight = flightWithLateLanding();
+    FlightEdit edit(flight, now);
+    type(edit, FlightEdit::OnBlock, u"1110"_s);
+    auto result = edit.result(now);
+
+    QCOMPARE(result.flight.landingTime(), flight.landingTime());
+    QCOMPARE(result.flight.onBlockTime(), utc(2026, 11, 13, 11, 10));
+    QCOMPARE(result.onBlock.dayOffset(), 3);
+
+    // Earlier in the day than the landing: the day after the landing
+    type(edit, FlightEdit::OnBlock, u"1030"_s);
+    QCOMPARE(edit.result(now).flight.onBlockTime(), utc(2026, 11, 14, 10, 30));
+
+    // At the minute of the landing: the day of the landing. The landing
+    // keeps its seconds.
+    type(edit, FlightEdit::OnBlock, u"1100"_s);
+    QCOMPARE(edit.result(now).flight.onBlockTime(), utc(2026, 11, 13, 11, 0));
+
+    // The landing is before the takeoff, and the on-block time follows the
+    // landing
+    FlightEdit backwards(flightWithLandingBeforeTakeoff(), now);
+    type(backwards, FlightEdit::OnBlock, u"0910"_s);
+    result = backwards.result(now);
+    QCOMPARE(result.flight.landingTime(), utc(2026, 11, 9, 9, 0));
+    QCOMPARE(result.flight.onBlockTime(), utc(2026, 11, 9, 9, 10));
+}
+
+
+void tst_FlightEdit::retypedOffBlockLeavesTheOtherTimes()
+{
+    const auto flight = flightWithDistantBlockTimes();
+    FlightEdit edit(flight, now);
+    type(edit, FlightEdit::OffBlock, u"0900"_s);
+    const auto result = edit.result(now);
+
+    // The off-block time is placed on the day of the takeoff
+    QCOMPARE(result.flight.offBlockTime(), utc(2026, 11, 8, 9, 0));
+    QCOMPARE(result.flight.startTime(), flight.startTime());
+    QCOMPARE(result.flight.landingTime(), flight.landingTime());
+    QCOMPARE(result.flight.onBlockTime(), flight.onBlockTime());
+    QCOMPARE(result.warnings, QList<Warning> {Warning::LongTaxiIn});
 }
 
 

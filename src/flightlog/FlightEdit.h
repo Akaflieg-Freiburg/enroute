@@ -121,9 +121,24 @@ private:
  *
  *  What the user does not change stays as it is.
  *
- *  - The fields show times with a resolution of one minute. A time that
- *    equals the time of the original flight, cut to the full minute, counts
- *    as unchanged: the original time is kept, seconds included.
+ *  - A time stays as it is while the user touches neither its field nor a
+ *    field that decides about its day: the date and the takeoff time for all
+ *    times, and the landing time for the on-block time. This also holds for
+ *    a time on a day where the rules above would not place it, for instance
+ *    a landing three days after the takeoff. Such a flight can come from an
+ *    import. The editor shows it as it is, and editing the name of the pilot
+ *    does not move its landing.
+ *
+ *  - A field is touched once its text has differed from the text that the
+ *    constructor gave it, also if that text is restored later. The time of
+ *    a touched field is placed by the rules above. Clearing a field and
+ *    typing its time again is therefore how the user moves a time to the
+ *    day where the rules place it.
+ *
+ *  - The fields show times with a resolution of one minute. A time that is
+ *    placed where the time of the original flight is, cut to the full
+ *    minute, counts as unchanged: the original time is kept, seconds
+ *    included.
  *
  *  - A coordinate is kept as long as the code of its airfield is unchanged.
  *    Edits to other fields therefore never replace a coordinate that came
@@ -214,7 +229,12 @@ public:
         InvalidLandingCount
     };
 
-    /*! \brief Entries that can be saved, but are probably incomplete or mistyped */
+    /*! \brief Entries that can be saved, but are probably incomplete or mistyped
+     *
+     *  Four of the warnings are about times in the wrong order. This class
+     *  never places times in the wrong order. These warnings are for times
+     *  that the flight had already and that the user did not touch.
+     */
     enum class Warning : quint8 {
         /*! \brief The departure field is empty */
         NoDeparture,
@@ -222,8 +242,14 @@ public:
         /*! \brief The flight has a landing time, but the arrival field is empty */
         NoArrival,
 
+        /*! \brief The off-block time is after the takeoff */
+        OffBlockAfterTakeoff,
+
         /*! \brief More than one hour between off-block and takeoff */
         LongTaxiOut,
+
+        /*! \brief The landing is before the takeoff */
+        LandingBeforeTakeoff,
 
         /*! \brief More than twelve hours between takeoff and landing
          *
@@ -232,8 +258,14 @@ public:
          */
         LongFlight,
 
+        /*! \brief The on-block time is before the landing */
+        OnBlockBeforeLanding,
+
         /*! \brief More than one hour between landing and on-block */
-        LongTaxiIn
+        LongTaxiIn,
+
+        /*! \brief The flight has no landing time, and the on-block time is before the takeoff */
+        OnBlockBeforeTakeoff
     };
 
     /*! \brief What the content of the editor means */
@@ -382,26 +414,36 @@ public:
 private:
     static constexpr int fieldCount = 11;
 
-    // Create a flight from the texts of the fields. Interprets the date and
-    // the times and places the times around the takeoff, as described for
-    // this class. A time that isValidTime() rejects, or any time combined
-    // with a date that isValidDate() rejects, is invalid in the flight. The
-    // flight has a new identity and one landing.
-    [[nodiscard]] static auto flightFromTexts(const QString& departure, const QString& arrival, const QString& date, const QString& offBlock,
-                                              const QString& takeoff, const QString& landing, const QString& onBlock, const QString& pilot,
-                                              const QString& callsign, const QString& comments) -> Flight;
+    // The four times of the flight
+    struct Times
+    {
+        QDateTime offBlock;
+        QDateTime takeoff;
+        QDateTime landing;
+        QDateTime onBlock;
+    };
 
-    // Apply the content of the fields to the flight that is edited. Takes
-    // the fields that the user can edit from 'edited' and everything else
-    // from 'original', with the rules for times and coordinates that are
-    // described for this class.
-    [[nodiscard]] static auto applyEdits(const Flight& original, const Flight& edited) -> Flight;
+    // The times that the fields stand for, by the rules that are described
+    // for this class. A time whose field isValidTime() rejects, or any time
+    // combined with a date that isValidDate() rejects, is invalid.
+    [[nodiscard]] auto placedTimes() const -> Times;
+
+    // Set the text of a field, and note whether the field is touched
+    void store(Field field, const QString& text);
 
     // The flight that is edited
     Flight m_original;
 
     // Texts of the fields, indexed by Field
     std::array<QString, fieldCount> m_texts;
+
+    // Texts of the fields as the constructor set them
+    std::array<QString, fieldCount> m_initialTexts;
+
+    // For each field, whether its text has differed from the initial text
+    // at some time. A field that is touched stays touched, also if the
+    // initial text is restored.
+    std::array<bool, fieldCount> m_touched {};
 
     // See dateIsAutomatic()
     bool m_dateIsAutomatic {true};

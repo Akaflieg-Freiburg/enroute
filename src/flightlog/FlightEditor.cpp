@@ -205,14 +205,26 @@ void Flightlog::FlightEditor::update()
         case FlightEdit::Warning::NoArrival:
             m_warnings << tr("No arrival location");
             break;
+        case FlightEdit::Warning::OffBlockAfterTakeoff:
+            m_warnings << tr("Off-block time after takeoff");
+            break;
         case FlightEdit::Warning::LongTaxiOut:
             m_warnings << tr("More than 1 h between off-block and takeoff");
+            break;
+        case FlightEdit::Warning::LandingBeforeTakeoff:
+            m_warnings << tr("Landing before takeoff");
             break;
         case FlightEdit::Warning::LongFlight:
             m_warnings << tr("Flight time more than 12 h");
             break;
+        case FlightEdit::Warning::OnBlockBeforeLanding:
+            m_warnings << tr("On-block time before landing");
+            break;
         case FlightEdit::Warning::LongTaxiIn:
             m_warnings << tr("More than 1 h between landing and on-block");
+            break;
+        case FlightEdit::Warning::OnBlockBeforeTakeoff:
+            m_warnings << tr("On-block time before takeoff");
             break;
         }
     }

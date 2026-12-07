@@ -400,11 +400,20 @@ the base class and the null checks until a second detector exists.
 
 ### 14. `FlightLog` does too much
 
-- [ ] Open, first of the three extractions done: the platform background code
-  is in the class `FlightLogBackground` (`src/flightlog`), and `FlightLog` has
-  no `#ifdef` left. Its texts keep the translation context of `FlightLog`.
-  Plan for the rest: the editing helpers together with finding 20; the
-  recording session after findings 15, 16, 19 and 24, then decide again.
+- [ ] Open, two of the three extractions done.
+  - The platform background code is in the class `FlightLogBackground`
+    (`src/flightlog`), and `FlightLog` has no `#ifdef` left. Its texts keep
+    the translation context of `FlightLog`.
+  - The recording session is in the class `FlightSession`: the detector, the
+    flight in progress with its note file, and the flights that could not be
+    stored at their landing. It gets what it needs from the app through the
+    interface `FlightSession::Host`, which `FlightLog` implements, and has no
+    user-visible texts. `FlightLog` keeps the model, the database, the
+    displayed track, import and export. `FlightRecorder` no longer uses the
+    app's position type. Both classes are tested in
+    `tests/tst_FlightSession.cpp`. `FlightLog::storeFlight()` replaces six
+    places that each wrote a flight to the database and then to the list.
+  - Left: the editing helpers, together with finding 20.
 
 `FlightLog.cpp` has 1240 lines and holds: CRUD on the log, the wiring of
 detector and recorder, the state of the displayed track, import and export,

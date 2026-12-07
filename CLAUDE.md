@@ -12,7 +12,8 @@ cmake --build build/claude
 cmake --build build/claude --target all_qmllint   # lint all QML (resolves project modules)
 ctest --test-dir build/claude --output-on-failure  # unit tests (tests/), built with the app
 # NOTE: the unit tests cover only a few classes without dependencies on the rest of the
-# app (so far: the flight detector and the JSON export format of the flight log). For
+# app (so far: the flight detector, the automatic recording of flights with its track
+# recorder, and the JSON export format of the flight log). For
 # everything else, verify via build + qmllint (and, if needed, by launching the app).
 # The flight log (src/flightlog, FlightLogPage.qml) is work in progress and hidden in
 # default builds. Add -DFLIGHTLOG=ON to the configure line to work on it. The option is
@@ -45,6 +46,7 @@ ctest --test-dir build/claude --output-on-failure  # unit tests (tests/), built 
 - Library-style data emits row-granular signals (begin/endInsertRows,
   begin/endRemoveRows, dataChanged); beginResetModel only for bulk replacement.
 - A test in tests/ compiles the sources it tests directly, without the app. Classes
-  under test (so far: FlightDetector, FlightLogExportJSON) must not use GlobalObject, the clock or
-  other parts of the app; they take what they need as arguments. A test for a known
-  defect states the wanted behaviour and is marked QEXPECT_FAIL until the fix.
+  under test (so far: FlightDetector, FlightSession, FlightRecorder,
+  FlightLogExportJSON) must not use GlobalObject, the clock or other parts of the app;
+  they take what they need as arguments. A test for a known defect states the wanted
+  behaviour and is marked QEXPECT_FAIL until the fix.

@@ -527,25 +527,6 @@ bool Flightlog::FlightLogStorage::upsertMany(const QList<Flight>& flights)
 }
 
 
-bool Flightlog::FlightLogStorage::remove(const QUuid& uuid)
-{
-    auto db = QSqlDatabase::database(m_databaseConnectionName);
-    if (!db.isOpen()) {
-        reportWriteError(tr("The flight log database is not open."));
-        return false;
-    }
-
-    QSqlQuery query(db);
-    query.prepare(u"DELETE FROM flights WHERE uuid = ?"_s);
-    query.addBindValue(uuid.toString(QUuid::WithoutBraces));
-    if (!query.exec()) {
-        reportWriteError(query.lastError().text());
-        return false;
-    }
-    return true;
-}
-
-
 bool Flightlog::FlightLogStorage::removeMany(const QList<QUuid>& uuids)
 {
     if (uuids.isEmpty()) {

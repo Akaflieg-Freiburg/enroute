@@ -497,7 +497,11 @@ the ground in the background.
 
 ### 19. The three remove paths repeat the same block
 
-- [ ] Open
+- [x] Done in part, by decision: `removeFlight(uuid)` is
+  `removeFlights({uuid})`, and `FlightLogStorage::remove()`, which then had no
+  caller, is gone. `clearFlights()` stays on its own: it also removes what is
+  not in the list (a flight in progress that could not be saved at takeoff,
+  landings waiting to be saved) and resets the model in one step.
 
 `removeFlight()`, `removeFlights()` and `clearFlights()`
 (`FlightLog.cpp:312-426`) each repeat: hide the displayed track, reset the

@@ -225,46 +225,7 @@ bool Flightlog::FlightLog::showCurrentFlightTrace() const
 
 bool Flightlog::FlightLog::removeFlight(const QString& uuid)
 {
-    const auto id = QUuid::fromString(uuid);
-    if (id.isNull()) {
-        return false;
-    }
-    const auto row = m_model->row(id);
-    if (row < 0) {
-        return false;
-    }
-
-    // A copy: the side effects below must not change the model behind its back
-    auto flight = m_model->flights().at(row);
-
-    // Persist first. If the database row cannot be removed, keep the flight
-    // and its track file: a leftover file is harmless, but a database row
-    // pointing to a deleted file would resurrect a trackless flight on the
-    // next start. remove() has already emitted saveError().
-    if (!m_storage->remove(id)) {
-        return false;
-    }
-
-    // If this flight's track is currently displayed, hide it first
-    if (flight.uuid() == m_displayedTrackUuid) {
-        hideTrack();
-    }
-
-    // If the landing of the flight is still waiting to be saved, give it up
-    dropUnsavedFlight(id);
-
-    // If the in-progress flight is being removed, reset tracking
-    if (flight.uuid() == m_currentFlightUuid) {
-        forgetFlightInProgress();
-        if (m_detector->detectionState() != FlightDetector::Idle) {
-            m_detector->resetDetection();
-        }
-        m_recorder->clearTrack();
-    }
-
-    m_recorder->removeTrack(flight);
-    m_model->remove(row);
-    return true;
+    return removeFlights({uuid});
 }
 
 
@@ -285,8 +246,11 @@ bool Flightlog::FlightLog::removeFlights(const QStringList& uuids)
         return false;
     }
 
-    // Persist first; see removeFlight() for the rationale. removeMany() is
-    // transactional and has already emitted saveError() on failure.
+    // Persist first. If the database rows cannot be removed, keep the
+    // flights and their track files: a leftover file is harmless, but a
+    // database row pointing to a deleted file would resurrect a trackless
+    // flight on the next start. removeMany() is transactional and has
+    // already emitted saveError() on failure.
     if (!m_storage->removeMany(removedIds)) {
         return false;
     }
@@ -297,11 +261,20 @@ bool Flightlog::FlightLog::removeFlights(const QStringList& uuids)
         if (row < 0) {
             continue;
         }
+        // A copy: the side effects below must not change the model behind
+        // its back
         auto flight = m_model->flights().at(row);
+
+        // If this flight's track is currently displayed, hide it first
         if (flight.uuid() == m_displayedTrackUuid) {
             hideTrack();
         }
+
+        // If the landing of the flight is still waiting to be saved, give
+        // it up
         dropUnsavedFlight(id);
+
+        // If the in-progress flight is being removed, reset tracking
         if (flight.uuid() == m_currentFlightUuid) {
             forgetFlightInProgress();
             if (m_detector->detectionState() != FlightDetector::Idle) {
@@ -323,7 +296,7 @@ bool Flightlog::FlightLog::clearFlights()
     if (flights.isEmpty()) {
         return false;
     }
-    // Persist first; see removeFlight() for the rationale.
+    // Persist first; see removeFlights() for the rationale.
     if (!m_storage->removeAll()) {
         return false;
     }

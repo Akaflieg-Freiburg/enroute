@@ -99,16 +99,9 @@ public:
      */
     bool upsertMany(const QList<Flight>& flights);
 
-    /*! \brief Delete a flight by uuid
+    /*! \brief Delete flights by uuid, in one transaction
      *
-     *  Does nothing (and still returns true) if no row with this uuid exists.
-     *
-     *  @param uuid The uuid of the flight to delete
-     *  @returns True on success
-     */
-    bool remove(const QUuid& uuid);
-
-    /*! \brief Delete multiple flights by uuid, in one transaction
+     *  A uuid without row is ignored.
      *
      *  @param uuids The uuids of the flights to delete
      *  @returns True on success

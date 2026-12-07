@@ -22,12 +22,11 @@
 
 #include <QFile>
 #include <QGeoPath>
-#include <QStandardPaths>
 
 #include "flightlog/Flight.h"
 #include "flightlog/FlightTrack.h"
-#include "positioning/PositionInfo.h"
 #include "units/Distance.h"
+#include "units/Timespan.h"
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -40,13 +39,14 @@ namespace Flightlog {
  *  share dialog. It applies distance and time filters to keep the
  *  number of recorded points reasonable.
  *
- *  The recorder does not know the flight detector. FlightLog tells it what
- *  happens: addFix() hands it a position while the detector is in the
- *  takeoff phase, in flight or in the landing phase; beginFlight() or
- *  resumeFlight() names the flight that the track belongs to; saveTrack()
- *  completes the track at the landing; clearTrack() discards what has been
- *  recorded, for instance after a takeoff phase that ends without a
- *  takeoff.
+ *  The recorder does not know the flight detector, and it does not use
+ *  other parts of the app, so that it can be tested on its own.
+ *  FlightSession tells it what happens: addFix() hands it a position while
+ *  the detector is in the takeoff phase, in flight or in the landing phase;
+ *  beginFlight() or resumeFlight() names the flight that the track belongs
+ *  to; saveTrack() completes the track at the landing; clearTrack() discards
+ *  what has been recorded, for instance after a takeoff phase that ends
+ *  without a takeoff.
  *
  *  Once beginFlight() has told the recorder which flight the track belongs
  *  to, every point is written to the IGC file of that flight as soon as it
@@ -60,9 +60,11 @@ class FlightRecorder : public QObject
 public:
     /*! \brief Standard constructor
      *
+     *  @param trackDirectory Directory of the track files. The recorder
+     *  creates it when it writes the first track.
      *  @param parent The standard QObject parent pointer
      */
-    explicit FlightRecorder(QObject* parent = nullptr);
+    explicit FlightRecorder(const QString& trackDirectory, QObject* parent = nullptr);
 
     /*! \brief Standard destructor */
     ~FlightRecorder() override = default;
@@ -73,10 +75,10 @@ public:
      *  The recorder keeps the position if it is valid and far enough, in
      *  distance or in time, from the last one that it has kept.
      *
-     *  @param info The current position info
-     *  @param pressureAltitude Pressure altitude, or an invalid Distance if unknown
+     *  @param point The current position, with the GPS altitude in the
+     *  coordinate if it is known
      */
-    void addFix(const Positioning::PositionInfo& info, Units::Distance pressureAltitude = {});
+    void addFix(const TrackPoint& point);
 
     /*! \brief Tell the recorder which flight the track belongs to
      *
@@ -214,11 +216,8 @@ signals:
 private:
     Q_DISABLE_COPY_MOVE(FlightRecorder)
 
-    // Build a TrackPoint from position info and optional pressure altitude
-    static auto makeTrackPoint(const Positioning::PositionInfo& info, Units::Distance pressureAltitude) -> TrackPoint;
-
     // Check if a point should be recorded based on distance/time thresholds
-    [[nodiscard]] auto shouldRecord(const Positioning::PositionInfo& info) const -> bool;
+    [[nodiscard]] auto shouldRecord(const TrackPoint& point) const -> bool;
 
     // Name of the track file of a flight, relative to the tracks directory
     static auto trackFileName(const Flight& flight) -> QString;
@@ -269,7 +268,7 @@ private:
     static constexpr int maxTrackPoints = 100'000; ///< Hard cap on in-memory track length
 
     // Tracks directory
-    const QString m_trackDir {QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + u"/tracks"_s};
+    const QString m_trackDir;
 };
 
 } // namespace Flightlog

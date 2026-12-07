@@ -28,45 +28,29 @@
 using namespace Qt::Literals::StringLiterals;
 
 
-Flightlog::FlightRecorder::FlightRecorder(QObject* parent)
+Flightlog::FlightRecorder::FlightRecorder(const QString& trackDirectory, QObject* parent)
     : QObject(parent)
+    , m_trackDir(trackDirectory)
 {
 }
 
 
-auto Flightlog::FlightRecorder::makeTrackPoint(const Positioning::PositionInfo& info, Units::Distance pressureAltitude) -> TrackPoint
+auto Flightlog::FlightRecorder::shouldRecord(const TrackPoint& point) const -> bool
 {
-    TrackPoint pt;
-    auto coord = info.coordinate();
-    auto gpsAlt = info.trueAltitudeAMSL();
-    if (gpsAlt.isFinite()) {
-        coord.setAltitude(gpsAlt.toM());
-    }
-    pt.coordinate = coord;
-    pt.timestamp = info.timestamp();
-    if (pressureAltitude.isFinite()) {
-        pt.pressureAltitude = pressureAltitude.toM();
-    }
-    return pt;
-}
-
-
-auto Flightlog::FlightRecorder::shouldRecord(const Positioning::PositionInfo& info) const -> bool
-{
-    if (!info.isValid()) {
+    if (!point.isValid()) {
         return false;
     }
 
     // Record if enough time has passed
     if (!m_lastTimestamp.isValid()
-        || static_cast<double>(m_lastTimestamp.secsTo(info.timestamp())) >= minTimeInterval.toS())
+        || static_cast<double>(m_lastTimestamp.secsTo(point.timestamp)) >= minTimeInterval.toS())
     {
         return true;
     }
 
     // Record if we've moved far enough
     if (m_lastCoordinate.isValid()
-        && m_lastCoordinate.distanceTo(info.coordinate()) >= minDistance.toM())
+        && m_lastCoordinate.distanceTo(point.coordinate) >= minDistance.toM())
     {
         return true;
     }
@@ -75,20 +59,19 @@ auto Flightlog::FlightRecorder::shouldRecord(const Positioning::PositionInfo& in
 }
 
 
-void Flightlog::FlightRecorder::addFix(const Positioning::PositionInfo& info, Units::Distance pressureAltitude)
+void Flightlog::FlightRecorder::addFix(const TrackPoint& point)
 {
-    if (!shouldRecord(info)) {
+    if (!shouldRecord(point)) {
         return;
     }
     if (m_track.size() >= maxTrackPoints) {
         return;
     }
 
-    const auto point = makeTrackPoint(info, pressureAltitude);
     m_track.append(point);
-    m_geoPath.addCoordinate(info.coordinate());
-    m_lastCoordinate = info.coordinate();
-    m_lastTimestamp = info.timestamp();
+    m_geoPath.addCoordinate(point.coordinate);
+    m_lastCoordinate = point.coordinate;
+    m_lastTimestamp = point.timestamp;
     writeToTrackFile(point);
     emit trackGeoPathChanged();
 }

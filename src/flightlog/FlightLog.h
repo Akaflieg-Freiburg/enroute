@@ -24,8 +24,6 @@
 
 #include <QGeoPath>
 #include <QQmlEngine>
-#include <QStandardPaths>
-#include <QTimer>
 #include <QUuid>
 #include <QVariant>
 
@@ -33,6 +31,7 @@
 #include "flightlog/Flight.h"
 #include "flightlog/FlightDetector.h"
 #include "flightlog/FlightLogModel.h"
+#include "flightlog/FlightSession.h"
 #include "geomaps/Waypoint.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -46,14 +45,18 @@ class FlightRecorder;
 /*! \brief Flight log manager with automatic flight detection
  *
  *  This class manages a persistent list of flight log entries and provides
- *  CRUD operations for flights. Automatic takeoff/landing detection is
- *  delegated to a FlightDetector, whose rules are made for powered aircraft.
+ *  CRUD operations for flights. The automatic recording of flights is
+ *  delegated to a FlightSession: it runs the FlightDetector, whose rules are
+ *  made for powered aircraft, and writes the flights that the detector finds
+ *  to the log. This class is the host of the session, see
+ *  FlightSession::Host; it tells the pilot about takeoffs and landings and
+ *  chooses the track that the map shows.
  *
- *  The detection state is forwarded from the FlightDetector and exposed to
+ *  The detection state is forwarded from the FlightSession and exposed to
  *  QML via the detectionState property.
  */
 
-class FlightLog : public GlobalObject
+class FlightLog : public GlobalObject, private FlightSession::Host
 {
     Q_OBJECT
     QML_ELEMENT
@@ -524,10 +527,10 @@ signals:
     void backgroundLocationUnavailable(const QString& message);
 
 private slots:
-    // Process position updates — delegates to the FlightDetector
+    // A position update: hand the fix to the session
     void onPositionUpdated();
 
-    // Handle detection state change — forwards signal
+    // The session reports a new state of the flight detector
     void onDetectionStateChanged();
 
     // Handle auto-detection setting change — manages Android foreground service.
@@ -536,25 +539,42 @@ private slots:
     // a permission dialog.
     void onAutoFlightDetectionChanged(bool userInitiated);
 
-    // Handle takeoff detected by the FlightDetector
-    void onTakeoffDetected(const QString& departureICAO,
-                           const QGeoCoordinate& departureCoordinate,
-                           const QDateTime& startTime);
+    // The session reports a takeoff. The entry of the flight is in the log.
+    void onTakeoffDetected(const QString& departureICAO, const QDateTime& startTime);
 
-    // Handle landing detected by the FlightDetector
-    void onLandingDetected(const QString& arrivalICAO,
-                           const QGeoCoordinate& arrivalCoordinate,
-                           const QDateTime& landingTime,
-                           int landingCount);
+    // The session reports that it has completed the flight in progress, and
+    // has tried to store it. Choose what the map shows from now on.
+    void onFlightCompleted(const QUuid& uuid, const QString& trackFile, const QGeoPath& trackPath);
 
-    // The recorder has created the track file of the flight in progress
-    void onTrackFileStarted(const QString& trackFile);
-
-    // Write m_flightInProgressFile, if a flight is in progress
-    void saveFlightInProgress();
+    // The session reports a landing
+    void onLandingDetected(const QString& arrivalICAO, const QDateTime& landingTime);
 
 private:
     Q_DISABLE_COPY_MOVE(FlightLog)
+
+    //
+    // FlightSession::Host: what the session needs from the app
+    //
+
+    [[nodiscard]] auto findFlight(const QUuid& uuid) const -> std::optional<Flight> override;
+
+    // Write a flight to the database and then to the list. If the list has
+    // no flight with the UUID of the flight, the flight is added, with its
+    // coordinates resolved; otherwise it replaces the flight in the list.
+    // This method persists first: if the flight cannot be written, the list
+    // is unchanged, so that the list always matches what is stored.
+    //
+    // 'error' is as in FlightLogStorage::upsert(): if it is null, a failure
+    // is reported with saveError(); otherwise the caller takes over the
+    // report and finds the reason in *error.
+    //
+    // Returns true on success. Also used by this class itself.
+    auto storeFlight(const Flight& flight, QString* error) -> bool override;
+
+    [[nodiscard]] auto detectionEnabled() const -> bool override;
+    [[nodiscard]] auto trackRecordingEnabled() const -> bool override;
+    [[nodiscard]] auto aircraftName() const -> QString override;
+    [[nodiscard]] auto currentTime() const -> QDateTime override;
 
     // The airfield nearest to a position, at any distance, as the flight
     // detector asks for it. The detector does not look at the maps itself,
@@ -573,19 +593,6 @@ private:
     // Load flights via m_storage
     void load();
 
-    // Write a flight to the database and then to the list. If the list has
-    // no flight with the UUID of the flight, the flight is added, with its
-    // coordinates resolved; otherwise it replaces the flight in the list.
-    // This method persists first: if the flight cannot be written, the list
-    // is unchanged, so that the list always matches what is stored.
-    //
-    // 'error' is as in FlightLogStorage::upsert(): if it is null, a failure
-    // is reported with saveError(); otherwise the caller takes over the
-    // report and finds the reason in *error.
-    //
-    // Returns true on success.
-    bool storeFlight(const Flight& flight, QString* error = nullptr);
-
     // Fill in a coordinate from its ICAO code via the GeoMapProvider, but
     // only if the coordinate isn't already set (e.g. from a real GPS fix)
     static void resolveCoordinates(Flight& flight);
@@ -601,74 +608,6 @@ private:
     // flight list; this class persists a change before it changes the model.
     FlightLogModel* m_model {nullptr};
 
-    // No flight is in progress any more: clear m_currentFlightUuid and
-    // delete m_flightInProgressFile
-    void forgetFlightInProgress();
-
-    // At startup: if m_flightInProgressFile says that a flight was in
-    // progress when the app ended, and that was less than resumeWindowS ago,
-    // take the flight up again. The detector then ends it by its usual rules.
-    void resumeFlightInProgress();
-
-    // UUID of the flight currently being recorded, or null if none
-    QUuid m_currentFlightUuid;
-
-    // This file exists while a flight is in progress, so that the app can
-    // take the flight up again if it ends during the flight, see
-    // resumeFlightInProgress(). It holds the UUID of the flight, the landings
-    // counted so far, and the time when it was last written. It is written at
-    // takeoff, when the detector changes its state, and on every timeout of
-    // m_flightInProgressTimer.
-    const QString m_flightInProgressFile {QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + u"/flight-in-progress.json"_s};
-    QTimer m_flightInProgressTimer;
-
-    // A flight is resumed if the app was last seen alive, with the flight in
-    // progress, at most this long ago. If the aircraft has landed while the
-    // app was not running, the landing is logged at the restart, so this is
-    // also the largest error of that landing time.
-    static constexpr qint64 resumeWindowS = 10 * 60;
-
-    // The flight as created at takeoff. Used at landing if it is not in the
-    // list because it could not be saved at takeoff, and only if its UUID is
-    // m_currentFlightUuid.
-    Flight m_takeoffFlight;
-
-    // Flights that are complete, but could not be written to the database
-    // at their landing. They are not in the list, or are there as saved at
-    // takeoff, without the landing. storeUnsavedFlights() tries again to
-    // write them.
-    QList<Flight> m_unsavedFlights;
-
-    // Copy of m_unsavedFlights, in the format of the JSON export, so that the
-    // flights outlast the end of the app. The file exists only while there
-    // are such flights.
-    const QString m_unsavedFlightsFile {QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + u"/unsaved-flights.json"_s};
-
-    // Runs storeUnsavedFlights() once a minute while there are unsaved
-    // flights
-    QTimer m_unsavedFlightsTimer;
-
-    // Keep a flight that could not be written to the database at its landing
-    void keepUnsavedFlight(const Flight& flight);
-
-    // Give up the unsaved flight with the given UUID, if there is one. Its
-    // track file is not touched.
-    void dropUnsavedFlight(const QUuid& uuid);
-
-    // Write m_unsavedFlights to m_unsavedFlightsFile, or delete the file if
-    // there are none
-    void writeUnsavedFlights();
-
-    // At startup: read m_unsavedFlightsFile and try to store the flights
-    void loadUnsavedFlights();
-
-    // Try to write the unsaved flights to the database, without reporting a
-    // failure. A flight that is not in the list is added. A flight that is
-    // in the list without landing time is completed with its landing. A
-    // flight that is in the list with a landing time is given up: the pilot
-    // has completed the entry in the meantime.
-    void storeUnsavedFlights();
-
     // UUID of the flight whose saved track is displayed, or null if the
     // live track or no track is displayed
     QUuid m_displayedTrackUuid;
@@ -683,15 +622,19 @@ private:
     // UUID changes.
     void setDisplayedTrack(const QUuid& uuid, const QGeoPath& path);
 
-    // The flight detector (owned by this object, as its QObject child).
-    // Created in the constructor and never replaced, so it is never null.
-    FlightDetector* const m_detector;
-
-    // The flight recorder (owned by this object)
+    // The flight recorder (owned by this object). The session tells it when
+    // to record; this class uses it to read and delete the tracks of stored
+    // flights, and to show the live track.
     std::unique_ptr<FlightRecorder> m_recorder;
 
     // The persistent storage backend (owned by this object)
     std::unique_ptr<FlightLogStorage> m_storage;
+
+    // The automatic recording of flights: flight detector, flight in
+    // progress, flights that are waiting to be stored (owned by this
+    // object). Declared after m_recorder, which it uses, so that it is
+    // destroyed first.
+    std::unique_ptr<FlightSession> m_session;
 
     // What the platform needs to go on detecting flights while the app is in
     // the background: Android foreground service, permissions, notifications

@@ -114,6 +114,7 @@ set(SOURCES
     flightlog/FlightLogModel.h
     flightlog/FlightLogStorage.h
     flightlog/FlightRecorder.h
+    flightlog/FlightSession.h
     flightlog/FlightTrack.h
     navigation/Leg.h
     navigation/Navigator.h
@@ -229,6 +230,7 @@ set(SOURCES
     flightlog/FlightLogModel.cpp
     flightlog/FlightLogStorage.cpp
     flightlog/FlightRecorder.cpp
+    flightlog/FlightSession.cpp
     navigation/FlightRoute.cpp
     navigation/FlightRoute_FPL.cpp
     navigation/FlightRoute_GPX.cpp

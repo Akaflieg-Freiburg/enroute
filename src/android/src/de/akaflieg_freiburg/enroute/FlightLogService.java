@@ -79,6 +79,7 @@ public class FlightLogService extends Service {
     // cancel individual notifications independently.
     public static final int NOTIFICATION_ID_EVENT   = 1002; // takeoff / landing
     public static final int NOTIFICATION_ID_NO_GPS  = 1004; // no position data warning
+    public static final int NOTIFICATION_ID_PAUSED  = 1005; // detection paused in the background
 
     // Used only internally (notifyRestart / start).
     private static final int NOTIFICATION_ID_RESTART = 1003;
@@ -356,7 +357,8 @@ public class FlightLogService extends Service {
      * Stop the foreground service.
      *
      * Called from C++ via JNI when the user disables the "Automatic flight
-     * detection" setting. This removes the notification and allows Android
+     * detection" setting, and when the app has been in the background for
+     * long without a flight. This removes the notification and allows Android
      * to suspend the app normally.
      */
     public static void stop(Context context) {
@@ -376,6 +378,30 @@ public class FlightLogService extends Service {
      * @param message        Notification body text
      */
     public static void postNotification(Context context, int notificationId, String title, String message) {
+        // CATEGORY_ALARM ensures Android treats this as time-critical and
+        // displays it as a heads-up banner with sound.
+        postNotification(context, notificationId, title, message,
+                EVENT_CHANNEL_ID, Notification.CATEGORY_ALARM);
+    }
+
+    /**
+     * Post a notification without sound, on the flight recording channel.
+     *
+     * For information that does not need attention at once. Called from C++
+     * via JNI.
+     *
+     * @param context        Application context
+     * @param notificationId One of the NOTIFICATION_ID_* constants
+     * @param title          Notification title
+     * @param message        Notification body text
+     */
+    public static void postQuietNotification(Context context, int notificationId, String title, String message) {
+        postNotification(context, notificationId, title, message,
+                CHANNEL_ID, Notification.CATEGORY_STATUS);
+    }
+
+    private static void postNotification(Context context, int notificationId, String title, String message,
+                                         String channelId, String category) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager == null) {
             return;
@@ -390,15 +416,13 @@ public class FlightLogService extends Service {
                 context, notificationId, notificationIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        // CATEGORY_ALARM ensures Android treats this as time-critical and
-        // displays it as a heads-up banner with sound.
-        Notification notification = new Notification.Builder(context, EVENT_CHANNEL_ID)
+        Notification notification = new Notification.Builder(context, channelId)
                 .setContentTitle(title)
                 .setContentText(message)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)
-                .setCategory(Notification.CATEGORY_ALARM)
+                .setCategory(category)
                 .build();
 
         manager.notify(notificationId, notification);

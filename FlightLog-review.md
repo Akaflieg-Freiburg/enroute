@@ -458,7 +458,17 @@ of finding 6.
 
 ### 17. Android: the service and its wake lock run whenever detection is on
 
-- [ ] Open (needs a decision)
+- [x] Done, by decision: the service is stopped when the app has been in the
+  background for two hours without a flight in progress
+  (`FlightLogBackground`, `backgroundLimit`). The clock starts from zero when
+  the app comes to the front and when a flight ends; the service is never
+  stopped during a flight. A notification without sound tells the pilot that
+  detection is paused, and opening the app resumes it. The price: a takeoff is
+  not detected if the app has not been in front for more than two hours before
+  it.
+  - To do when the flight log gets its manual page: describe the two-hour
+    limit there.
+  - Not measured: how much battery the service costs per hour.
 
 `FlightLogService` is started when automatic flight detection is enabled, not
 when a flight starts. It holds a partial wake lock without timeout

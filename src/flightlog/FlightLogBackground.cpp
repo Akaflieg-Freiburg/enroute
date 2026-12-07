@@ -21,7 +21,8 @@
 #include "flightlog/FlightLogBackground.h"
 
 #ifdef Q_OS_ANDROID
-#include <QCoreApplication>
+#include <chrono>
+#include <QGuiApplication>
 #include <QJniObject>
 #include <QPermissions>
 #include "platform/PlatformAdaptor.h"
@@ -48,13 +49,24 @@ namespace {
 // Notification IDs — must match FlightLogService.NOTIFICATION_ID_* Java constants.
 constexpr jint NOTIFICATION_ID_EVENT  = 1002;
 constexpr jint NOTIFICATION_ID_NO_GPS = 1004;
+constexpr jint NOTIFICATION_ID_PAUSED = 1005;
 
-void postAndroidNotification(jint id, const QString& title, const QString& message)
+// The foreground service is stopped when the app has been in the background
+// for this long without a flight in progress. The service keeps the processor
+// and the satellite receiver awake; without limit, it would drain the battery
+// of a device that is put away after the flight. The limit is a compromise: a
+// takeoff is missed if the app has not been in front for longer than this
+// before the takeoff. Two hours cover a fuel stop, a meal at the airfield and
+// the usual wait at a glider launch.
+constexpr std::chrono::hours backgroundLimit {2};
+
+// Post a notification with sound, or without sound if 'quiet' is set.
+void postAndroidNotification(jint id, const QString& title, const QString& message, bool quiet = false)
 {
     QJniObject context = QNativeInterface::QAndroidApplication::context();
     QJniObject::callStaticMethod<void>(
         "de/akaflieg_freiburg/enroute/FlightLogService",
-        "postNotification",
+        quiet ? "postQuietNotification" : "postNotification",
         "(Landroid/content/Context;ILjava/lang/String;Ljava/lang/String;)V",
         context.object(),
         id,
@@ -149,6 +161,20 @@ void Flightlog::FlightLogBackground::initialize()
                     updateForegroundService(false);
                 }
             });
+
+    // Stop the foreground service when the app has been in the background for
+    // long without a flight, see backgroundLimit.
+    m_backgroundTimer.setInterval(backgroundLimit);
+    m_backgroundTimer.setSingleShot(true);
+    connect(&m_backgroundTimer, &QTimer::timeout, this, &FlightLogBackground::pauseInBackground);
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+        // The app is in front again: end a pause. windowFocusGained does the
+        // same, but is not emitted if another window keeps the focus.
+        if ((state == Qt::ApplicationActive) && m_pausedInBackground) {
+            updateForegroundService(false);
+        }
+        updateBackgroundTimer();
+    });
 #endif
 }
 
@@ -183,6 +209,15 @@ void Flightlog::FlightLogBackground::onAutoFlightDetectionChanged([[maybe_unused
         m_noGPSTimer.stop();
         cancelAndroidNotification(NOTIFICATION_ID_NO_GPS);
     }
+#endif
+}
+
+
+void Flightlog::FlightLogBackground::setDetectorIdle([[maybe_unused]] bool idle)
+{
+#ifdef Q_OS_ANDROID
+    m_detectorIdle = idle;
+    updateBackgroundTimer();
 #endif
 }
 
@@ -233,17 +268,30 @@ void Flightlog::FlightLogBackground::notifyLanding([[maybe_unused]] const QStrin
 #ifdef Q_OS_ANDROID
 void Flightlog::FlightLogBackground::updateForegroundService(bool userInitiated)
 {
+    // This method runs when the app is in front: at startup, when the window
+    // regains focus and when the user changes the setting. That ends a pause.
+    if (m_pausedInBackground) {
+        m_pausedInBackground = false;
+        cancelAndroidNotification(NOTIFICATION_ID_PAUSED);
+        if (GlobalObject::globalSettings()->autoFlightDetection()
+            && !GlobalObject::positionProvider()->receivingPositionInfo()) {
+            m_noGPSTimer.start();
+        }
+    }
+
     if (!GlobalObject::globalSettings()->autoFlightDetection()) {
         if (m_foregroundServiceRunning) {
             stopFlightLogService();
             m_foregroundServiceRunning = false;
         }
+        updateBackgroundTimer();
         return;
     }
 
     // FlightLogService.start() decides whether Android allows the service.
     // It returns at once if the service already runs.
     m_foregroundServiceRunning = startFlightLogService();
+    updateBackgroundTimer();
     if (m_foregroundServiceRunning) {
         // Location access may have been granted just now, outside the QML
         // LocationPermission object, whose status change would otherwise
@@ -281,6 +329,42 @@ void Flightlog::FlightLogBackground::updateForegroundService(bool userInitiated)
 }
 
 
+void Flightlog::FlightLogBackground::updateBackgroundTimer()
+{
+    const bool inFront = (QGuiApplication::applicationState() == Qt::ApplicationActive);
+    if (!m_foregroundServiceRunning || !m_detectorIdle || inFront) {
+        m_backgroundTimer.stop();
+        return;
+    }
+    if (!m_backgroundTimer.isActive()) {
+        m_backgroundTimer.start();
+    }
+}
+
+
+void Flightlog::FlightLogBackground::pauseInBackground()
+{
+    if (!m_foregroundServiceRunning) {
+        return;
+    }
+    stopFlightLogService();
+    m_foregroundServiceRunning = false;
+    m_pausedInBackground = true;
+
+    // Without the service, Android delivers hardly any position data to an
+    // app in the background. That is no reason to warn now.
+    m_noGPSTimer.stop();
+    cancelAndroidNotification(NOTIFICATION_ID_NO_GPS);
+
+    // Without sound: this is no event that needs attention at once, and it
+    // typically happens hours after the last flight of the day.
+    postAndroidNotification(NOTIFICATION_ID_PAUSED,
+        FlightLog::tr("Flight Detection Paused"),
+        FlightLog::tr("Open the app to resume automatic flight detection."),
+        true);
+}
+
+
 void Flightlog::FlightLogBackground::onReceivingPositionInfoChanged(bool receiving)
 {
     if (receiving) {
@@ -288,8 +372,10 @@ void Flightlog::FlightLogBackground::onReceivingPositionInfoChanged(bool receivi
         m_noGPSTimer.stop();
         cancelAndroidNotification(NOTIFICATION_ID_NO_GPS);
     } else {
-        // Position lost — start the grace-period timer if auto-detection is on.
-        if (GlobalObject::globalSettings()->autoFlightDetection()) {
+        // Position lost — start the grace-period timer if auto-detection is
+        // on. Not while detection is paused in the background: position data
+        // is expected to stop then.
+        if (GlobalObject::globalSettings()->autoFlightDetection() && !m_pausedInBackground) {
             m_noGPSTimer.start();
         }
     }

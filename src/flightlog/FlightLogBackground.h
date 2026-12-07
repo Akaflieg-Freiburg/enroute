@@ -36,7 +36,12 @@ namespace Flightlog {
  *    needs location access, which this class requests when the user switches
  *    detection on. Takeoff and landing are reported with a notification. A
  *    further notification warns when detection is on but no position data
- *    arrives.
+ *    arrives. The service keeps the processor and the satellite receiver
+ *    awake, which costs battery. This class therefore stops it when the app
+ *    has been in the background for two hours without a flight in progress,
+ *    and tells the pilot with a notification. Detection is paused from then
+ *    on, and goes on when the pilot opens the app. The service is never
+ *    stopped during a flight.
  *  - **iOS**: While automatic flight detection is on, the position provider
  *    delivers location updates in the background. Takeoff and landing are
  *    reported with a local notification.
@@ -80,6 +85,17 @@ public:
      */
     void onAutoFlightDetectionChanged(bool userInitiated);
 
+    /*! \brief Tell this class whether the flight detector is idle
+     *
+     *  Call this whenever the state of the flight detector has changed. On
+     *  Android, detection in the background is paused only while the detector
+     *  is idle, that is, while no flight and no takeoff is in progress. The
+     *  detector is taken to be idle until this method says otherwise.
+     *
+     *  @param idle True if the detector is in the state FlightDetector::Idle
+     */
+    void setDetectorIdle(bool idle);
+
     /*! \brief Tell the pilot that a takeoff was detected
      *
      *  Posts a notification, so that the pilot knows even if the app is in
@@ -121,6 +137,18 @@ private:
     // otherwise stay silent and retry when the window regains focus.
     void updateForegroundService(bool userInitiated);
 
+    // Start or stop m_backgroundTimer. The timer runs while the foreground
+    // service runs, the detector is idle and the app is not in front. It
+    // starts from zero whenever these conditions are met anew, so also after
+    // a landing.
+    void updateBackgroundTimer();
+
+    // Stop the foreground service because the app has been in the background
+    // for long without a flight, and tell the pilot. Detection is paused then,
+    // until updateForegroundService() runs again, which it does when the app
+    // comes to the front.
+    void pauseInBackground();
+
     // True if the last start of the Android foreground service was accepted
     // and stop() has not been called since. Java (FlightLogService.start())
     // owns the actual running state; this flag only decides whether to stop.
@@ -130,6 +158,16 @@ private:
     // when auto-detection is enabled with no position data; cancelled when
     // position arrives or auto-detection is disabled.
     QTimer m_noGPSTimer;
+
+    // Last state of the flight detector, see setDetectorIdle()
+    bool m_detectorIdle {true};
+
+    // True from pauseInBackground() until the app is in front again
+    bool m_pausedInBackground {false};
+
+    // Fires when the app has been in the background for long without a
+    // flight, see updateBackgroundTimer()
+    QTimer m_backgroundTimer;
 #endif
 };
 

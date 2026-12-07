@@ -907,6 +907,7 @@ void Flightlog::FlightLog::onDetectionStateChanged()
     }
     // A touch-and-go changes the landing count of the flight in progress
     saveFlightInProgress();
+    m_background->setDetectorIdle(state == FlightDetector::Idle);
     emit detectionStateChanged();
 }
 

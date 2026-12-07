@@ -25,7 +25,6 @@
 #include <QStandardPaths>
 
 #include "flightlog/Flight.h"
-#include "flightlog/FlightDetector.h"
 #include "flightlog/FlightTrack.h"
 #include "positioning/PositionInfo.h"
 #include "units/Distance.h"
@@ -41,25 +40,18 @@ namespace Flightlog {
  *  share dialog. It applies distance and time filters to keep the
  *  number of recorded points reasonable.
  *
- *  Recording is driven by calling processPositionUpdate() with the
- *  current detection state on every position update. Track points are
- *  recorded during TakeoffPhase, InFlight, and LandingPhase states.
+ *  The recorder does not know the flight detector. FlightLog tells it what
+ *  happens: addFix() hands it a position while the detector is in the
+ *  takeoff phase, in flight or in the landing phase; beginFlight() or
+ *  resumeFlight() names the flight that the track belongs to; saveTrack()
+ *  completes the track at the landing; clearTrack() discards what has been
+ *  recorded, for instance after a takeoff phase that ends without a
+ *  takeoff.
  *
  *  Once beginFlight() has told the recorder which flight the track belongs
  *  to, every point is written to the IGC file of that flight as soon as it
  *  is recorded. If the app dies during the flight, the file holds the track
  *  up to the last recorded point.
- *
- *  - **TakeoffPhase → abort (Idle)**: The points of the takeoff phase stay
- *    in the recorder until the next takeoff phase starts. FlightLog calls
- *    clearTrack() whenever the detector returns to Idle, so that they do
- *    not stay.
- *  - **LandingPhase → Idle**: Recording ends. Track saving is handled
- *    externally by FlightLog::onLandingDetected.
- *  - **LandingPhase → InFlight**: Touch-and-go. FlightLog must call
- *    processPositionUpdate() on the recorder *before* the detector so
- *    each position is committed to the correct leg regardless of whether
- *    the landingDetected connection is direct or queued.
  */
 class FlightRecorder : public QObject
 {
@@ -75,19 +67,16 @@ public:
     /*! \brief Standard destructor */
     ~FlightRecorder() override = default;
 
-    /*! \brief Process a position update with the current detection state
+    /*! \brief Add a position to the track
      *
-     *  Call this on every position update when auto-detection is enabled.
-     *  The recorder decides whether and where to record based on the
-     *  detection state and internal state transitions.
+     *  Call this on every position update while a track is to be recorded.
+     *  The recorder keeps the position if it is valid and far enough, in
+     *  distance or in time, from the last one that it has kept.
      *
-     *  @param state Current detection state from the FlightDetector
      *  @param info The current position info
      *  @param pressureAltitude Pressure altitude, or an invalid Distance if unknown
      */
-    void processPositionUpdate(FlightDetector::DetectionState state,
-                               const Positioning::PositionInfo& info,
-                               Units::Distance pressureAltitude = {});
+    void addFix(const Positioning::PositionInfo& info, Units::Distance pressureAltitude = {});
 
     /*! \brief Tell the recorder which flight the track belongs to
      *
@@ -231,9 +220,6 @@ private:
     // Check if a point should be recorded based on distance/time thresholds
     [[nodiscard]] auto shouldRecord(const Positioning::PositionInfo& info) const -> bool;
 
-    // Record a point if thresholds are met
-    void recordFiltered(const Positioning::PositionInfo& info, Units::Distance pressureAltitude);
-
     // Name of the track file of a flight, relative to the tracks directory
     static auto trackFileName(const Flight& flight) -> QString;
 
@@ -254,9 +240,6 @@ private:
     // Last recorded point for distance/time filtering
     QGeoCoordinate m_lastCoordinate;
     QDateTime m_lastTimestamp;
-
-    // Previous detection state for transition detection
-    FlightDetector::DetectionState m_previousState {FlightDetector::Idle};
 
     // Accumulated track points
     FlightTrack m_track;

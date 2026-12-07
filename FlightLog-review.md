@@ -424,7 +424,12 @@ Natural extractions:
 
 ### 15. The recorder mirrors the detector's state by polling
 
-- [ ] Open
+- [x] Done. `processPositionUpdate(state, …)` is replaced by `addFix(…)`, which
+  `FlightLog` calls while the detector is not idle. The recorder has no copy
+  of the state and no longer includes `FlightDetector.h`. The order "recorder
+  before detector" is kept, as a choice that only decides which boundary fix
+  is in the track. One visible change: no extra track point right after a
+  touch-and-go.
 
 `FlightRecorder` gets the detection state with every position and keeps
 `m_previousState` to find transitions. This is why `onPositionUpdated()` must

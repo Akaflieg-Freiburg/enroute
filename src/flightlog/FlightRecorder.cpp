@@ -75,7 +75,7 @@ auto Flightlog::FlightRecorder::shouldRecord(const Positioning::PositionInfo& in
 }
 
 
-void Flightlog::FlightRecorder::recordFiltered(const Positioning::PositionInfo& info, Units::Distance pressureAltitude)
+void Flightlog::FlightRecorder::addFix(const Positioning::PositionInfo& info, Units::Distance pressureAltitude)
 {
     if (!shouldRecord(info)) {
         return;
@@ -91,38 +91,6 @@ void Flightlog::FlightRecorder::recordFiltered(const Positioning::PositionInfo& 
     m_lastTimestamp = info.timestamp();
     writeToTrackFile(point);
     emit trackGeoPathChanged();
-}
-
-
-void Flightlog::FlightRecorder::processPositionUpdate(FlightDetector::DetectionState state,
-                                                       const Positioning::PositionInfo& info,
-                                                       Units::Distance pressureAltitude)
-{
-    // Handle state transitions
-    if (state != m_previousState) {
-        if (state == FlightDetector::TakeoffPhase) {
-            // New detection cycle — clear everything
-            closeTrackFile();
-            m_lastCoordinate = {};
-            m_lastTimestamp = {};
-            m_track.clear();
-            m_geoPath = {};
-            emit trackGeoPathChanged();
-        } else if (m_previousState == FlightDetector::LandingPhase) {
-            // Landing or touch-and-go — reset for next recording.
-            // Track saving is handled by FlightLog::onLandingDetected.
-            m_lastCoordinate = {};
-            m_lastTimestamp = {};
-        }
-        m_previousState = state;
-    }
-
-    // Record based on current state
-    if (state == FlightDetector::TakeoffPhase
-        || state == FlightDetector::InFlight
-        || state == FlightDetector::LandingPhase) {
-        recordFiltered(info, pressureAltitude);
-    }
 }
 
 
@@ -249,7 +217,6 @@ void Flightlog::FlightRecorder::clearTrack()
     m_track.clear();
     m_track.squeeze();
     m_geoPath = {};
-    m_previousState = FlightDetector::Idle;
     m_lastCoordinate = {};
     m_lastTimestamp = {};
     emit trackGeoPathChanged();

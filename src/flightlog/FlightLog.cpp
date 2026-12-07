@@ -1300,13 +1300,15 @@ void Flightlog::FlightLog::onPositionUpdated()
 
     auto info = GlobalObject::positionProvider()->positionInfo();
 
-    // Update the recorder first so the current position is committed to the
-    // open leg before the detector can emit landingDetected and clear it.
-    // This ordering is correct regardless of whether the landingDetected
-    // connection is direct or queued.
-    if (trackRecording()) {
+    // Record the track while the detector is not idle: from the takeoff
+    // phase on, so that the track includes the takeoff roll. The recorder
+    // comes before the detector by choice, not by need. A fix is recorded
+    // by the state that the detector was in before it saw the fix: the fix
+    // that confirms a landing is in the track, the fix that starts a takeoff
+    // phase is not. In the other order it would be the other way round.
+    if (trackRecording() && (m_detector->detectionState() != FlightDetector::Idle)) {
         auto pressAlt = GlobalObject::positionProvider()->pressureAltitude();
-        m_recorder->processPositionUpdate(m_detector->detectionState(), info, pressAlt);
+        m_recorder->addFix(info, pressAlt);
     }
 
     // The detector does not see the position provider, see FlightDetector.

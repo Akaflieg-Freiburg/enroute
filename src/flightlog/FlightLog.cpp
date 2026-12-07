@@ -90,7 +90,7 @@ Flightlog::FlightLog::FlightLog(QObject *parent)
 
     // Forward live track updates to the map when no saved track is selected
     connect(m_recorder.get(), &FlightRecorder::trackGeoPathChanged, this, [this]() {
-        if (m_displayedTrackFile.isEmpty()) {
+        if (m_displayedTrackUuid.isNull()) {
             emit displayedTrackPathChanged();
         }
     });
@@ -148,17 +148,10 @@ void Flightlog::FlightLog::deferredInitialization()
 
 auto Flightlog::FlightLog::displayedTrackUuid() const -> QString
 {
-    if (m_displayedTrackFile.isEmpty()) {
+    if (m_displayedTrackUuid.isNull()) {
         return {};
     }
-    const auto& flights = m_model->flights();
-    auto it = std::ranges::find_if(flights, [&](const Flight& f) {
-        return f.trackFile() == m_displayedTrackFile;
-    });
-    if (it == flights.end()) {
-        return {};
-    }
-    return it->uuid().toString(QUuid::WithoutBraces);
+    return m_displayedTrackUuid.toString(QUuid::WithoutBraces);
 }
 
 
@@ -253,8 +246,7 @@ bool Flightlog::FlightLog::removeFlight(const QString& uuid)
     }
 
     // If this flight's track is currently displayed, hide it first
-    if (!m_displayedTrackFile.isEmpty()
-        && flight.trackFile() == m_displayedTrackFile) {
+    if (flight.uuid() == m_displayedTrackUuid) {
         hideTrack();
     }
 
@@ -306,7 +298,7 @@ bool Flightlog::FlightLog::removeFlights(const QStringList& uuids)
             continue;
         }
         auto flight = m_model->flights().at(row);
-        if (!m_displayedTrackFile.isEmpty() && flight.trackFile() == m_displayedTrackFile) {
+        if (flight.uuid() == m_displayedTrackUuid) {
             hideTrack();
         }
         dropUnsavedFlight(id);
@@ -760,8 +752,7 @@ bool Flightlog::FlightLog::removeTrack(const QString& uuid)
     }
 
     // If this track is currently displayed, hide it first
-    if (!m_displayedTrackFile.isEmpty()
-        && flight.trackFile() == m_displayedTrackFile) {
+    if (flight.uuid() == m_displayedTrackUuid) {
         hideTrack();
     }
 
@@ -775,7 +766,7 @@ bool Flightlog::FlightLog::removeTrack(const QString& uuid)
 auto Flightlog::FlightLog::displayedTrackPath() const -> QGeoPath
 {
     // If a saved track is selected, return its cached path
-    if (!m_displayedTrackFile.isEmpty()) {
+    if (!m_displayedTrackUuid.isNull()) {
         return m_displayedTrackPath;
     }
 
@@ -819,18 +810,26 @@ bool Flightlog::FlightLog::showTrack(const QString& uuid)
     if (path.isEmpty()) {
         return false;
     }
-    m_displayedTrackPath = QGeoPath(path);
-    m_displayedTrackFile = it->trackFile();
-    emit displayedTrackPathChanged();
+    setDisplayedTrack(it->uuid(), QGeoPath(path));
     return true;
 }
 
 
 void Flightlog::FlightLog::hideTrack()
 {
-    m_displayedTrackFile.clear();
-    m_displayedTrackPath = {};
+    setDisplayedTrack({}, {});
+}
+
+
+void Flightlog::FlightLog::setDisplayedTrack(const QUuid& uuid, const QGeoPath& path)
+{
+    const bool uuidChanged = (uuid != m_displayedTrackUuid);
+    m_displayedTrackUuid = uuid;
+    m_displayedTrackPath = uuid.isNull() ? QGeoPath {} : path;
     emit displayedTrackPathChanged();
+    if (uuidChanged) {
+        emit displayedTrackUuidChanged();
+    }
 }
 
 
@@ -911,12 +910,12 @@ void Flightlog::FlightLog::onDetectionStateChanged()
         // has saved and cleared the track already.
         m_recorder->clearTrack();
     }
-    if (state == FlightDetector::InFlight) {
-        m_displayedTrackFile.clear();
-        m_displayedTrackPath = {};
-    }
-    // The live trace depends on the state, see displayedTrackPath()
-    if (m_displayedTrackFile.isEmpty()) {
+    if ((state == FlightDetector::InFlight) && !m_displayedTrackUuid.isNull()) {
+        // From the takeoff on, the map shows the live trace instead of a
+        // saved track
+        hideTrack();
+    } else if (m_displayedTrackUuid.isNull()) {
+        // The live trace depends on the state, see displayedTrackPath()
         emit displayedTrackPathChanged();
     }
     // A touch-and-go changes the landing count of the flight in progress
@@ -1261,16 +1260,17 @@ void Flightlog::FlightLog::onLandingDetected(const QString& arrivalICAO,
         // the live trace was not shown, do not make a line appear at the
         // landing; the pilot can show the track from the flight log page.
         // Show the track only if the list has the flight with this track
-        // file: displayedTrackUuid() finds the flight of the track there.
+        // file, so that the track on the map belongs to an entry from which
+        // the pilot can hide it.
         const auto storedRow = m_model->row(flight.uuid());
         if (showCurrentFlightTrace()
             && !trackPath.path().isEmpty()
             && (storedRow >= 0)
             && (m_model->flights().at(storedRow).trackFile() == flight.trackFile())) {
-            m_displayedTrackPath = trackPath;
-            m_displayedTrackFile = flight.trackFile();
+            setDisplayedTrack(flight.uuid(), trackPath);
+        } else {
+            emit displayedTrackPathChanged();
         }
-        emit displayedTrackPathChanged();
     }
 
     // Flight recording is complete
@@ -1357,7 +1357,7 @@ void Flightlog::FlightLog::onAutoFlightDetectionChanged(bool userInitiated)
         if (!m_currentFlightUuid.isNull()) {
             m_recorder->clearTrack();
             forgetFlightInProgress();
-            if (m_displayedTrackFile.isEmpty()) {
+            if (m_displayedTrackUuid.isNull()) {
                 // Was showing the live trace — tell the map it's gone
                 emit displayedTrackPathChanged();
             }

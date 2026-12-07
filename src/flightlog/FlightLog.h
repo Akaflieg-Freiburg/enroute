@@ -120,10 +120,10 @@ public:
 
     /*! \brief UUID of the flight whose track is displayed, or empty string if none
      *
-     *  Computed from the displayed track file. Returns an empty string when showing
-     *  the live track or no track.
+     *  This is the flight whose saved track is on the map. Returns an empty
+     *  string when showing the live track or no track.
      */
-    Q_PROPERTY(QString displayedTrackUuid READ displayedTrackUuid NOTIFY displayedTrackPathChanged)
+    Q_PROPERTY(QString displayedTrackUuid READ displayedTrackUuid NOTIFY displayedTrackUuidChanged)
     [[nodiscard]] auto displayedTrackUuid() const -> QString;
 
     /*! \brief Whether GPS track recording is enabled
@@ -467,8 +467,18 @@ signals:
     /*! \brief Notifier signal */
     void detectionStateChanged();
 
-    /*! \brief Notifier signal for displayedTrackPath and displayedTrackIndex */
+    /*! \brief Notifier signal
+     *
+     *  Emitted also for every point that is added to the live track.
+     */
     void displayedTrackPathChanged();
+
+    /*! \brief Notifier signal
+     *
+     *  Emitted when the saved track of another flight, or no saved track, is
+     *  displayed. Not emitted while the live track grows.
+     */
+    void displayedTrackUuidChanged();
 
     /*! \brief Notifier signal */
     void trackRecordingChanged();
@@ -643,11 +653,19 @@ private:
     // has completed the entry in the meantime.
     void storeUnsavedFlights();
 
-    // Filename of the flight whose saved track is displayed, or empty
-    QString m_displayedTrackFile;
+    // UUID of the flight whose saved track is displayed, or null if the
+    // live track or no track is displayed
+    QUuid m_displayedTrackUuid;
 
     // Cached geo path for the displayed saved track
     QGeoPath m_displayedTrackPath;
+
+    // Display the saved track of the flight with the given UUID, whose geo
+    // path is 'path'. With a null UUID, display no saved track; the map then
+    // shows the live track, if there is one. Emits
+    // displayedTrackPathChanged(), and displayedTrackUuidChanged() if the
+    // UUID changes.
+    void setDisplayedTrack(const QUuid& uuid, const QGeoPath& path);
 
     // The flight detector (owned by this object, as its QObject child).
     // Created in the constructor and never replaced, so it is never null.

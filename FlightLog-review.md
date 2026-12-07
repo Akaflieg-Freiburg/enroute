@@ -441,7 +441,11 @@ would remove the second state machine.
 
 ### 16. The displayed track is identified by file name
 
-- [ ] Open
+- [x] Done in part, by decision: `FlightLog` stores the UUID of the flight
+  whose saved track is displayed (`m_displayedTrackUuid`), and
+  `displayedTrackUuid()` no longer searches the model. The track files keep
+  their names: nothing computes the name of an existing track again, the
+  flight carries its file name, and exports use `suggestedFilename()`.
 
 `m_displayedTrackFile` holds a file name, and `displayedTrackUuid()`
 (`FlightLog.cpp:225-238`) searches the model for the flight with that file.
@@ -558,7 +562,9 @@ are created with the page.
 
 ### 24. One signal notifies the live path and `displayedTrackUuid`
 
-- [ ] Open
+- [x] Done with finding 16: `displayedTrackUuid` has its own notifier,
+  `displayedTrackUuidChanged()`, emitted only when the UUID changes. In a test
+  flight it fired once, at the landing, where it fired 21 times before.
 
 `displayedTrackUuid` uses `displayedTrackPathChanged` as its notifier
 (`FlightLog.h:123`). That signal is emitted for every recorded point of the
@@ -665,7 +671,7 @@ confirmation text for the flight in progress.
   Only this app uses the database, so this is not expected in practice. A
   shorter timeout (connect option `QSQLITE_BUSY_TIMEOUT`) would limit it.
 - [ ] **Stale comments:**
-  - `FlightLog.h:465` mentions `displayedTrackIndex`.
+  - `FlightLog.h:465` mentions `displayedTrackIndex`. (Fixed with finding 16.)
   - `FlightLogStorage.h:41` says that `FlightLog` keeps a `QList<Flight>`; the
     list is in `FlightLogModel` now.
   - `FlightLogStorage.h:127` says that `reportError()` is const; it is not.

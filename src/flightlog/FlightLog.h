@@ -573,6 +573,19 @@ private:
     // Load flights via m_storage
     void load();
 
+    // Write a flight to the database and then to the list. If the list has
+    // no flight with the UUID of the flight, the flight is added, with its
+    // coordinates resolved; otherwise it replaces the flight in the list.
+    // This method persists first: if the flight cannot be written, the list
+    // is unchanged, so that the list always matches what is stored.
+    //
+    // 'error' is as in FlightLogStorage::upsert(): if it is null, a failure
+    // is reported with saveError(); otherwise the caller takes over the
+    // report and finds the reason in *error.
+    //
+    // Returns true on success.
+    bool storeFlight(const Flight& flight, QString* error = nullptr);
+
     // Fill in a coordinate from its ICAO code via the GeoMapProvider, but
     // only if the coordinate isn't already set (e.g. from a real GPS fix)
     static void resolveCoordinates(Flight& flight);

@@ -174,15 +174,27 @@ bool Flightlog::FlightLog::addFlight(const Flightlog::Flight& flight)
     if (m_model->row(flight.uuid()) >= 0) {
         return false;
     }
+    return storeFlight(flight);
+}
 
+
+bool Flightlog::FlightLog::storeFlight(const Flight& flight, QString* error)
+{
+    const auto row = m_model->row(flight.uuid());
     auto f = flight;
-    resolveCoordinates(f);
-    // Persist first. upsert() emits saveError() on failure; do not publish a
-    // flight that would silently vanish on the next start.
-    if (!m_storage->upsert(f)) {
+    if (row < 0) {
+        resolveCoordinates(f);
+    }
+    // Persist first: do not publish a flight, or a change, that would
+    // silently vanish on the next start.
+    if (!m_storage->upsert(f, error)) {
         return false;
     }
-    m_model->add(f);
+    if (row < 0) {
+        m_model->add(f);
+    } else {
+        m_model->replace(row, f);
+    }
     return true;
 }
 
@@ -332,14 +344,7 @@ bool Flightlog::FlightLog::updateFlight(const QString& uuid, const Flightlog::Fl
         return false;
     }
 
-    const auto f = applyEdits(m_model->flights().at(row), flight);
-
-    // Persist first; see addFlight() for the rationale.
-    if (!m_storage->upsert(f)) {
-        return false;
-    }
-    m_model->replace(row, f);
-    return true;
+    return storeFlight(applyEdits(m_model->flights().at(row), flight));
 }
 
 
@@ -1068,11 +1073,7 @@ void Flightlog::FlightLog::storeUnsavedFlights()
         const auto row = m_model->row(unsaved.uuid());
         if (row < 0) {
             // The flight could not be saved at takeoff either
-            auto flight = unsaved;
-            resolveCoordinates(flight);
-            if (m_storage->upsert(flight, &error)) {
-                m_model->add(flight);
-            } else {
+            if (!storeFlight(unsaved, &error)) {
                 remaining.append(unsaved);
             }
             continue;
@@ -1097,10 +1098,7 @@ void Flightlog::FlightLog::storeUnsavedFlights()
         // deleted at the landing if recording was switched off during the
         // flight, and the pilot may have removed it since.
         flight.setTrackFile(m_recorder->trackFileExists(unsaved) ? unsaved.trackFile() : QString {});
-        if (m_storage->upsert(flight, &error)) {
-            // The start time is unchanged, so the flight keeps its row
-            m_model->replace(row, flight);
-        } else {
+        if (!storeFlight(flight, &error)) {
             remaining.append(unsaved);
         }
     }
@@ -1166,11 +1164,9 @@ void Flightlog::FlightLog::onTrackFileStarted(const QString& trackFile)
     }
     auto flight = m_model->flights().at(row);
     flight.setTrackFile(trackFile);
-    // Persist first, see addFlight(). On failure, saveError() has been
-    // emitted. The landing sets the track file again.
-    if (m_storage->upsert(flight)) {
-        m_model->replace(row, flight);
-    }
+    // On failure, saveError() has been emitted. The landing sets the track
+    // file again.
+    storeFlight(flight);
 }
 
 
@@ -1216,21 +1212,11 @@ void Flightlog::FlightLog::onLandingDetected(const QString& arrivalICAO,
             m_recorder->removeTrack(flight);
         }
 
-        // Persist first, see addFlight(). If the flight cannot be saved, the
-        // list is unchanged. The flight is then kept, with its track file,
-        // and storeUnsavedFlights() tries again.
+        // If the flight cannot be saved, the list is unchanged. The flight
+        // is then kept, with its track file, and storeUnsavedFlights() tries
+        // again.
         QString error;
-        if (!savedAtTakeoff) {
-            resolveCoordinates(flight);
-        }
-        if (m_storage->upsert(flight, &error)) {
-            if (savedAtTakeoff) {
-                // The start time is unchanged, so the flight keeps its row
-                m_model->replace(row, flight);
-            } else {
-                m_model->add(flight);
-            }
-        } else {
+        if (!storeFlight(flight, &error)) {
             keepUnsavedFlight(flight);
             if (flight.departureICAO().isEmpty()) {
                 emit saveError(tr("The flight could not be saved in the flight log. "

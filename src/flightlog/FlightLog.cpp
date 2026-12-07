@@ -31,7 +31,6 @@
 #include "geomaps/GeoMapProvider.h"
 #include "geomaps/Waypoint.h"
 #include "flightlog/FlightDetector.h"
-#include "flightlog/FlightEdit.h"
 #include "flightlog/FlightLog.h"
 #include "flightlog/FlightLogBackground.h"
 #include "flightlog/FlightLogExportForeFlight.h"
@@ -333,55 +332,14 @@ bool Flightlog::FlightLog::clearFlights()
 
 bool Flightlog::FlightLog::updateFlight(const QString& uuid, const Flightlog::Flight& flight)
 {
-    const auto row = m_model->row(QUuid::fromString(uuid));
-    if (row < 0) {
+    const auto id = QUuid::fromString(uuid);
+    if ((m_model->row(id) < 0) || (flight.uuid() != id)) {
         return false;
     }
 
-    return storeFlight(applyEdits(m_model->flights().at(row), flight), nullptr);
-}
-
-
-auto Flightlog::FlightLog::applyEdits(const Flightlog::Flight& original, const Flightlog::Flight& edited) -> Flightlog::Flight
-{
-    auto f = FlightEdit::applyEdits(original, edited);
+    auto f = flight;
     resolveCoordinates(f);
-    return f;
-}
-
-
-auto Flightlog::FlightLog::createFlight(
-    const QString& departureICAO,
-    const QString& arrivalICAO,
-    const QString& date,
-    const QString& offBlockTimeStr,
-    const QString& startTimeStr,
-    const QString& landingTimeStr,
-    const QString& onBlockTimeStr,
-    const QString& pilotName,
-    const QString& aircraftCallsign,
-    const QString& comments) -> Flightlog::Flight
-{
-    return FlightEdit::flightFromTexts(departureICAO, arrivalICAO, date, offBlockTimeStr, startTimeStr, landingTimeStr, onBlockTimeStr,
-                                       pilotName, aircraftCallsign, comments);
-}
-
-
-auto Flightlog::FlightLog::isValidDate(const QString& date) -> bool
-{
-    return FlightEdit::isValidDate(date);
-}
-
-
-auto Flightlog::FlightLog::isValidTime(const QString& time) -> bool
-{
-    return FlightEdit::isValidTime(time);
-}
-
-
-auto Flightlog::FlightLog::normalizedTime(const QString& time) -> QString
-{
-    return FlightEdit::normalizedTime(time);
+    return storeFlight(f, nullptr);
 }
 
 

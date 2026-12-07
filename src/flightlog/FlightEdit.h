@@ -379,43 +379,23 @@ public:
      */
     [[nodiscard]] static auto normalizedTime(const QString& time) -> QString;
 
-    /*! \brief Create a flight from the texts of the fields
-     *
-     *  Interprets the date and the times and places the times around the
-     *  takeoff, as described for this class. A time that isValidTime()
-     *  rejects, or any time combined with a date that isValidDate() rejects,
-     *  is invalid in the flight.
-     *
-     *  @param departure Departure airfield
-     *  @param arrival Arrival airfield
-     *  @param date Date of the takeoff
-     *  @param offBlock Off-block time, or empty
-     *  @param takeoff Takeoff time
-     *  @param landing Landing time, or empty
-     *  @param onBlock On-block time, or empty
-     *  @param pilot Name of the pilot, or empty
-     *  @param callsign Callsign of the aircraft, or empty
-     *  @param comments Comments, or empty
-     *  @returns A flight with a new identity, one landing and the given values
-     */
+private:
+    static constexpr int fieldCount = 11;
+
+    // Create a flight from the texts of the fields. Interprets the date and
+    // the times and places the times around the takeoff, as described for
+    // this class. A time that isValidTime() rejects, or any time combined
+    // with a date that isValidDate() rejects, is invalid in the flight. The
+    // flight has a new identity and one landing.
     [[nodiscard]] static auto flightFromTexts(const QString& departure, const QString& arrival, const QString& date, const QString& offBlock,
                                               const QString& takeoff, const QString& landing, const QString& onBlock, const QString& pilot,
                                               const QString& callsign, const QString& comments) -> Flight;
 
-    /*! \brief Apply the content of the fields to the flight that is edited
-     *
-     *  Takes the fields that the user can edit from @p edited and everything
-     *  else from @p original, with the rules for times and coordinates that
-     *  are described for this class.
-     *
-     *  @param original The flight before editing
-     *  @param edited Flight that holds the edited fields
-     *  @returns The flight after editing, with the identity of @p original
-     */
+    // Apply the content of the fields to the flight that is edited. Takes
+    // the fields that the user can edit from 'edited' and everything else
+    // from 'original', with the rules for times and coordinates that are
+    // described for this class.
     [[nodiscard]] static auto applyEdits(const Flight& original, const Flight& edited) -> Flight;
-
-private:
-    static constexpr int fieldCount = 11;
 
     // The flight that is edited
     Flight m_original;

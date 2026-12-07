@@ -71,8 +71,7 @@ Page {
 
     function editFlight(flight) {
         PlatformAdaptor.vibrateBrief()
-        flightEditor.editFlight = flight
-        flightEditor.open()
+        flightEditor.edit(flight)
     }
 
     // True from a header "Save as…" until its result arrives. On Android,
@@ -921,8 +920,7 @@ Page {
                         if (departure === "")
                             departure = nearestAD
 
-                        addFlightEditor.editFlight = FlightLog.createFlight(departure, nearestAD, "", "", "", "", "", "", acName, "")
-                        addFlightEditor.open()
+                        addFlightEditor.addFlight(departure, nearestAD, acName)
                     }
                 }
 
@@ -1047,7 +1045,7 @@ Page {
         title: qsTr("Edit Flight")
 
         onApplied: {
-            const edited = flightEditor.resultFlight()
+            const edited = flightEditor.editedFlight
             if (FlightLog.updateFlight(edited.uuidString, edited)) {
                 flightEditor.accept()
                 Global.toast.doToast(qsTr("Flight updated"))
@@ -1061,7 +1059,7 @@ Page {
         title: qsTr("Add Flight")
 
         onApplied: {
-            if (FlightLog.addFlight(addFlightEditor.resultFlight())) {
+            if (FlightLog.addFlight(addFlightEditor.editedFlight)) {
                 addFlightEditor.accept()
                 Global.toast.doToast(qsTr("Flight added"))
             }

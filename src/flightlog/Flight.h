@@ -42,14 +42,13 @@ class Flight
     Q_GADGET
     QML_VALUE_TYPE(flight)
 
-    /*! \brief Unique identity of this flight entry (stable across sorting and edits) */
-    Q_PROPERTY(QUuid uuid READ uuid)
-
     /*! \brief Identity of this flight entry, as a string without braces
      *
-     *  QML code identifies a flight by this string. It cannot use the property
-     *  uuid for that: QML converts a QUuid to a string with braces, which
-     *  differs from the format of FlightLog::displayedTrackUuid.
+     *  The identity is unique and stable across sorting and edits. QML code
+     *  identifies a flight by this string, in the format of
+     *  FlightLog::displayedTrackUuid. The QUuid itself, see uuid(), is not a
+     *  property: QML has no type for it, and it would be a second form of
+     *  the same identity there.
      */
     Q_PROPERTY(QString uuidString READ uuidString)
 
@@ -86,9 +85,6 @@ class Flight
     /*! \brief Whether this flight has a recorded track */
     Q_PROPERTY(bool hasTrack READ hasTrack)
 
-    /*! \brief Filename of the track file (relative to tracks directory) */
-    Q_PROPERTY(QString trackFile READ trackFile)
-
 public:
     /*! \brief Default constructor — generates a unique identity */
     Flight() : m_id(QUuid::createUuid()) {}
@@ -108,6 +104,10 @@ public:
     // Getters
     //
 
+    /*! \brief Identity of this flight entry
+     *
+     *  @returns The identity; see the property uuidString
+     */
     [[nodiscard]] auto uuid() const -> QUuid { return m_id; }
 
     /*! \brief Getter function for property of the same name
@@ -381,7 +381,7 @@ public:
      *  @param other Flight to compare with
      *  @returns True if both flights are equal
      */
-    Q_INVOKABLE bool operator==(const Flightlog::Flight& other) const;
+    [[nodiscard]] auto operator==(const Flightlog::Flight& other) const -> bool;
 
 private:
     QString m_departureICAO;

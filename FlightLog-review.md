@@ -678,18 +678,38 @@ small; a separate signal is cleaner.
 
 ### Smaller points
 
-- [ ] UUIDs cross the boundary as strings "with or without braces", and
+- [x] UUIDs cross the boundary as strings "with or without braces", and
   `Flight` has both `uuid` and `uuidString` for that reason. Invokables that
   take `QUuid` would avoid the conversion, except for the selection keys.
-- [ ] `takeoffDetected(QString)` and `landingDetected(QString)` carry a
+  - Done differently: the string stays, and `uuid` is no longer a property
+    of `Flight` in QML. No QML code read it. QML has no type for a UUID: a
+    `QUuid` arrives there as an object, so invokables with `QUuid` would add
+    a second form of the identity next to the strings of the selection, the
+    model and `displayedTrackUuid`. `uuidString` is now the one identity of a
+    flight in QML; the C++ getter `uuid()` stays.
+- [x] `takeoffDetected(QString)` and `landingDetected(QString)` carry a
   formatted "HH:mm" string. A `QDateTime` would leave the format to the UI.
-- [ ] `exportToForeFlight()` and `exportToJSON()` treat an empty list as "all
+  - Left as it is. The only receiver in QML is the toast in `main.qml`. It
+    would have to format a UTC time in JavaScript, because `Qt.formatTime()`
+    uses local time, and the C++ side needs the same string for the system
+    notification.
+- [x] `exportToForeFlight()` and `exportToJSON()` treat an empty list as "all
   flights". The UI guards against an empty selection
   (`SelectionActionButton` is disabled), but the convention is easy to trip
   over.
-- [ ] `Flight` exposes `trackFile`, an internal file name, to QML; `hasTrack`
+  - Done. With a list, both functions export the flights of the list, and an
+    empty list gives no data. Without argument they export the whole log. The
+    page asks for the whole log outside selection mode and for the selected
+    flights in selection mode. Selection mode stays active when the last
+    flight is deselected; an export then says "No data to export."
+- [x] `Flight` exposes `trackFile`, an internal file name, to QML; `hasTrack`
   is all the UI needs.
-- [ ] `Q_INVOKABLE` on `Flight::operator==` (`Flight.h:380`) is not needed.
+  - Done. `trackFile` is no longer a property; the C++ getter stays.
+- [x] `Q_INVOKABLE` on `Flight::operator==` (`Flight.h:380`) is not needed.
+  - Done. QML compares flights as before; the test assigned equal and
+    different flights to a property. Eight other value types of the app
+    (`Waypoint`, `Aircraft`, `NOTAM` and others) still have `Q_INVOKABLE` on
+    their comparison; they are outside this review.
 
 ---
 

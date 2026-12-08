@@ -173,6 +173,17 @@ void Platform::FileExchange_Abstract::processFileOpenRequest(const QString& path
         return;
     }
 
+    // Flight log JSON (Enroute's own export format). Builds without the flight
+    // log do not offer the import, because it would store flights that the
+    // user cannot see. This check comes before the check for CUP files: a
+    // flight log can be written on a single line, and a text file of a single
+    // line counts as a CUP file without waypoints.
+    if (GlobalObject::globalSettings()->flightLogEnabled() && Flightlog::FlightLogExportJSON::isValid(myPath))
+    {
+        emit openFileRequest(path, {}, FlightLogJSON);
+        return;
+    }
+
     // CUP file
     if (FileFormats::CUP::mimeTypes().contains(mimeType.name()))
     {
@@ -254,15 +265,6 @@ void Platform::FileExchange_Abstract::processFileOpenRequest(const QString& path
     if (FileFormats::OpenAir::isValid(myPath, &info))
     {
         emit openFileRequest(path, info, OpenAir);
-        return;
-    }
-
-    // Flight log JSON (Enroute's own export format). Builds without the flight
-    // log do not offer the import, because it would store flights that the
-    // user cannot see.
-    if (GlobalObject::globalSettings()->flightLogEnabled() && Flightlog::FlightLogExportJSON::isValid(myPath, &info))
-    {
-        emit openFileRequest(path, {}, FlightLogJSON);
         return;
     }
 

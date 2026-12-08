@@ -396,9 +396,6 @@ auto Flightlog::FlightLog::exportToIGC(const QString& uuid) const -> QByteArray
 auto Flightlog::FlightLog::flightsForUuids(const QStringList& uuids) const -> QList<Flight>
 {
     const auto& allFlights = m_model->flights();
-    if (uuids.isEmpty()) {
-        return allFlights;
-    }
     QSet<QUuid> ids;
     ids.reserve(uuids.size());
     for (const QString& uuid : uuids) {
@@ -417,21 +414,42 @@ auto Flightlog::FlightLog::flightsForUuids(const QStringList& uuids) const -> QL
 }
 
 
+auto Flightlog::FlightLog::exportToForeFlight() const -> QByteArray
+{
+    return FlightLogExportForeFlight::toCSV(m_model->flights());
+}
+
+
 auto Flightlog::FlightLog::exportToForeFlight(const QStringList& uuids) const -> QByteArray
 {
     return FlightLogExportForeFlight::toCSV(flightsForUuids(uuids));
 }
 
 
-auto Flightlog::FlightLog::exportToJSON(const QStringList& uuids) const -> QByteArray
+namespace {
+
+// The JSON export is for the exchange of flight entries. The GPS tracks are
+// not part of it, so do not name files that the receiver does not have.
+auto toJSONWithoutTracks(QList<Flightlog::Flight> flights) -> QByteArray
 {
-    // The export is for the exchange of flight entries. The GPS tracks are
-    // not part of it, so do not name files that the receiver does not have.
-    auto flights = flightsForUuids(uuids);
     for (auto& flight : flights) {
         flight.setTrackFile({});
     }
-    return FlightLogExportJSON::toJSON(flights);
+    return Flightlog::FlightLogExportJSON::toJSON(flights);
+}
+
+} // namespace
+
+
+auto Flightlog::FlightLog::exportToJSON() const -> QByteArray
+{
+    return toJSONWithoutTracks(m_model->flights());
+}
+
+
+auto Flightlog::FlightLog::exportToJSON(const QStringList& uuids) const -> QByteArray
+{
+    return toJSONWithoutTracks(flightsForUuids(uuids));
 }
 
 

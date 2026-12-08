@@ -147,12 +147,21 @@ Page {
                                  page.exportFormats[format].suffix, fileName)
     }
 
+    // The selected flights, or the whole flight log outside selection mode,
+    // as "csv" (ForeFlight) or "json" (Flight Log JSON). In selection mode
+    // without a selected flight there is no data.
+    function exportFlights(format) {
+        if (rowSelection.active)
+            return format === "csv" ? FlightLog.exportToForeFlight(rowSelection.keys)
+                                    : FlightLog.exportToJSON(rowSelection.keys)
+        return format === "csv" ? FlightLog.exportToForeFlight() : FlightLog.exportToJSON()
+    }
+
     // Shares (Android, iOS) or exports (desktop) the selected flights, or the
     // whole flight log outside selection mode, as "csv" (ForeFlight) or
     // "json" (Flight Log JSON). Leaves selection mode on success.
     function shareFlights(format) {
-        const data = format === "csv" ? FlightLog.exportToForeFlight(rowSelection.keys)
-                                      : FlightLog.exportToJSON(rowSelection.keys)
+        const data = page.exportFlights(format)
         if (page.shareData(data, format, qsTr("Flight Log"), qsTr("No data to export."))) {
             Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Flight log shared") : qsTr("Flight log exported"))
             rowSelection.clear()
@@ -163,8 +172,7 @@ Page {
     // selection mode, as "csv" or "json". Leaves selection mode once the save
     // has succeeded.
     function saveFlights(format) {
-        const data = format === "csv" ? FlightLog.exportToForeFlight(rowSelection.keys)
-                                      : FlightLog.exportToJSON(rowSelection.keys)
+        const data = page.exportFlights(format)
         page.saveData(data, format, qsTr("Flight Log"), qsTr("No data to export."), true)
     }
 

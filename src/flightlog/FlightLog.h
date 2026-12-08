@@ -316,25 +316,46 @@ public:
      */
     [[nodiscard]] Q_INVOKABLE QByteArray exportToIGC(const QString& uuid) const;
 
+    /*! \brief Generate ForeFlight CSV content for all flights of the log
+     *
+     *  Returns the CSV bytes ready for sharing.
+     *
+     *  @returns CSV content as UTF-8, or empty if the log has no flights
+     */
+    [[nodiscard]] Q_INVOKABLE QByteArray exportToForeFlight() const;
+
     /*! \brief Generate ForeFlight CSV content for selected flights
      *
-     *  Returns the CSV bytes ready for sharing. If @p uuids is empty,
-     *  all flights are included.
+     *  Returns the CSV bytes ready for sharing. The flights are in the order
+     *  of the log, not in the order of @p uuids.
      *
-     *  @param uuids UUIDs of the flights to include; empty means all
+     *  @param uuids UUIDs of the flights to include (with or without braces).
+     *  An empty list selects no flight; use exportToForeFlight() without
+     *  argument for the whole log.
      *  @returns CSV content as UTF-8, or empty if no matching flights
      */
     [[nodiscard]] Q_INVOKABLE QByteArray exportToForeFlight(const QStringList& uuids) const;
 
-    /*! \brief Generate JSON content for selected flights
+    /*! \brief Generate JSON content for all flights of the log
      *
      *  Returns the JSON bytes ready for sharing, in the format produced by
-     *  FlightLogExportJSON. If @p uuids is empty, all flights are included.
+     *  FlightLogExportJSON.
      *
      *  The export is for the exchange of flight entries, not a backup: it
      *  contains neither the GPS tracks nor the names of the track files.
      *
-     *  @param uuids UUIDs of the flights to include; empty means all
+     *  @returns JSON content, or empty if the log has no flights
+     */
+    [[nodiscard]] Q_INVOKABLE QByteArray exportToJSON() const;
+
+    /*! \brief Generate JSON content for selected flights
+     *
+     *  Like exportToJSON() without argument, for the given flights only. The
+     *  flights are in the order of the log, not in the order of @p uuids.
+     *
+     *  @param uuids UUIDs of the flights to include (with or without braces).
+     *  An empty list selects no flight; use exportToJSON() without argument
+     *  for the whole log.
      *  @returns JSON content, or empty if no matching flights
      */
     [[nodiscard]] Q_INVOKABLE QByteArray exportToJSON(const QStringList& uuids) const;
@@ -507,7 +528,7 @@ private:
     // Load flights via m_storage
     void load();
 
-    // Collect the flights matching the given UUID strings, in log order; returns all flights if the list is empty
+    // Collect the flights matching the given UUID strings, in log order
     [[nodiscard]] auto flightsForUuids(const QStringList& uuids) const -> QList<Flight>;
 
     // The flights of the log (owned by this object). Sole owner of the

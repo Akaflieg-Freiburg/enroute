@@ -93,7 +93,9 @@ CenteringDialog {
         defaultFocusItem = editor.dateIsAutomatic && depField.text.trim() !== "" ? startField : depField
 
         // The dialog is reused. Start at the top, not where the last flight
-        // was left.
+        // was left. Without the focus set here, the dialog gives the focus
+        // back to the field that had it last, and scrolls to that field.
+        defaultFocusItem.focus = true
         const flickable = scrollView.contentItem as Flickable
         if (flickable !== null)
             flickable.contentY = 0

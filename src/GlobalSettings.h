@@ -171,10 +171,19 @@ public:
     /*! \brief Show Altitude AGL */
     Q_PROPERTY(bool showAltitudeAGL READ showAltitudeAGL WRITE setShowAltitudeAGL NOTIFY showAltitudeAGLChanged)
 
-    /*! \brief Show current flight trace on map */
+    /*! \brief Show the track of the current flight on the map
+     *
+     *  When true and trackRecording is true, the flight log shows the track
+     *  of the flight in progress while no saved track is selected, see
+     *  Flightlog::FlightLog::displayedTrackPath. Default is true.
+     */
     Q_PROPERTY(bool showCurrentFlightTrace READ showCurrentFlightTrace WRITE setShowCurrentFlightTrace NOTIFY showCurrentFlightTraceChanged)
 
-    /*! \brief Flight track recording enabled */
+    /*! \brief Record the GPS track of a flight
+     *
+     *  When true, the flight log records track points during a flight that
+     *  it detects, and saves them as an IGC file at landing. Default is true.
+     */
     Q_PROPERTY(bool trackRecording READ trackRecording WRITE setTrackRecording NOTIFY trackRecordingChanged)
 
     /*! \brief Voice notifications that should be played

@@ -221,21 +221,21 @@ Page {
                         text: qsTr("Record GPS track")
                         checkable: true
                         enabled: GlobalSettings.autoFlightDetection
-                        checked: GlobalSettings.autoFlightDetection && FlightLog.trackRecording
+                        checked: GlobalSettings.autoFlightDetection && GlobalSettings.trackRecording
                         onTriggered: {
                             PlatformAdaptor.vibrateBrief()
-                            FlightLog.trackRecording = checked
+                            GlobalSettings.trackRecording = checked
                         }
                     }
 
                     MenuItem {
                         text: qsTr("Show live flight trace on map")
                         checkable: true
-                        enabled: GlobalSettings.autoFlightDetection && FlightLog.trackRecording
-                        checked: GlobalSettings.autoFlightDetection && FlightLog.trackRecording && FlightLog.showCurrentFlightTrace
+                        enabled: GlobalSettings.autoFlightDetection && GlobalSettings.trackRecording
+                        checked: GlobalSettings.autoFlightDetection && GlobalSettings.trackRecording && GlobalSettings.showCurrentFlightTrace
                         onTriggered: {
                             PlatformAdaptor.vibrateBrief()
-                            FlightLog.showCurrentFlightTrace = checked
+                            GlobalSettings.showCurrentFlightTrace = checked
                         }
                     }
 
@@ -486,7 +486,7 @@ Page {
                 case FlightDetector.TakeoffPhase:
                     return "✈ " + qsTr("Takeoff detected — confirming altitude…")
                 case FlightDetector.InFlight:
-                    return "✈ " + (FlightLog.trackRecording
+                    return "✈ " + (GlobalSettings.trackRecording
                         ? qsTr("In flight — recording…")
                         : qsTr("In flight"))
                 case FlightDetector.LandingPhase:

@@ -621,7 +621,15 @@ that there is one import path.
 
 ### 22. Two of three settings are forwarded from `GlobalSettings`
 
-- [ ] Open
+- [x] Done.
+  - `GlobalSettings` is the home of the three settings. The page binds all
+    three to it, and `FlightLog` reads them there.
+  - The properties `trackRecording` and `showCurrentFlightTrace` of
+    `FlightLog` are gone, with their getters, setters and signals. Their
+    description moved to the properties of `GlobalSettings`.
+  - `FlightLog` still listens to the two settings, because they decide
+    whether the map shows the live track: a change emits
+    `displayedTrackPathChanged()`.
 
 `trackRecording` and `showCurrentFlightTrace` are stored in `GlobalSettings`
 and forwarded by `FlightLog` (`FlightLog.cpp:158-167` and `275-309`). The page

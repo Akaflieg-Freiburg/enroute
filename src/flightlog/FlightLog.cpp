@@ -111,18 +111,12 @@ void Flightlog::FlightLog::deferredInitialization()
     connect(GlobalObject::globalSettings(), &GlobalSettings::autoFlightDetectionChanged,
             this, [this]() { onAutoFlightDetectionChanged(true); });
 
-    // Forward GlobalSettings NOTIFY signals so FlightLog property bindings
-    // stay consistent regardless of who writes the underlying setting.
+    // The settings decide whether the live track is shown, see
+    // displayedTrackPath().
     connect(GlobalObject::globalSettings(), &GlobalSettings::trackRecordingChanged,
-            this, [this]() {
-                emit trackRecordingChanged();
-                emit displayedTrackPathChanged();
-            });
+            this, &Flightlog::FlightLog::displayedTrackPathChanged);
     connect(GlobalObject::globalSettings(), &GlobalSettings::showCurrentFlightTraceChanged,
-            this, [this]() {
-                emit showCurrentFlightTraceChanged();
-                emit displayedTrackPathChanged();
-            });
+            this, &Flightlog::FlightLog::displayedTrackPathChanged);
 
     // What it takes to go on detecting flights while the app is in the
     // background
@@ -209,42 +203,6 @@ auto Flightlog::FlightLog::storeFlight(const Flight& flight, QString* error) -> 
         m_model->replace(row, f);
     }
     return true;
-}
-
-void Flightlog::FlightLog::setTrackRecording(bool enabled)
-{
-    auto* settings = GlobalObject::globalSettings();
-    if (settings != nullptr) {
-        settings->setTrackRecording(enabled);
-    }
-    // Signal forwarded via GlobalSettings::trackRecordingChanged connection
-}
-
-bool Flightlog::FlightLog::trackRecording() const
-{
-    auto* settings = GlobalObject::globalSettings();
-    if (settings != nullptr) {
-        return settings->trackRecording();
-    }
-    return true; // default
-}
-
-void Flightlog::FlightLog::setShowCurrentFlightTrace(bool enabled)
-{
-    auto* settings = GlobalObject::globalSettings();
-    if (settings != nullptr) {
-        settings->setShowCurrentFlightTrace(enabled);
-    }
-    // Signal forwarded via GlobalSettings::showCurrentFlightTraceChanged connection
-}
-
-bool Flightlog::FlightLog::showCurrentFlightTrace() const
-{
-    auto* settings = GlobalObject::globalSettings();
-    if (settings != nullptr) {
-        return settings->showCurrentFlightTrace();
-    }
-    return true; // default
 }
 
 
@@ -614,7 +572,8 @@ auto Flightlog::FlightLog::displayedTrackPath() const -> QGeoPath
     // Otherwise return the live recording track when enabled. While
     // recording is off, the recorder keeps the track recorded so far, but it
     // is not shown: it is saved at landing only if recording is on again.
-    if (!trackRecording() || !showCurrentFlightTrace()) {
+    const auto* settings = GlobalObject::globalSettings();
+    if (!settings->trackRecording() || !settings->showCurrentFlightTrace()) {
         return {};
     }
 
@@ -739,7 +698,7 @@ auto Flightlog::FlightLog::detectionEnabled() const -> bool
 
 auto Flightlog::FlightLog::trackRecordingEnabled() const -> bool
 {
-    return trackRecording();
+    return GlobalObject::globalSettings()->trackRecording();
 }
 
 
@@ -795,7 +754,7 @@ void Flightlog::FlightLog::onFlightCompleted(const QUuid& uuid, const QString& t
     // only if the list has the flight with this track file, so that the
     // track on the map belongs to an entry from which the pilot can hide it.
     const auto row = m_model->row(uuid);
-    if (showCurrentFlightTrace()
+    if (GlobalObject::globalSettings()->showCurrentFlightTrace()
         && !trackPath.path().isEmpty()
         && (row >= 0)
         && (m_model->flights().at(row).trackFile() == trackFile)) {

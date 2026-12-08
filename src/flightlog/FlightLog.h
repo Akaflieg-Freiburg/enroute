@@ -185,25 +185,6 @@ public:
     Q_PROPERTY(QString displayedTrackUuid READ displayedTrackUuid NOTIFY displayedTrackUuidChanged)
     [[nodiscard]] auto displayedTrackUuid() const -> QString;
 
-    /*! \brief Whether GPS track recording is enabled
-     *
-     *  When true, the recorder captures track points during flight
-     *  and saves them as IGC files on landing. Default is true.
-     */
-    Q_PROPERTY(bool trackRecording READ trackRecording WRITE setTrackRecording NOTIFY trackRecordingChanged)
-    [[nodiscard]] auto trackRecording() const -> bool;
-    void setTrackRecording(bool enabled);
-
-    /*! \brief Whether the live trace of the current flight is shown on map
-     *
-     *  When true and trackRecording is true, the current in-memory live
-     *  track is exposed through displayedTrackPath while no saved track is
-     *  selected. Default is true.
-     */
-    Q_PROPERTY(bool showCurrentFlightTrace READ showCurrentFlightTrace WRITE setShowCurrentFlightTrace NOTIFY showCurrentFlightTraceChanged)
-    [[nodiscard]] auto showCurrentFlightTrace() const -> bool;
-    void setShowCurrentFlightTrace(bool enabled);
-
 
     //
     // Methods
@@ -440,12 +421,6 @@ signals:
      *  displayed. Not emitted while the live track grows.
      */
     void displayedTrackUuidChanged();
-
-    /*! \brief Notifier signal */
-    void trackRecordingChanged();
-
-    /*! \brief Notifier signal */
-    void showCurrentFlightTraceChanged();
 
     /*! \brief Emitted when a takeoff is detected
      *

@@ -588,7 +588,27 @@ A small C++ editor object would help: properties for the fields, plus `errors`,
 
 ### 21. The import count is computed by diffing `FlightLog.count`
 
-- [ ] Open
+- [x] Done.
+  - `importFromJSON()` returns a value of the new type
+    `FlightLogImportResult`, with `error`, `count` and `message`. The message
+    is the text for the toast; it is written in `FlightLog.cpp`, so that the
+    existing translations still apply. `importedFlightsMessage()` and the
+    subtraction of `FlightLog.count` are gone.
+  - There is one import path. The desktop file dialog of the page hands the
+    file to `FileExchange.processFileOpenRequest()`, as the other pages do,
+    and `ImportManager` is the only caller of `importFromJSON()`. On the
+    desktop the user now sees the question "Import Flight Log?" before the
+    import, and errors appear in the dialog "Data Import Error". A file that
+    is not a flight log is handled as the kind of file that it is.
+  - Found by the test: a flight log written on a single line was offered as a
+    waypoint library, because a text file of a single line counts as a CUP
+    file without waypoints. This held for files that another app sends and
+    would now have held for the page too. The check for flight logs in
+    `FileExchange_Abstract::processFileOpenRequest()` therefore comes before
+    the check for CUP files.
+  - Left as it is: any other text file of a single line is still offered as a
+    waypoint library, and a file that cannot be read is reported as "file
+    type cannot be recognized", without the reason.
 
 `importFromJSON()` returns an error string. The number of imported flights is
 `FlightLog.count` after minus before, in two places

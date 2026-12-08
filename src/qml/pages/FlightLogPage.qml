@@ -326,15 +326,11 @@ Page {
                             // so a name filter is always safe to set here.
                             nameFilters: [qsTr("Flight Log JSON File (*.json)")]
 
+                            // The ImportManager imports the file, as it does for a file that
+                            // another app sends or that is dropped on the window.
                             onAccepted: {
                                 PlatformAdaptor.vibrateBrief()
-                                var countBefore = FlightLog.count
-                                var errorString = FlightLog.importFromJSON(importFlightLogDialog.selectedFile)
-                                if (errorString !== "") {
-                                    page.showError(qsTr("Error Importing Data"), errorString)
-                                    return
-                                }
-                                Global.toast.doToast(FlightLog.importedFlightsMessage(FlightLog.count - countBefore))
+                                FileExchange.processFileOpenRequest(importFlightLogDialog.selectedFile)
                             }
                             onRejected: {
                                 PlatformAdaptor.vibrateBrief()
@@ -954,7 +950,7 @@ Page {
     // Dialogs
     //
 
-    // Error of an export, share, save or import; see showError()
+    // Error of an export, share or save; see showError()
     LongTextDialog {
         id: errorDialog
 

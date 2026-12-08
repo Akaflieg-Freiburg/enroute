@@ -540,14 +540,13 @@ Item {
         onAccepted: {
             PlatformAdaptor.vibrateBrief()
 
-            var countBefore = FlightLog.count
-            var errorString = FlightLog.importFromJSON(importManager.filePath)
-            if (errorString !== "") {
-                errLbl.text = errorString
+            const result = FlightLog.importFromJSON(importManager.filePath)
+            if (result.error !== "") {
+                errLbl.text = result.error
                 errorDialog.open()
                 return
             }
-            Global.toast.doToast(FlightLog.importedFlightsMessage(FlightLog.count - countBefore))
+            Global.toast.doToast(result.message)
         }
     }
 

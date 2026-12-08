@@ -493,11 +493,14 @@ auto Flightlog::FlightLog::exportToJSON(const QStringList& uuids) const -> QByte
 }
 
 
-auto Flightlog::FlightLog::importFromJSON(const QString& fileName) -> QString
+auto Flightlog::FlightLog::importFromJSON(const QString& fileName) -> FlightLogImportResult
 {
+    FlightLogImportResult importResult;
+
     auto file = FileFormats::DataFileAbstract::openFileURL(fileName);
     if (!file->open(QIODevice::ReadOnly)) {
-        return tr("Cannot open file: %1").arg(file->errorString());
+        importResult.m_error = tr("Cannot open file: %1").arg(file->errorString());
+        return importResult;
     }
     const auto raw = file->readAll();
     file->close();
@@ -509,9 +512,11 @@ auto Flightlog::FlightLog::importFromJSON(const QString& fileName) -> QString
         // A flight log without flights is in order. Nothing is imported.
         break;
     case FlightLogExportJSON::ReadResult::NotAFlightLog:
-        return tr("The file does not contain a valid flight log.");
+        importResult.m_error = tr("The file does not contain a valid flight log.");
+        return importResult;
     case FlightLogExportJSON::ReadResult::NewerVersion:
-        return tr("The file was written by a newer version of this app and cannot be imported with this version.");
+        importResult.m_error = tr("The file was written by a newer version of this app and cannot be imported with this version.");
+        return importResult;
     }
 
     const auto& flights = m_model->flights();
@@ -538,32 +543,26 @@ auto Flightlog::FlightLog::importFromJSON(const QString& fileName) -> QString
     }
 
     if (newFlights.isEmpty()) {
-        return {};
+        importResult.m_message = tr("No new flights to import — already in the log");
+        return importResult;
     }
 
     if (!m_storage->upsertMany(newFlights)) {
-        // upsertMany() has already emitted saveError() with the details;
-        // returning a non-empty string here suppresses the "N flight(s)
-        // imported" success toast so the UI does not report success for an
-        // import that was not actually persisted.
-        return tr("Failed to save the imported flights to storage. Nothing was imported.");
+        // upsertMany() has already emitted saveError() with the details. The
+        // error here keeps the UI from reporting success for an import that
+        // was not actually persisted.
+        importResult.m_error = tr("Failed to save the imported flights to storage. Nothing was imported.");
+        return importResult;
     }
 
     for (const auto& flight : std::as_const(newFlights)) {
         m_model->add(flight);
     }
-    return {};
-}
-
-
-auto Flightlog::FlightLog::importedFlightsMessage(qsizetype count) -> QString
-{
-    if (count <= 0) {
-        return tr("No new flights to import — already in the log");
-    }
+    importResult.m_count = newFlights.size();
     //: Toast after a flight log import. %1 is the number of imported
     //: flights. Label form, so that the words do not depend on the number.
-    return tr("Flights imported: %1").arg(count);
+    importResult.m_message = tr("Flights imported: %1").arg(importResult.m_count);
+    return importResult;
 }
 
 

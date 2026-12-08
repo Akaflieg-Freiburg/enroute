@@ -42,6 +42,62 @@ class FlightLogBackground;
 class FlightLogStorage;
 class FlightRecorder;
 
+/*! \brief Result of an import of flights into the flight log
+ *
+ *  This is what FlightLog::importFromJSON() returns.
+ */
+class FlightLogImportResult
+{
+    Q_GADGET
+    QML_VALUE_TYPE(flightLogImportResult)
+
+    /*! \brief Translated error message
+     *
+     *  Empty if the import succeeded. An import that finds no new flights in
+     *  the file is a success.
+     */
+    Q_PROPERTY(QString error READ error)
+
+    /*! \brief Number of flights that the import added to the log
+     *
+     *  Zero if the import failed.
+     */
+    Q_PROPERTY(qsizetype count READ count)
+
+    /*! \brief Translated message that tells the user what a successful import did
+     *
+     *  The number of flights is shown in label form ("Flights imported: 3"),
+     *  so that the words do not depend on it. Empty if the import failed.
+     */
+    Q_PROPERTY(QString message READ message)
+
+public:
+    /*! \brief Getter function for property of the same name
+     *
+     *  @returns Property error
+     */
+    [[nodiscard]] auto error() const -> QString { return m_error; }
+
+    /*! \brief Getter function for property of the same name
+     *
+     *  @returns Property count
+     */
+    [[nodiscard]] auto count() const -> qsizetype { return m_count; }
+
+    /*! \brief Getter function for property of the same name
+     *
+     *  @returns Property message
+     */
+    [[nodiscard]] auto message() const -> QString { return m_message; }
+
+private:
+    friend class FlightLog;
+
+    QString m_error;
+    qsizetype m_count {0};
+    QString m_message;
+};
+
 /*! \brief Flight log manager with automatic flight detection
  *
  *  This class manages a persistent list of flight log entries and provides
@@ -327,19 +383,10 @@ public:
      *  already carry one.
      *
      *  @param fileName Path of the file to import (a leading "file://" prefix is stripped)
-     *  @returns Empty string on success, a translated error message otherwise
+     *  @returns Result of the import: an error message, or the number of
+     *  flights that were added and a message for the user
      */
-    [[nodiscard]] Q_INVOKABLE QString importFromJSON(const QString& fileName);
-
-    /*! \brief Message that reports the result of an import
-     *
-     *  For the toast after importFromJSON(). The number is shown in label
-     *  form ("Flights imported: 3"), so that the words do not depend on it.
-     *
-     *  @param count Number of flights that the import added to the log
-     *  @returns Translated message
-     */
-    [[nodiscard]] Q_INVOKABLE static QString importedFlightsMessage(qsizetype count);
+    [[nodiscard]] Q_INVOKABLE Flightlog::FlightLogImportResult importFromJSON(const QString& fileName);
 
     /*! \brief Delete the recorded track for a flight
      *

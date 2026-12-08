@@ -641,7 +641,23 @@ removes about 40 lines.
 
 ### 23. `updateFlight(uuid, flight)` always gets the flight's own UUID
 
-- [ ] Open
+- [x] Done.
+  - `FlightLog.save(flight)` replaces the flight of the log that has the
+    UUID of the given flight, or adds the flight if the log has none.
+    `addFlight()` and `updateFlight()` are gone. The smoke test saves its two
+    flights with `save()`.
+  - The page has one editor dialog. Its property `isNewFlight` tells whether
+    it was opened with `addFlight()` or with `edit()`; the page chooses the
+    title and the toast by it.
+  - Found by the test: the dialog did not start at the top. It gave the focus
+    back to the field that had it when the dialog was used last, and scrolled
+    to that field. With two dialogs this carried over from one edit to the
+    next and from one new flight to the next; with one dialog it would also
+    have carried over between the two. The dialog now sets the focus when it
+    opens, before it scrolls to the top.
+  - Left as it is: a second press of OK that arrives while the dialog closes
+    saves the flight again, with the same content, and shows the toast twice.
+    This was so for an edited flight and now holds for a new flight too.
 
 The only caller passes `edited.uuidString` and `edited`
 (`FlightLogPage.qml:1051`). A single `save(flight)` that inserts or updates by

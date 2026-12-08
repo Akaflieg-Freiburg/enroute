@@ -916,7 +916,7 @@ Page {
                         if (departure === "")
                             departure = nearestAD
 
-                        addFlightEditor.addFlight(departure, nearestAD, acName)
+                        flightEditor.addFlight(departure, nearestAD, acName)
                     }
                 }
 
@@ -1035,29 +1035,16 @@ Page {
         }
     }
 
+    // Edits a flight of the log, or a new flight
     FlightLogEntryEditor {
         id: flightEditor
 
-        title: qsTr("Edit Flight")
+        title: flightEditor.isNewFlight ? qsTr("Add Flight") : qsTr("Edit Flight")
 
         onApplied: {
-            const edited = flightEditor.editedFlight
-            if (FlightLog.updateFlight(edited.uuidString, edited)) {
+            if (FlightLog.save(flightEditor.editedFlight)) {
                 flightEditor.accept()
-                Global.toast.doToast(qsTr("Flight updated"))
-            }
-        }
-    }
-
-    FlightLogEntryEditor {
-        id: addFlightEditor
-
-        title: qsTr("Add Flight")
-
-        onApplied: {
-            if (FlightLog.addFlight(addFlightEditor.editedFlight)) {
-                addFlightEditor.accept()
-                Global.toast.doToast(qsTr("Flight added"))
+                Global.toast.doToast(flightEditor.isNewFlight ? qsTr("Flight added") : qsTr("Flight updated"))
             }
         }
     }

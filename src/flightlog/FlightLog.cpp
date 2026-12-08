@@ -162,16 +162,14 @@ auto Flightlog::FlightLog::detectionState() const -> FlightDetector::DetectionSt
 // CRUD operations
 //
 
-bool Flightlog::FlightLog::addFlight(const Flightlog::Flight& flight)
+bool Flightlog::FlightLog::save(const Flightlog::Flight& flight)
 {
-    // The UUID is the key of a flight, in the list and in the database:
-    // upsert() below would overwrite a stored flight with the same UUID, and
-    // the list would show two entries until the next start. Changes to a
-    // flight that is in the log go through updateFlight().
-    if (m_model->row(flight.uuid()) >= 0) {
-        return false;
-    }
-    return storeFlight(flight, nullptr);
+    // The UUID is the key of a flight, in the list and in the database.
+    // storeFlight() replaces the flight with this UUID, or adds the flight
+    // if the log has none.
+    auto f = flight;
+    resolveCoordinates(f);
+    return storeFlight(f, nullptr);
 }
 
 
@@ -284,20 +282,6 @@ bool Flightlog::FlightLog::clearFlights()
     }
     m_model->reset({});
     return true;
-}
-
-
-
-bool Flightlog::FlightLog::updateFlight(const QString& uuid, const Flightlog::Flight& flight)
-{
-    const auto id = QUuid::fromString(uuid);
-    if ((m_model->row(id) < 0) || (flight.uuid() != id)) {
-        return false;
-    }
-
-    auto f = flight;
-    resolveCoordinates(f);
-    return storeFlight(f, nullptr);
 }
 
 

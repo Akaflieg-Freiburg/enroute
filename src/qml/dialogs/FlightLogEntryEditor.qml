@@ -28,12 +28,12 @@ import "../items"
 /* Flight log entry editor dialog
  *
  * Usage: call edit() with the flight to edit, or addFlight() for a new
- * flight. Both open the dialog. OK emits applied() and leaves the dialog
- * open. The handler reads the property editedFlight, the flight as the user
- * edited it; it has the UUID of the flight that was given to edit(). The
- * handler saves the flight and calls accept() if that succeeds. Otherwise
- * the dialog stays open with the user's input, so that the user can try
- * again or cancel.
+ * flight. Both open the dialog; the property isNewFlight tells which of the
+ * two it was. OK emits applied() and leaves the dialog open. The handler
+ * reads the property editedFlight, the flight as the user edited it; it has
+ * the UUID of the flight that was given to edit(). The handler saves the
+ * flight and calls accept() if that succeeds. Otherwise the dialog stays
+ * open with the user's input, so that the user can try again or cancel.
  *
  * All dates and times are UTC. The date is the date of the takeoff. The other
  * times are placed around the takeoff, and a marker such as "+1 Sat 22 Nov"
@@ -49,10 +49,15 @@ CenteringDialog {
     // bottom of the dialog show this flight.
     readonly property flight editedFlight: editor.result
 
+    // True if the dialog was opened with addFlight(), false if it was opened
+    // with edit(). Read it only; edit() and addFlight() set it.
+    property bool isNewFlight: false
+
     modal: true
 
     // Open the dialog for a flight of the flight log
     function edit(flight: flight) {
+        isNewFlight = false
         editor.edit(flight)
         open()
     }
@@ -60,6 +65,7 @@ CenteringDialog {
     // Open the dialog for a new flight. The arguments are what is known
     // about the flight already; each of them may be empty.
     function addFlight(departure: string, arrival: string, callsign: string) {
+        isNewFlight = true
         editor.editNewFlight(departure, arrival, callsign)
         open()
     }

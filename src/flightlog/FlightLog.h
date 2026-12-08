@@ -190,22 +190,23 @@ public:
     // Methods
     //
 
-    /*! \brief Add a new flight to the log
+    /*! \brief Save a flight in the log
      *
-     *  The flight is prepended (newest first). Coordinates are resolved
-     *  from the ICAO codes if possible.
+     *  The UUID identifies a flight in the log. If the log contains a flight
+     *  with the UUID of @p flight, that flight is replaced by @p flight.
+     *  Otherwise @p flight is added to the log.
      *
-     *  The UUID identifies a flight in the log. If the log already contains
-     *  a flight with the UUID of the given flight, this method does nothing.
-     *  Use updateFlight() to change a flight that is in the log.
+     *  A coordinate that is missing in @p flight is looked up in the maps by
+     *  the code of its airfield, if possible; see resolveCoordinates(). The
+     *  flight editor delivers the flight for this method, see
+     *  FlightEditor::result.
      *
-     *  @param flight The flight to add
+     *  @param flight The flight to save
      *
-     *  @returns True if the flight log was changed. False if there was nothing
-     *  to do, or if the change could not be stored; in the latter case
-     *  saveError() has been emitted.
+     *  @returns True if the flight was saved. False if it could not be
+     *  stored; saveError() has been emitted then, and the log is unchanged.
      */
-    Q_INVOKABLE bool addFlight(const Flightlog::Flight& flight);
+    Q_INVOKABLE bool save(const Flightlog::Flight& flight);
 
     /*! \brief Remove a flight from the log by UUID
      *
@@ -244,23 +245,6 @@ public:
      *  saveError() has been emitted.
      */
     Q_INVOKABLE bool clearFlights();
-
-    /*! \brief Update an existing flight in the log
-     *
-     *  Replaces the flight of the log that has the given UUID by @p flight.
-     *  A coordinate that is missing in @p flight is looked up in the maps by
-     *  the code of its airfield, if possible. The flight editor delivers the
-     *  flight for this method, see FlightEditor::result.
-     *
-     *  @param uuid UUID of the flight to update (with or without braces)
-     *  @param flight The updated flight. It must have the UUID @p uuid;
-     *  otherwise this method does nothing.
-     *
-     *  @returns True if the flight log was changed. False if there was nothing
-     *  to do, or if the change could not be stored; in the latter case
-     *  saveError() has been emitted.
-     */
-    Q_INVOKABLE bool updateFlight(const QString& uuid, const Flightlog::Flight& flight);
 
     /*! \brief Look up the coordinates that a flight is missing
      *

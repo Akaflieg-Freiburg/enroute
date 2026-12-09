@@ -24,6 +24,8 @@
 #include <QGeoCoordinate>
 #include <QList>
 
+#include <limits>
+
 namespace Flightlog {
 
 /*! \brief A single point along a recorded flight track

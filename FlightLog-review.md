@@ -764,24 +764,115 @@ confirmation text for the flight in progress.
 
 ## Minor
 
-- [ ] **IGC, A-record:** `AXXENROUTE` (`FlightRecorder.cpp:236`) parses as
+- [x] **IGC, A-record:** `AXXENROUTE` (`FlightRecorder.cpp:236`) parses as
   manufacturer "XXE". The convention for loggers that are not IGC-approved is
   `AXXX` followed by an identifier.
-- [ ] **IGC, fix validity:** every B-record is flagged `A` (3D fix), also when
+  - Done: the A-record is `AXXXENR`, manufacturer code `XXX` and the fixed
+    serial number `ENR`.
+- [x] **IGC, fix validity:** every B-record is flagged `A` (3D fix), also when
   the GPS altitude is missing and written as 0 (`FlightRecorder.cpp:279-295`).
   It should be `V` then.
-- [ ] **IGC, midnight:** `trackFromIGC()` gives every fix the date of the
+  - Done: a point without GPS altitude is written with `V` and altitude
+    `00000`, and read back as a point without altitude.
+- [x] **IGC, midnight:** `trackFromIGC()` gives every fix the date of the
   header, so timestamps go backwards for a flight that passes midnight UTC.
   The timestamps are not used at present; only the coordinates are.
-- [ ] **IGC, headers:** they are written once at landing. Later edits of pilot,
+  - Done. Since finding 3 the timestamps are used: a resumed flight takes the
+    time of its last recorded point from the file. `trackFromIGC()` now puts
+    a fix on the next day when the time of day steps back by more than twelve
+    hours; a smaller step back is not a new day.
+  - The date of the file now comes before the date that the caller hands in.
+    The caller's date is the takeoff date of the log entry, which the user can
+    edit; it is used only for a file without valid date record.
+  - `toIGC()` writes the date of the first fix into the header, as the IGC
+    specification asks for, and no longer the date of the takeoff. The two
+    differ for a takeoff in the last seconds before midnight UTC.
+- [x] **IGC, headers:** they are written once at landing. Later edits of pilot,
   callsign or date do not reach the file.
-- [ ] **Track file:** `saveTrack()` uses `QFile` and does not check `close()`
+  - Since finding 3 the header is written at the takeoff, when the flight has
+    no pilot yet, so no track file ever named a pilot.
+  - Done, at the export: `FlightRecorder::exportToIGC()` writes the header
+    anew from the log entry as it is now, and copies the B-records of the
+    track file as they are. The track file itself is not changed. The date in
+    the header stays the one of the track file, because the times of the fixes
+    count from it; it does not follow an edit of the takeoff time.
+  - A line of the track file that is not a complete B-record is left out of
+    the export. An export without any fix is empty, which the page reports as
+    "Track data could not be read."
+  - Pilot name and callsign are written on one line each: control characters,
+    line breaks among them, become spaces. Letters outside ASCII are written
+    as UTF-8, as before; the IGC specification allows ASCII only, and it was
+    not checked which tools accept UTF-8.
+  - Also changed in the header: the date record has the form
+    `HFDTEDATE:DDMMYY`, which the specification uses since 2015 (the reader
+    takes both forms), and the record `HFDTM100GPSDATUM:WGS-1984` is new.
+- [x] **IGC, coordinates:** found while writing the tests for the items above.
+  `bRecord()` cut off the fraction of the minutes instead of rounding it, so
+  that 8°00.005' was written as `0800004N`. Every point was moved towards the
+  equator and the prime meridian, by up to 1.85 m.
+  - Done: the angle is rounded as a whole to a thousandth of a minute, so that
+    59.9996' becomes one degree more and never `60000`.
+- [x] **IGC, lines that are not B-records:** found with the tests as well. A
+  line that starts with `B` and is long enough was read as a fix whatever it
+  held, with zero for every field that is not a number: a point at 0°N 0°E.
+  - Done: reader and export take a line as a B-record only if it has the fixed
+    format. Fields that other recorders add after the GPS altitude are still
+    accepted.
+- [x] **Track file:** `saveTrack()` uses `QFile` and does not check `close()`
   (`FlightRecorder.cpp:163-172`). `QSaveFile` would make the write atomic.
-- [ ] **Track cap:** at 100,000 points recording stops silently
+  - Done with finding 3: `saveTrack()` uses `QSaveFile` when it has to write
+    the whole track. In the usual case the track is in its file already,
+    written and flushed point by point.
+- [x] **Track cap:** at 100,000 points recording stops silently
   (`FlightRecorder.cpp:82-84`).
-- [ ] **ForeFlight:** `TotalTime` has one decimal
+  - Left as it is: the cap cannot be reached. The detector ends a flight after
+    18 hours. At one point per 10 s that is 6,480 points, and at one point per
+    300 m and 300 kt about 32,000.
+- [x] **IGC, altitude datum:** the IGC specification defines the GPS altitude
+  of a B-record as the height above the WGS84 ellipsoid. The recorder writes
+  the altitude above mean sea level. The two differ by the geoid undulation,
+  some tens of metres in Central Europe. Tools that expect the ellipsoid show
+  that offset.
+  Done, by declaration: the header says `HFALGALTGPS:GEO`, in the track file
+  and in every export, also of a track file from an earlier version. The
+  altitudes are not converted. Test: `headerNamesTheDatumOfTheGpsAltitude` in
+  `tests/tst_FlightRecorder.cpp`.
+  Open: the record is the one of the CIVL specification for recorders without
+  IGC approval (FAI Sporting Code, Section 7H). I know its wording from
+  secondary sources only, the FAI documents could not be fetched. A tool that
+  does not know the record shows the offset as before. The companion record
+  for the pressure altitude, `HFALPALTPRESSURE:ISA`, is not written.
+- [x] **ForeFlight:** `TotalTime` has one decimal
   (`FlightLogExportForeFlight.cpp:117-118`), so a 2-minute flight is exported
-  as 0.0. The column also accepts HH:MM.
+  as 0.0.
+  Done: decimal hours with two decimals, so that a flight of two minutes is
+  0.03. Every number of minutes has a value of its own, and a reader that
+  rounds to the minute gets the minutes back. The total time is now taken
+  between `TimeOff` and `TimeOn` as the file gives them, without the seconds:
+  a flight from 10:00:50 to 10:02:10 has 10:00, 10:02 and 0.03, where the
+  seconds alone would give 0.02. Test: `tests/tst_FlightLogExportForeFlight.cpp`
+  (17 test functions), which covers the whole export, not only the total
+  time.
+  Correction: this item said that the column also accepts HH:MM. That came
+  from the type row in our own code. ForeFlight's sample file has "Decimal or
+  HH:MM" for the column, the Logbook guide for version 18.6 says "TotalTime
+  requires a decimal format (e.g., 2.5)". Decimal is right under both.
+  Not verified: an import into ForeFlight. Its formatting notes are behind
+  the login of plan.foreflight.com. If the import rounds to tenths, the
+  result is what it was before.
+- [ ] **ForeFlight, open points** seen while testing the export. None is
+  verified against an import.
+  - `TotalTime` is the time from takeoff to landing. ForeFlight's own default
+    for the total time is the block time. The log has block times only when
+    the user has entered them.
+  - `Person1` holds the pilot name alone. The sample file gives the format of
+    the column as `name;role;email;phone`, for instance `Bob Smith;PIC;`.
+  - The aircraft table lists a callsign once, whatever its case, in the
+    spelling of the first flight. A flight with `d-eull` then names an
+    aircraft that the table has as `D-EULL`. The guide says that the IDs of
+    the two tables must match; whether case counts is not known. Callsigns
+    are not normalised anywhere.
+  - `Date` is written as `2026-12-06`. The sample file has `10/25/20`.
 - [ ] **Pilot name:** flights from automatic detection never get one, so the
   IGC header has no pilot. A default pilot name in the settings would help.
 - [ ] **Milliseconds:** times are stored with `Qt::ISODate`, which drops
@@ -810,9 +901,10 @@ confirmation text for the flight in progress.
 - [ ] **Android:** takeoff and landing notifications use `CATEGORY_ALARM`
   (`FlightLogService.java:401`), which can pass Do Not Disturb. `CATEGORY_EVENT`
   or `CATEGORY_STATUS` fits better.
-- [ ] **Includes:** `FlightRecorder.cpp` uses `std::abs`, `std::round` and
+- [x] **Includes:** `FlightRecorder.cpp` uses `std::abs`, `std::round` and
   `QTimeZone`, and `FlightTrack.h` uses `std::numeric_limits`, without
   including the headers.
+  - Done.
 
 ---
 
@@ -825,8 +917,18 @@ confirmation text for the flight in progress.
 - qmllint reports nothing for `FlightLogPage.qml` and
   `FlightLogEntryEditor.qml`.
 - The ForeFlight header row, type row and data rows all have 61 columns.
+  The rows with the types and the names of the columns are those of
+  ForeFlight's sample file, for both tables. That file has seven more columns
+  at the end of the flights table, examples of custom fields. Python's CSV
+  reader reads an export with commas, quotes and line breaks in its texts as
+  the app wrote it.
 - Negative altitudes are zero-padded correctly in B-records (`-0139`), and are
   read back correctly.
+- The IGC files of the recorder are covered by `tests/tst_FlightRecorder.cpp`
+  (39 test functions). GPSBabel 1.10 reads the files that the recorder writes,
+  and agrees with the recorder's own reader on dates, times, positions and
+  altitudes, also for a track over midnight UTC, for the southern and western
+  hemispheres, for negative altitudes and for a fix without GPS altitude.
 - The `addBindValue()` loop on one prepared query in `removeMany()` works.
 - Flights with an invalid start time sort consistently after all others.
 - `QUuid::fromString()` accepts UUIDs without braces.

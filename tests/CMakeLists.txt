@@ -34,6 +34,16 @@ target_include_directories(tst_FlightLogExportJSON PRIVATE ${CMAKE_SOURCE_DIR}/s
 target_link_libraries(tst_FlightLogExportJSON PRIVATE Qt6::Core Qt6::Positioning Qt6::Qml Qt6::Test)
 add_test(NAME FlightLogExportJSON COMMAND tst_FlightLogExportJSON)
 
+# The same holds for FlightLogExportForeFlight.
+qt_add_executable(tst_FlightLogExportForeFlight
+    tst_FlightLogExportForeFlight.cpp
+    ${CMAKE_SOURCE_DIR}/src/flightlog/FlightLogExportForeFlight.cpp
+    ${CMAKE_SOURCE_DIR}/src/flightlog/FlightLogExportForeFlight.h
+)
+target_include_directories(tst_FlightLogExportForeFlight PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_FlightLogExportForeFlight PRIVATE Qt6::Core Qt6::Positioning Qt6::Qml Qt6::Test)
+add_test(NAME FlightLogExportForeFlight COMMAND tst_FlightLogExportForeFlight)
+
 qt_add_executable(tst_FlightSession
     tst_FlightSession.cpp
     ${CMAKE_SOURCE_DIR}/src/flightlog/FlightDetector.cpp
@@ -58,3 +68,13 @@ qt_add_executable(tst_FlightEdit
 target_include_directories(tst_FlightEdit PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_FlightEdit PRIVATE Qt6::Core Qt6::Positioning Qt6::Qml Qt6::Test)
 add_test(NAME FlightEdit COMMAND tst_FlightEdit)
+
+# As for FlightLogExportJSON: the class Flight, without Flight.cpp
+qt_add_executable(tst_FlightRecorder
+    tst_FlightRecorder.cpp
+    ${CMAKE_SOURCE_DIR}/src/flightlog/FlightRecorder.cpp
+    ${CMAKE_SOURCE_DIR}/src/flightlog/FlightRecorder.h
+)
+target_include_directories(tst_FlightRecorder PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_FlightRecorder PRIVATE Qt6::Core Qt6::Positioning Qt6::Qml Qt6::Test)
+add_test(NAME FlightRecorder COMMAND tst_FlightRecorder)

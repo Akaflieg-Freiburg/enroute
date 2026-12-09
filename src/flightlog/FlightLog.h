@@ -308,7 +308,9 @@ public:
 
     /*! \brief Get IGC track content for a flight
      *
-     *  Returns the raw IGC file bytes ready for sharing.
+     *  Returns the IGC file ready for sharing: the fixes as they were
+     *  recorded, with a header that names pilot and aircraft as they are in
+     *  the flight log now. See FlightRecorder::exportToIGC().
      *  Returns an empty array if the flight has no track or the file cannot be read.
      *
      *  @param uuid UUID of the flight to export (with or without braces)

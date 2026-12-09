@@ -19,6 +19,7 @@
  ***************************************************************************/
 
 #include <QDateTime>
+#include <QTimeZone>
 
 #include "flightlog/FlightLogExportForeFlight.h"
 
@@ -42,6 +43,12 @@ auto Flightlog::FlightLogExportForeFlight::toCSV(const QList<Flight>& flights) -
     // Format a QDateTime as HH:MM UTC; empty string if invalid
     auto timeHHMM = [](const QDateTime& dt) -> QString {
         return dt.isValid() ? dt.toUTC().toString(u"HH:mm"_s) : QString();
+    };
+
+    // A QDateTime without its seconds, which is what timeHHMM() writes
+    auto toTheMinute = [](const QDateTime& dt) -> QDateTime {
+        const auto utc = dt.toUTC();
+        return {utc.date(), QTime(utc.time().hour(), utc.time().minute()), QTimeZone::UTC};
     };
 
     // Produce the exact two-table structure of the official ForeFlight
@@ -111,11 +118,23 @@ auto Flightlog::FlightLogExportForeFlight::toCSV(const QList<Flight>& flights) -
             ? flight.startTime().toUTC().date().toString(u"yyyy-MM-dd"_s)
             : QString();
 
-        // TotalTime: wheel-off to wheel-on, in decimal hours (1 decimal place)
-        const double flightSecs = flight.startTime().isValid() && flight.landingTime().isValid()
-            ? static_cast<double>(flight.startTime().secsTo(flight.landingTime())) : 0.0;
-        const QString totalTime = flightSecs > 0.0
-            ? QString::number(flightSecs / 3600.0, 'f', 1) : QString();
+        // TotalTime: wheel-off to wheel-on, in decimal hours with two
+        // decimals. ForeFlight asks for decimal hours in this column. One
+        // decimal is not enough: a flight of two minutes would be written as
+        // 0.0. A hundredth of an hour is 36 seconds, so that every number of
+        // minutes has a value of its own, and a reader that rounds to the
+        // minute gets the minutes back.
+        //
+        // The time is the one between TimeOff and TimeOn as this file gives
+        // them, to the minute and without the seconds, so that the three
+        // columns agree. No total time if one of the two times is missing,
+        // or if the landing is not after the takeoff.
+        QString totalTime;
+        if (flight.startTime().isValid() && flight.landingTime().isValid() && flight.startTime() < flight.landingTime()) {
+            const auto minutes = toTheMinute(flight.startTime()).secsTo(toTheMinute(flight.landingTime())) / 60;
+            const auto hundredths = (minutes * 100 + 30) / 60;
+            totalTime = u"%1.%2"_s.arg(hundredths / 100).arg(hundredths % 100, 2, 10, QChar(u'0'));
+        }
 
         // AllLandings covers all landing types; we don't split day/night/touch-and-go
         const QString allLandings = flight.landingCount() > 0

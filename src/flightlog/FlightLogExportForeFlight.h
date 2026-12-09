@@ -43,6 +43,13 @@ public:
 
     /*! \brief Generate ForeFlight CSV content for a list of flights
      *
+     *  Date and times are in UTC. The times of off-block, takeoff, landing
+     *  and on-block are written to the minute, without their seconds. The
+     *  total time is the time from takeoff to landing, taken between the two
+     *  as they are written, in decimal hours with two decimals. It is left
+     *  empty if one of the two times is missing or if the landing is not
+     *  after the takeoff.
+     *
      *  @param flights The flights to include
      *  @returns CSV content as UTF-8, or empty if @p flights is empty
      */

@@ -798,9 +798,37 @@ confirmation text for the flight in progress.
   secondary sources only, the FAI documents could not be fetched. A tool that
   does not know the record shows the offset as before. The companion record
   for the pressure altitude, `HFALPALTPRESSURE:ISA`, is not written.
-- [ ] **ForeFlight:** `TotalTime` has one decimal
+- [x] **ForeFlight:** `TotalTime` has one decimal
   (`FlightLogExportForeFlight.cpp:117-118`), so a 2-minute flight is exported
-  as 0.0. The column also accepts HH:MM.
+  as 0.0.
+  Done: decimal hours with two decimals, so that a flight of two minutes is
+  0.03. Every number of minutes has a value of its own, and a reader that
+  rounds to the minute gets the minutes back. The total time is now taken
+  between `TimeOff` and `TimeOn` as the file gives them, without the seconds:
+  a flight from 10:00:50 to 10:02:10 has 10:00, 10:02 and 0.03, where the
+  seconds alone would give 0.02. Test: `tests/tst_FlightLogExportForeFlight.cpp`
+  (17 test functions), which covers the whole export, not only the total
+  time.
+  Correction: this item said that the column also accepts HH:MM. That came
+  from the type row in our own code. ForeFlight's sample file has "Decimal or
+  HH:MM" for the column, the Logbook guide for version 18.6 says "TotalTime
+  requires a decimal format (e.g., 2.5)". Decimal is right under both.
+  Not verified: an import into ForeFlight. Its formatting notes are behind
+  the login of plan.foreflight.com. If the import rounds to tenths, the
+  result is what it was before.
+- [ ] **ForeFlight, open points** seen while testing the export. None is
+  verified against an import.
+  - `TotalTime` is the time from takeoff to landing. ForeFlight's own default
+    for the total time is the block time. The log has block times only when
+    the user has entered them.
+  - `Person1` holds the pilot name alone. The sample file gives the format of
+    the column as `name;role;email;phone`, for instance `Bob Smith;PIC;`.
+  - The aircraft table lists a callsign once, whatever its case, in the
+    spelling of the first flight. A flight with `d-eull` then names an
+    aircraft that the table has as `D-EULL`. The guide says that the IDs of
+    the two tables must match; whether case counts is not known. Callsigns
+    are not normalised anywhere.
+  - `Date` is written as `2026-12-06`. The sample file has `10/25/20`.
 - [ ] **Pilot name:** flights from automatic detection never get one, so the
   IGC header has no pilot. A default pilot name in the settings would help.
 - [ ] **Milliseconds:** times are stored with `Qt::ISODate`, which drops
@@ -845,6 +873,11 @@ confirmation text for the flight in progress.
 - qmllint reports nothing for `FlightLogPage.qml` and
   `FlightLogEntryEditor.qml`.
 - The ForeFlight header row, type row and data rows all have 61 columns.
+  The rows with the types and the names of the columns are those of
+  ForeFlight's sample file, for both tables. That file has seven more columns
+  at the end of the flights table, examples of custom fields. Python's CSV
+  reader reads an export with commas, quotes and line breaks in its texts as
+  the app wrote it.
 - Negative altitudes are zero-padded correctly in B-records (`-0139`), and are
   read back correctly.
 - The IGC files of the recorder are covered by `tests/tst_FlightRecorder.cpp`

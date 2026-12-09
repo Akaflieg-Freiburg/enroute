@@ -189,8 +189,13 @@ public:
     /*! \brief Generate IGC file content from flight metadata and track points
      *
      *  Creates a complete IGC file with A-record, H-records (date, pilot,
-     *  aircraft, GPS datum, recorder type), and B-records for each track
-     *  point.
+     *  aircraft, GPS datum, recorder type, datum of the GPS altitude), and
+     *  B-records for each track point.
+     *
+     *  The GPS altitude of the B-records is the altitude above mean sea
+     *  level, as the app has it, and not the height above the WGS84
+     *  ellipsoid that the IGC format means by default. The header says so
+     *  with the record "HFALGALTGPS:GEO".
      *
      *  The date in the header is the UTC date of the first track point, as
      *  the IGC specification asks for: the B-records hold the time of day

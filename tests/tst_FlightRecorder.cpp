@@ -222,6 +222,7 @@ private slots:
     void dateOfTheHeaderIsTheDateOfTheFirstFix();
     void headerTextStaysOnOneLine();
     void headerTextKeepsLettersOutsideAscii();
+    void headerNamesTheDatumOfTheGpsAltitude();
     void noFileForAnEmptyTrack();
 
     // Writing: the B-records
@@ -287,6 +288,7 @@ void tst_FlightRecorder::fileWithOnePoint()
                              "HFGIDGLIDERID:D-EULL\r\n"
                              "HFDTM100GPSDATUM:WGS-1984\r\n"
                              "HFFTYFRTYPE:Enroute Flight Navigation\r\n"
+                             "HFALGALTGPS:GEO\r\n"
                              "B1000104801362N00749962EA0025000245\r\n"));
 }
 
@@ -341,7 +343,7 @@ void tst_FlightRecorder::headerTextStaysOnOneLine()
     QCOMPARE(lineStartingWith(igc, "HFGID"), QByteArray("HFGIDGLIDERID:D-EULL HFDTEDATE:010199"));
     QCOMPARE(lineStartingWith(igc, "HFDTE"), QByteArray("HFDTEDATE:010626"));
     QCOMPARE(bRecords(igc).size(), 2);
-    QCOMPARE(lines(igc).size(), 8);
+    QCOMPARE(lines(igc).size(), 9);
 }
 
 
@@ -351,6 +353,37 @@ void tst_FlightRecorder::headerTextKeepsLettersOutsideAscii()
     flight.setPilotName(u"Jürgen Müller"_s);
     const auto igc = FlightRecorder::toIGC(flight, trackFrom(at(10, 0, 10), 2));
     QCOMPARE(lineStartingWith(igc, "HFPLT"), u"HFPLTPILOTINCHARGE:Jürgen Müller"_s.toUtf8());
+}
+
+
+void tst_FlightRecorder::headerNamesTheDatumOfTheGpsAltitude()
+{
+    // The app records the altitude above mean sea level, which is the height
+    // above the geoid, for every source of positions. The IGC format means
+    // the height above the WGS84 ellipsoid unless the file says "GEO".
+    const QByteArray record = "HFALGALTGPS:GEO";
+
+    // In a file as the recorder writes it during the flight
+    const auto track = trackFrom(at(10, 0, 10), 3);
+    const auto igc = FlightRecorder::toIGC(flightAt(at(10, 0, 0)), track);
+    QCOMPARE(lines(igc).count(record), 1);
+
+    // The record comes after the other H-records and before the fixes
+    QCOMPARE(lines(igc).indexOf(record), lines(igc).indexOf(bRecords(igc).constFirst()) - 1);
+
+    // The altitudes are written as they are given, and read back unchanged
+    QVERIFY(bRecords(igc).constFirst().endsWith("00245"));
+    QCOMPARE(FlightRecorder::trackFromIGC(igc).constFirst().coordinate.altitude(), 245.0);
+
+    // In an export, also of a file from an earlier version of the app, which
+    // did not have the record. Its altitudes are above mean sea level, too.
+    Recording r;
+    auto flight = r.record(flightAt(at(10, 0, 0)), track);
+    QCOMPARE(lines(r.recorder.exportToIGC(flight)).count(record), 1);
+
+    QVERIFY(!fileOfEarlierVersion.contains(record));
+    r.write(flight.trackFile(), fileOfEarlierVersion);
+    QCOMPARE(lines(r.recorder.exportToIGC(flight)).count(record), 1);
 }
 
 
@@ -894,19 +927,20 @@ void tst_FlightRecorder::exportHasTheHeaderOfTheLogEntry()
     flight.setAircraftCallsign(u"D-KEBE"_s);
     const auto igc = r.recorder.exportToIGC(flight);
 
-    QCOMPARE(lines(igc).first(6), (QList<QByteArray> {
+    QCOMPARE(lines(igc).first(7), (QList<QByteArray> {
                                       "AXXXENR",
                                       "HFDTEDATE:010626",
                                       "HFPLTPILOTINCHARGE:Test Pilot",
                                       "HFGIDGLIDERID:D-KEBE",
                                       "HFDTM100GPSDATUM:WGS-1984",
                                       "HFFTYFRTYPE:Enroute Flight Navigation",
+                                      "HFALGALTGPS:GEO",
                                   }));
-    QCOMPARE(lines(igc).size(), 11);
+    QCOMPARE(lines(igc).size(), 12);
 
     // Every line ends with CR LF
-    QCOMPARE(igc.count("\r\n"), 11);
-    QCOMPARE(igc.count('\n'), 11);
+    QCOMPARE(igc.count("\r\n"), 12);
+    QCOMPARE(igc.count('\n'), 12);
     QVERIFY(igc.endsWith("\r\n"));
 
     // The user removes the callsign again
@@ -982,6 +1016,7 @@ void tst_FlightRecorder::exportOfFileOfEarlierVersion()
                                                         "HFGIDGLIDERID:D-EULL\r\n"
                                                         "HFDTM100GPSDATUM:WGS-1984\r\n"
                                                         "HFFTYFRTYPE:Enroute Flight Navigation\r\n"
+                                                        "HFALGALTGPS:GEO\r\n"
                                                         "B1000104801362N00749962EA0025000245\r\n"
                                                         "B1000254801578N00749962EA0027000265\r\n"
                                                         "B1000404801794N00749962EA0000000000\r\n"));

@@ -784,12 +784,20 @@ confirmation text for the flight in progress.
   - Left as it is: the cap cannot be reached. The detector ends a flight after
     18 hours. At one point per 10 s that is 6,480 points, and at one point per
     300 m and 300 kt about 32,000.
-- [ ] **IGC, altitude datum:** the IGC specification defines the GPS altitude
+- [x] **IGC, altitude datum:** the IGC specification defines the GPS altitude
   of a B-record as the height above the WGS84 ellipsoid. The recorder writes
   the altitude above mean sea level. The two differ by the geoid undulation,
   some tens of metres in Central Europe. Tools that expect the ellipsoid show
   that offset.
-  Not changed.
+  Done, by declaration: the header says `HFALGALTGPS:GEO`, in the track file
+  and in every export, also of a track file from an earlier version. The
+  altitudes are not converted. Test: `headerNamesTheDatumOfTheGpsAltitude` in
+  `tests/tst_FlightRecorder.cpp`.
+  Open: the record is the one of the CIVL specification for recorders without
+  IGC approval (FAI Sporting Code, Section 7H). I know its wording from
+  secondary sources only, the FAI documents could not be fetched. A tool that
+  does not know the record shows the offset as before. The companion record
+  for the pressure altitude, `HFALPALTPRESSURE:ISA`, is not written.
 - [ ] **ForeFlight:** `TotalTime` has one decimal
   (`FlightLogExportForeFlight.cpp:117-118`), so a 2-minute flight is exported
   as 0.0. The column also accepts HH:MM.

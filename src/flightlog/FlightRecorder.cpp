@@ -453,6 +453,13 @@ auto Flightlog::FlightRecorder::igcHeader(const Flight& flight, const QDate& dat
     }
     header.append("HFDTM100GPSDATUM:WGS-1984\r\n");
     header.append("HFFTYFRTYPE:Enroute Flight Navigation\r\n");
+
+    // Datum of the GPS altitude in the B-records. The IGC format means the
+    // height above the WGS84 ellipsoid. The app has the altitude above mean
+    // sea level, which is the height above the geoid, for every source of
+    // positions. "GEO" says so; the record is the one that the CIVL
+    // specification for recorders without IGC approval gives for this.
+    header.append("HFALGALTGPS:GEO\r\n");
     return header;
 }
 

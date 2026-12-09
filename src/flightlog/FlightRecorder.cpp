@@ -22,10 +22,90 @@
 #include <QFile>
 #include <QGeoPath>
 #include <QSaveFile>
+#include <QTimeZone>
+
+#include <cmath>
 
 #include "flightlog/FlightRecorder.h"
 
 using namespace Qt::Literals::StringLiterals;
+
+
+namespace {
+
+// Text for an H-record. The text stays on one line: control characters, line
+// breaks among them, become spaces, and white space at the ends is removed.
+// Pilot name and callsign are free text, and a JSON import can bring in line
+// breaks. In the file, a line break would end the record.
+auto headerText(const QString& text) -> QString
+{
+    auto result = text;
+    for (auto& character : result) {
+        if (character.category() == QChar::Other_Control) {
+            character = u' ';
+        }
+    }
+    return result.simplified();
+}
+
+// The date of a date record, in either form: "HFDTEDDMMYY", as written until
+// 2015 and by earlier versions of this app, and "HFDTEDATE:DDMMYY", which a
+// flight number ",NN" may follow. Invalid if the line is not a date record,
+// or if it does not hold a date.
+auto dateOfDateRecord(const QByteArray& line) -> QDate
+{
+    if (!line.startsWith("HFDTE")) {
+        return {};
+    }
+    auto digits = line.mid(5);
+    if (digits.startsWith("DATE:")) {
+        digits = digits.mid(5);
+    }
+    if (digits.size() < 6) {
+        return {};
+    }
+    bool dayOk = false;
+    bool monthOk = false;
+    bool yearOk = false;
+    const int day = digits.mid(0, 2).toInt(&dayOk);
+    const int month = digits.mid(2, 2).toInt(&monthOk);
+    const int year = digits.mid(4, 2).toInt(&yearOk);
+    if (!dayOk || !monthOk || !yearOk) {
+        return {};
+    }
+    return {2000 + year, month, day};
+}
+
+// True if the line is a B-record: "B", the time HHMMSS, the latitude DDMMmmm
+// with N or S, the longitude DDDMMmmm with E or W, the fix validity A or V,
+// and pressure altitude and GPS altitude with five characters each, of which
+// the first may be a minus sign. Other recorders add more after that.
+auto isBRecord(const QByteArray& line) -> bool
+{
+    if ((line.size() < 35) || (line.at(0) != 'B')) {
+        return false;
+    }
+    const auto digits = [&line](qsizetype from, qsizetype count) {
+        for (auto i = from; i < from + count; i++) {
+            if ((line.at(i) < '0') || (line.at(i) > '9')) {
+                return false;
+            }
+        }
+        return true;
+    };
+    const auto altitude = [&line, &digits](qsizetype from) {
+        return ((line.at(from) == '-') || digits(from, 1)) && digits(from + 1, 4);
+    };
+    return digits(1, 13)
+        && ((line.at(14) == 'N') || (line.at(14) == 'S'))
+        && digits(15, 8)
+        && ((line.at(23) == 'E') || (line.at(23) == 'W'))
+        && ((line.at(24) == 'A') || (line.at(24) == 'V'))
+        && altitude(25)
+        && altitude(30);
+}
+
+} // namespace
 
 
 Flightlog::FlightRecorder::FlightRecorder(const QString& trackDirectory, QObject* parent)
@@ -300,7 +380,38 @@ auto Flightlog::FlightRecorder::exportToIGC(const Flight& flight) const -> QByte
     if (!file.open(QIODevice::ReadOnly)) {
         return {};
     }
-    return file.readAll();
+    const auto stored = file.readAll();
+    file.close();
+
+    // The fixes are exported as they were recorded. A line that is not a
+    // complete B-record is left out: the app may have died while it wrote
+    // one, see resumeFlight().
+    QDate date;
+    QByteArray fixes;
+    const auto lines = stored.split('\n');
+    for (const auto& rawLine : lines) {
+        const auto line = rawLine.trimmed();
+        if (!date.isValid()) {
+            date = dateOfDateRecord(line);
+        }
+        if (isBRecord(line)) {
+            fixes.append(line);
+            fixes.append("\r\n");
+        }
+    }
+    if (fixes.isEmpty()) {
+        return {};
+    }
+
+    // The header is written anew, from the flight as it is in the log now.
+    // The header in the file is from the takeoff, when the flight had no
+    // pilot yet, and the user may have corrected the entry since. Only the
+    // date is taken from the file: the times of the fixes count from it, and
+    // it stays what it was when the user moves the takeoff of the entry.
+    if (!date.isValid() && flight.startTime().isValid()) {
+        date = flight.startTime().toUTC().date();
+    }
+    return igcHeader(flight, date) + fixes;
 }
 
 
@@ -321,40 +432,56 @@ void Flightlog::FlightRecorder::removeTrack(Flight& flight)
 }
 
 
+auto Flightlog::FlightRecorder::igcHeader(const Flight& flight, const QDate& date) -> QByteArray
+{
+    // A-record: manufacturer and serial number of the recorder, three
+    // characters each. "XXX" is the code of all manufacturers whose
+    // recorders are not IGC-approved.
+    QByteArray header("AXXXENR\r\n");
+
+    // H-records, in the order of the IGC specification
+    if (date.isValid()) {
+        header.append("HFDTEDATE:" + date.toString(u"ddMMyy"_s).toLatin1() + "\r\n");
+    }
+    const auto pilot = headerText(flight.pilotName());
+    if (!pilot.isEmpty()) {
+        header.append("HFPLTPILOTINCHARGE:" + pilot.toUtf8() + "\r\n");
+    }
+    const auto callsign = headerText(flight.aircraftCallsign());
+    if (!callsign.isEmpty()) {
+        header.append("HFGIDGLIDERID:" + callsign.toUtf8() + "\r\n");
+    }
+    header.append("HFDTM100GPSDATUM:WGS-1984\r\n");
+    header.append("HFFTYFRTYPE:Enroute Flight Navigation\r\n");
+    return header;
+}
+
+
 auto Flightlog::FlightRecorder::toIGC(const Flight& flight, const FlightTrack& track) -> QByteArray
 {
     if (track.isEmpty()) {
         return {};
     }
 
-    QByteArray igc;
-
-    // A-record: manufacturer and flight recorder ID
-    igc.append("AXXENROUTE\r\n");
-
-    // H-records: header information
-    if (flight.startTime().isValid()) {
-        auto utc = flight.startTime().toUTC();
-        igc.append(QStringLiteral("HFDTE%1%2%3\r\n")
-            .arg(utc.date().day(), 2, 10, QChar(u'0'))
-            .arg(utc.date().month(), 2, 10, QChar(u'0'))
-            .arg(utc.date().year() % 100, 2, 10, QChar(u'0'))
-            .toUtf8());
+    // The B-records hold the time of day only; their times count from the
+    // date in the header. That date is therefore the date of the first fix,
+    // and not the date of the takeoff, which is a moment earlier and can be
+    // on the day before.
+    QDate date;
+    for (const auto& pt : track) {
+        if (pt.isValid()) {
+            date = pt.timestamp.toUTC().date();
+            break;
+        }
+    }
+    if (!date.isValid() && flight.startTime().isValid()) {
+        date = flight.startTime().toUTC().date();
     }
 
-    if (!flight.pilotName().isEmpty()) {
-        igc.append(QStringLiteral("HFPLTPILOTINCHARGE:%1\r\n").arg(flight.pilotName()).toUtf8());
-    }
-    if (!flight.aircraftCallsign().isEmpty()) {
-        igc.append(QStringLiteral("HFGIDGLIDERID:%1\r\n").arg(flight.aircraftCallsign()).toUtf8());
-    }
-    igc.append("HFFTYFRTYPE:Enroute Flight Navigation\r\n");
-
-    // B-records: track fixes
+    auto igc = igcHeader(flight, date);
     for (const auto& pt : track) {
         igc.append(bRecord(pt));
     }
-
     return igc;
 }
 
@@ -365,37 +492,38 @@ auto Flightlog::FlightRecorder::bRecord(const TrackPoint& pt) -> QByteArray
         return {};
     }
 
-    auto utc = pt.timestamp.toUTC().time();
-    auto lat = pt.coordinate.latitude();
-    auto lon = pt.coordinate.longitude();
+    const auto utc = pt.timestamp.toUTC().time();
 
-    // Latitude: DDMMmmmN/S
-    auto latChar = lat >= 0 ? 'N' : 'S';
-    lat = std::abs(lat);
-    const int latDeg = static_cast<int>(lat);
-    const int latMin = static_cast<int>((lat - latDeg) * 60000);
+    // Latitude DDMMmmm and longitude DDDMMmmm: degrees, and thousandths of a
+    // minute. Round the angle as a whole, and to the nearest thousandth.
+    // Cutting off the fraction would move every point towards the equator
+    // and the prime meridian, and rounding the minutes alone could give
+    // "60000" for them.
+    const auto latitude = std::llround(std::abs(pt.coordinate.latitude()) * 60000.0);
+    const auto longitude = std::llround(std::abs(pt.coordinate.longitude()) * 60000.0);
+    const auto latChar = (pt.coordinate.latitude() >= 0) ? 'N' : 'S';
+    const auto lonChar = (pt.coordinate.longitude() >= 0) ? 'E' : 'W';
 
-    // Longitude: DDDMMmmmE/W
-    auto lonChar = lon >= 0 ? 'E' : 'W';
-    lon = std::abs(lon);
-    const int lonDeg = static_cast<int>(lon);
-    const int lonMin = static_cast<int>((lon - lonDeg) * 60000);
-
-    // Pressure altitude and GPS altitude from coordinate
-    const int gpsAlt = !qIsNaN(pt.coordinate.altitude()) ? static_cast<int>(std::round(pt.coordinate.altitude())) : 0;
+    // Fix validity: "A" for a 3D fix, "V" for a 2D fix. Without GPS
+    // altitude the fix is a 2D fix, and the altitude is written as zero.
+    // The pressure altitude is zero if it is not known.
+    const bool hasGpsAltitude = !qIsNaN(pt.coordinate.altitude());
+    const int gpsAlt = hasGpsAltitude ? static_cast<int>(std::round(pt.coordinate.altitude())) : 0;
     const int pressAlt = std::isfinite(pt.pressureAltitude) ? static_cast<int>(std::round(pt.pressureAltitude)) : 0;
 
-    // B-record: BHHMMSSDDMMmmmNDDDMMmmmEAPPPPPGGGGG
-    return QStringLiteral("B%1%2%3%4%5%6%7%8%9A%10%11\r\n")
+    // B-record: BHHMMSSDDMMmmmNDDDMMmmmEAPPPPPGGGGG. A negative altitude has
+    // its sign in the place of the first digit.
+    return QStringLiteral("B%1%2%3%4%5%6%7%8%9%10%11%12\r\n")
         .arg(utc.hour(), 2, 10, QChar(u'0'))
         .arg(utc.minute(), 2, 10, QChar(u'0'))
         .arg(utc.second(), 2, 10, QChar(u'0'))
-        .arg(latDeg, 2, 10, QChar(u'0'))
-        .arg(latMin, 5, 10, QChar(u'0'))
+        .arg(latitude / 60000, 2, 10, QChar(u'0'))
+        .arg(latitude % 60000, 5, 10, QChar(u'0'))
         .arg(QLatin1Char(latChar))
-        .arg(lonDeg, 3, 10, QChar(u'0'))
-        .arg(lonMin, 5, 10, QChar(u'0'))
+        .arg(longitude / 60000, 3, 10, QChar(u'0'))
+        .arg(longitude % 60000, 5, 10, QChar(u'0'))
         .arg(QLatin1Char(lonChar))
+        .arg(QLatin1Char(hasGpsAltitude ? 'A' : 'V'))
         .arg(pressAlt, 5, 10, QChar(u'0'))
         .arg(gpsAlt, 5, 10, QChar(u'0'))
         .toUtf8();
@@ -406,37 +534,27 @@ auto Flightlog::FlightRecorder::trackFromIGC(const QByteArray& igcData, const QD
 {
     FlightTrack track;
 
-    // Parse H-record date if no date provided
-    QDate flightDate = date;
+    // The date of the first fix, as the file gives it
+    QDate fileDate;
+
+    // The B-records hold the time of day only. To know the day of a fix,
+    // count the midnights passed since the first fix.
+    int daysSinceFirstFix = 0;
+    QTime previousTime;
 
     const auto lines = igcData.split('\n');
     for (const auto& rawLine : lines) {
-        auto line = rawLine.trimmed();
+        const auto line = rawLine.trimmed();
 
-        // Parse HFDTE date record: HFDTEddmmyy
-        if (!flightDate.isValid() && line.startsWith("HFDTE") && line.size() >= 11) {
-            int dayStart = 5;
-            // Skip optional "DATE:" or ":"
-            if (line.size() >= 15 && line.mid(5, 5) == "DATE:") {
-                dayStart = 10;
-            }
-            if (line.size() >= dayStart + 6) {
-                const int dd = line.mid(dayStart, 2).toInt();
-                const int mm = line.mid(dayStart + 2, 2).toInt();
-                const int yy = line.mid(dayStart + 4, 2).toInt();
-                flightDate = QDate(2000 + yy, mm, dd);
-            }
+        if (!fileDate.isValid()) {
+            fileDate = dateOfDateRecord(line);
         }
-
-        // Parse B-record: BHHMMSSDDMMmmmNDDDMMmmmEAPPPPPGGGGG
-        // Minimum length: 1 + 6 + 8 + 9 + 1 + 5 + 5 = 35
-        if (line.size() < 35 || line[0] != 'B') {
+        if (!isBRecord(line)) {
             continue;
         }
 
-        const int hh = line.mid(1, 2).toInt();
-        const int mm = line.mid(3, 2).toInt();
-        const int ss = line.mid(5, 2).toInt();
+        // Time: HHMMSS
+        const QTime time(line.mid(1, 2).toInt(), line.mid(3, 2).toInt(), line.mid(5, 2).toInt());
 
         // Latitude: DDMMmmmN/S
         const int latDeg = line.mid(7, 2).toInt();
@@ -471,8 +589,22 @@ auto Flightlog::FlightRecorder::trackFromIGC(const QByteArray& igcData, const QD
         if (pressAlt != 0) {
             pt.pressureAltitude = pressAlt;
         }
-        if (flightDate.isValid()) {
-            pt.timestamp = QDateTime(flightDate, QTime(hh, mm, ss), QTimeZone::UTC);
+        if (time.isValid()) {
+            // A time of day that is more than twelve hours before the one
+            // of the last fix is on the next day. A smaller step back is
+            // not a new day: position sources do not always deliver their
+            // fixes in order.
+            if (previousTime.isValid() && (previousTime.secsTo(time) < -12 * 60 * 60)) {
+                daysSinceFirstFix++;
+            }
+            previousTime = time;
+
+            // The date of the file comes first. The given date is the
+            // takeoff date of the log entry, which the user can edit.
+            const auto dateOfFirstFix = fileDate.isValid() ? fileDate : date;
+            if (dateOfFirstFix.isValid()) {
+                pt.timestamp = QDateTime(dateOfFirstFix.addDays(daysSinceFirstFix), time, QTimeZone::UTC);
+            }
         }
 
         if (pt.coordinate.isValid()) {

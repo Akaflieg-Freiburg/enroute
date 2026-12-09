@@ -13,9 +13,9 @@ cmake --build build/claude --target all_qmllint   # lint all QML (resolves proje
 ctest --test-dir build/claude --output-on-failure  # unit tests (tests/), built with the app
 # NOTE: the unit tests cover only a few classes without dependencies on the rest of the
 # app (so far: the flight detector, the automatic recording of flights with its track
-# recorder, the rules of the flight editor, and the JSON export format of the flight
-# log). For everything else, verify via build + qmllint (and, if needed, by launching
-# the app).
+# recorder and its IGC files, the rules of the flight editor, and the JSON export format
+# of the flight log). For everything else, verify via build + qmllint (and, if needed, by
+# launching the app).
 # The flight log (src/flightlog, FlightLogPage.qml) is work in progress and hidden in
 # default builds. Add -DFLIGHTLOG=ON to the configure line to work on it. The option is
 # cached in build/claude, so pass -DFLIGHTLOG=OFF/ON explicitly when the state matters.

@@ -141,12 +141,22 @@ public:
      */
     [[nodiscard]] auto loadTrackPath(const Flight& flight) const -> QList<QGeoCoordinate>;
 
-    /*! \brief Export a flight's track via the platform share dialog
+    /*! \brief IGC file of a flight's track, for export
      *
-     *  Reads the IGC file and returns its raw content.
+     *  The fixes are those of the track file of the flight, as they were
+     *  recorded. The header is written anew from the given flight: the
+     *  track file gets its header at the takeoff, when the flight has no
+     *  pilot yet, and the user may have changed pilot or callsign since. The
+     *  date in the header is the one of the track file. It does not follow
+     *  the takeoff time of the flight, because the times of the fixes count
+     *  from it.
      *
-     *  @param flight The flight whose track to export
-     *  @returns IGC file content, or empty if no track file or file not readable
+     *  The track file is not changed.
+     *
+     *  @param flight The flight whose track to export, as it is in the
+     *  flight log now
+     *  @returns IGC file content, or empty if the flight has no track file,
+     *  or if that file cannot be read or holds no fix
      */
     [[nodiscard]] QByteArray exportToIGC(const Flight& flight) const;
 
@@ -178,12 +188,25 @@ public:
 
     /*! \brief Generate IGC file content from flight metadata and track points
      *
-     *  Creates a complete IGC file with A-record, H-records (date,
-     *  pilot, aircraft, recorder type), and B-records for each
-     *  track point.
+     *  Creates a complete IGC file with A-record, H-records (date, pilot,
+     *  aircraft, GPS datum, recorder type), and B-records for each track
+     *  point.
+     *
+     *  The date in the header is the UTC date of the first track point, as
+     *  the IGC specification asks for: the B-records hold the time of day
+     *  only, and their times count from that date. The takeoff time of the
+     *  flight is used only if no track point has a time.
+     *
+     *  A track point without GPS altitude is written as a 2D fix (fix
+     *  validity "V", GPS altitude zero), every other point as a 3D fix
+     *  ("A"). An unknown pressure altitude is written as zero. Coordinates
+     *  are rounded to the resolution of the format, a thousandth of a
+     *  minute. Pilot name and callsign are written on one line each; line
+     *  breaks in them become spaces.
      *
      *  @param flight The flight whose metadata to use for headers
-     *  @param track The track points to write as B-records
+     *  @param track The track points to write as B-records. Points without
+     *  position or time are left out.
      *  @returns IGC file content, or empty if no track
      */
     static auto toIGC(const Flight& flight, const FlightTrack& track) -> QByteArray;
@@ -191,10 +214,20 @@ public:
     /*! \brief Parse track points from IGC file content
      *
      *  Reads B-records and extracts position, altitude, and timestamp
-     *  for each fix. Parses H-record date if no date is provided.
+     *  for each fix. Lines that are not complete B-records are ignored.
+     *
+     *  The B-records hold the time of day only. The date of the first fix
+     *  is the one in the date record of the file ("HFDTE", in either of its
+     *  two forms). The following fixes are on that day, until the time of
+     *  day steps back by more than twelve hours; from then on they are on
+     *  the next day. A track can thus pass midnight UTC.
+     *
+     *  A fix with validity "V" gives a point without altitude. A pressure
+     *  altitude of zero is read as unknown.
      *
      *  @param igcData The IGC file content
-     *  @param date The flight date (optional, parsed from H-record if empty)
+     *  @param date Date of the first fix, used only if the file has no valid
+     *  date record. If there is neither, the points have no timestamp.
      *  @returns List of parsed track points
      */
     static auto trackFromIGC(const QByteArray& igcData, const QDate& date = {}) -> FlightTrack;
@@ -221,6 +254,11 @@ private:
 
     // Name of the track file of a flight, relative to the tracks directory
     static auto trackFileName(const Flight& flight) -> QString;
+
+    // Header of an IGC file: the A-record and the H-records, with line
+    // ends. The date record is left out if the date is not valid, the
+    // records for pilot and callsign if the flight has none.
+    static auto igcHeader(const Flight& flight, const QDate& date) -> QByteArray;
 
     // One B-record, with line end. Empty if the point is not valid.
     static auto bRecord(const TrackPoint& pt) -> QByteArray;

@@ -340,6 +340,53 @@ public:
      */
     [[nodiscard]] Q_INVOKABLE QStringList calculatedValues(const Navigation::Aircraft& aircraft) const;
 
+    /*! \brief Date and times of the flight, for display in a list
+     *
+     *  The UTC date of the takeoff, the time of the takeoff and the time of
+     *  the landing, as in "2026-11-25   10:15 – 11:40 UTC". A flight without
+     *  landing time shows "--:--" in its place.
+     *
+     *  A landing on another UTC day than the takeoff is marked with a
+     *  superscript day count, as in "23:30 – 00:30⁺¹". An earlier day ("⁻¹")
+     *  is possible through a JSON import. The flight editor shows the same
+     *  count with the date, as in "+1 Sat 22 Nov".
+     *
+     *  The text is the same in every language. The function is defined here
+     *  and not in Flight.cpp, so that the unit tests can use it; see
+     *  tests/CMakeLists.txt.
+     *
+     *  @returns The text, or an empty string if the takeoff time is unknown
+     */
+    [[nodiscard]] Q_INVOKABLE QString timeSummary() const
+    {
+        using namespace Qt::Literals::StringLiterals;
+
+        if (!m_startTime.isValid()) {
+            return {};
+        }
+        const auto takeoff = m_startTime.toUTC();
+
+        auto landingText = u"--:--"_s;
+        if (m_landingTime.isValid()) {
+            const auto landing = m_landingTime.toUTC();
+            landingText = landing.toString(u"HH:mm"_s);
+
+            const auto days = takeoff.date().daysTo(landing.date());
+            if (days != 0) {
+                // The superscript characters "⁺", "⁻" and "⁰" … "⁹"
+                static const auto superscriptDigits = u"⁰¹²³⁴⁵⁶⁷⁸⁹"_s;
+                landingText += (days > 0) ? QChar(0x207A) : QChar(0x207B);
+                const auto digits = QString::number(qAbs(days));
+                for (const auto digit : digits) {
+                    landingText += superscriptDigits[digit.digitValue()];
+                }
+            }
+        }
+
+        // U+2013 is the en dash
+        return takeoff.toString(u"yyyy-MM-dd   HH:mm"_s) + u" – "_s + landingText + u" UTC"_s;
+    }
+
     /*! \brief Suggests a name for exporting this flight
      *
      *  The UTC date of the takeoff and the airfields, as in

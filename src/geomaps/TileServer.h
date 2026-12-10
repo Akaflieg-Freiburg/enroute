@@ -36,8 +36,10 @@ namespace GeoMaps {
  *  to serverUrl()/path. On Android the server listens on a local socket and
  *  the URL has the form unix+http://\<socket name\>; everywhere else it listens
  *  on a TCP port on the loopback interface and the URL has the form
- *  http://127.0.0.1:\<port\>. See the constructor for the reason. The client
- *  side is QNetworkAccessManager, which handles both schemes.
+ *  http://127.0.0.1:\<port\>. If the server cannot listen on the local socket
+ *  on Android, it listens on a TCP port there as well. See the constructor for
+ *  the reason. The client side is QNetworkAccessManager, which handles both
+ *  schemes.
  *
  *  - If path is a file name, the server checks if the file is available in the
  *    resource system of the app and serves that file.
@@ -75,8 +77,9 @@ public:
     /*! \brief Create a new tile server
      *
      *  The tile server listens on a local socket (Android) or finds a free
-     *  port and listens to 127.0.0.1:port (all other platforms). The method
-     *  serverUrl() returns the precise Url where the server will be available.
+     *  port and listens to 127.0.0.1:port (all other platforms, and Android if
+     *  the server cannot listen on the local socket). The method serverUrl()
+     *  returns the precise Url where the server will be available.
      *
      *  @param parent The standard QObject parent
      */
@@ -94,10 +97,11 @@ public:
     /*! \brief URL under which this server is presently reachable
      *
      *  The property holds the Url where the server is listening to incoming
-     *  connections. This is a string of the form
-     *  "unix+http://enroute-tiles-12345" on Android and "http://127.0.0.1:3470"
-     *  elsewhere. If the server is not listening to incoming connections, the
-     *  string is empty.
+     *  connections. This is the string "unix+http://localhost.t" on Android
+     *  and a string of the form "http://127.0.0.1:3470" elsewhere. On Android,
+     *  the string also has the second form if the server cannot listen on the
+     *  local socket. If the server is not listening to incoming connections,
+     *  the string is empty.
      */
     Q_PROPERTY(QString serverUrl READ serverUrl NOTIFY serverUrlChanged)
 
@@ -179,28 +183,17 @@ private:
     void restart();
 #endif
 
-#if defined(Q_OS_ANDROID)
-    // Name of the local socket. QLocalServer places simple names in the
-    // temporary directory. Lowercase letters, digits, hyphens and dots only,
-    // because the name doubles as the host part of the server URL.
-    //
-    // The name is fixed. Android runs an app in a single process, so there
-    // are no parallel instances to keep apart. Android usually kills the app,
-    // which leaves the socket file behind; with a fixed name, the next start
-    // removes it.
-    //
-    // The name must start with "localhost.". QNetworkAccessManager asks for a
-    // proxy for every URL, including unix+http URLs, and Qt's HTTP code (Qt
-    // 6.12: QHttpNetworkConnectionChannel::ensureConnection) dereferences a
-    // null pointer when a proxy is set for a connection that runs over a local
-    // socket. With any other name, the app crashes on devices with an HTTP
-    // proxy in the Android network settings as soon as the map requests its
-    // first tile. Qt never looks for a proxy if the host is "localhost" or
-    // starts with "localhost.". An application proxy factory is not an
-    // alternative: MapLibre calls QNetworkProxyFactory::setUseSystemConfiguration(),
-    // which removes it.
-    const QString m_socketName {QStringLiteral("localhost.enroute-tiles")};
-#endif
+    /*! \brief Listens on a local socket
+     *
+     *  This method removes the socket files that earlier versions of the app
+     *  left behind and lets the server listen on a local socket in the
+     *  temporary directory. Only Android uses it, see the constructor for the
+     *  reason. The method is compiled on all platforms, so that desktop builds
+     *  check the code.
+     *
+     *  @returns True if the server listens on the local socket.
+     */
+    bool listenOnLocalSocket();
 
     // List of tile handlers
     QMap<QString, QSharedPointer<GeoMaps::TileHandler>> m_tileHandlers;

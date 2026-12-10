@@ -717,7 +717,18 @@ small; a separate signal is cleaner.
 
 ### 25. The delegate formats dates and day offsets in JavaScript
 
-- [ ] Open
+- [x] Done.
+  - `Flight::timeSummary()` gives the line with date and times, as in
+    "2026-11-25   23:30 – 00:30⁺¹ UTC", or an empty string if the takeoff
+    time is unknown. The delegate shows it, or "No time data". That text
+    stays in the page, so its translations are kept.
+  - The function is defined in `Flight.h`, not in `Flight.cpp`: the unit tests
+    cannot compile `Flight.cpp`, which needs `Navigation::Aircraft`. The new
+    test `tst_Flight` covers it.
+  - The editor is left as it is. Since finding 20 the day offset comes from
+    C++ (`flightEditTime.dayOffset`), and `utcTime()` is gone. What remains
+    there formats a date in the user's locale and chooses the long or the
+    short marker by the width of the field.
 
 `FlightLogPage.qml:625-652` builds the date, the times and the superscript day
 count in about 30 lines of JavaScript per delegate. The editor repeats the day

@@ -625,33 +625,10 @@ Page {
 
                     Label {
                         Layout.fillWidth: true
+                        // As in "2026-11-25   23:30 – 00:30⁺¹ UTC"
                         text: {
-                            if (isNaN(flightRow.flight.startTime.getTime()))
-                                return qsTr("No time data")
-                            function pad2(n) { return n.toString().padStart(2, '0') }
-                            var st = flightRow.flight.startTime
-                            var dateStr = st.getUTCFullYear() + "-" + pad2(st.getUTCMonth()+1) + "-" + pad2(st.getUTCDate())
-                            var startStr = pad2(st.getUTCHours()) + ":" + pad2(st.getUTCMinutes())
-                            var lt = flightRow.flight.landingTime
-                            var landStr = !isNaN(lt.getTime())
-                                ? pad2(lt.getUTCHours()) + ":" + pad2(lt.getUTCMinutes()) : "--:--"
-                            // Mark a landing on another UTC day than the
-                            // takeoff with a superscript day count, as in
-                            // "23:30 – 00:30⁺¹". An earlier day ("⁻¹") is
-                            // possible through a JSON import. The flight
-                            // editor shows the same count with the date,
-                            // as in "+1 Sat 22 Nov".
-                            if (landStr !== "--:--") {
-                                const days = Math.round((Date.UTC(lt.getUTCFullYear(), lt.getUTCMonth(), lt.getUTCDate())
-                                                       - Date.UTC(st.getUTCFullYear(), st.getUTCMonth(), st.getUTCDate()))
-                                                      / (24 * 60 * 60 * 1000))
-                                if (days !== 0) {
-                                    const superscripts = "⁰¹²³⁴⁵⁶⁷⁸⁹"
-                                    landStr += (days > 0 ? "⁺" : "⁻")
-                                            + Math.abs(days).toString().split("").map(function(d) { return superscripts[Number(d)] }).join("")
-                                }
-                            }
-                            return dateStr + "   " + startStr + " – " + landStr + " UTC"
+                            const times = flightRow.flight.timeSummary()
+                            return times !== "" ? times : qsTr("No time data")
                         }
                         font.pixelSize: iDel.font.pixelSize * 0.9
                         opacity: 0.7

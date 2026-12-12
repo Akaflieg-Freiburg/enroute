@@ -246,6 +246,12 @@ OpenResult openConnection(const QString& connectionName, const QString& fileName
     {
         auto db = QSqlDatabase::addDatabase(u"QSQLITE"_s, connectionName);
         db.setDatabaseName(fileName);
+        // While another process holds a lock on the file, a write waits for
+        // it, on the GUI thread. Only this app uses the file, so a lock is
+        // either short or does not end; wait 1 s instead of the 5 s default
+        // of the driver. A write that fails is reported, and a flight of the
+        // automatic detection is tried again later (FlightSession).
+        db.setConnectOptions(u"QSQLITE_BUSY_TIMEOUT=1000"_s);
         if (db.open()) {
             result = prepareSchema(db, reason);
         } else {

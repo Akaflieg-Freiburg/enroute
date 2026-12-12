@@ -981,7 +981,7 @@ confirmation text for the flight in progress.
     setters in several time zones and before 1970, the text round trip of
     the database, and a detected flight with fixes at .483 s, across a
     restart.
-- [ ] **Locked database:** when another process holds a lock on the database,
+- [x] **Locked database:** when another process holds a lock on the database,
   every write waits 5 s (the default busy timeout of Qt's SQLite driver)
   before it fails, and the app does not respond during that time. Seen in a
   test for finding 6, with a lock held from outside. Since finding 6, a
@@ -989,6 +989,13 @@ confirmation text for the flight in progress.
   minute, so the app would stop for 5 s every minute while the lock lasts.
   Only this app uses the database, so this is not expected in practice. A
   shorter timeout (connect option `QSQLITE_BUSY_TIMEOUT`) would limit it.
+  - Done: the connection waits at most 1 s for a lock
+    (`QSQLITE_BUSY_TIMEOUT=1000` in `openConnection()`). Tested in the app,
+    with a lock held by Python's `sqlite3` (`BEGIN EXCLUSIVE`): under a
+    lasting lock `FlightLog.save()` fails after 1002 ms instead of 5006 ms
+    (old binary), and the "Flight log error" dialog appears; after the lock
+    is released the same save succeeds at once; a lock of 0.3 s is waited
+    out and the save succeeds (329 ms).
 - [ ] **Stale comments:**
   - `FlightLog.h:465` mentions `displayedTrackIndex`. (Fixed with finding 16.)
   - `FlightLogStorage.h:41` says that `FlightLog` keeps a `QList<Flight>`; the

@@ -996,7 +996,7 @@ confirmation text for the flight in progress.
     (old binary), and the "Flight log error" dialog appears; after the lock
     is released the same save succeeds at once; a lock of 0.3 s is waited
     out and the save succeeds (329 ms).
-- [ ] **Stale comments:**
+- [x] **Stale comments:**
   - `FlightLog.h:465` mentions `displayedTrackIndex`. (Fixed with finding 16.)
   - `FlightLogStorage.h:41` says that `FlightLog` keeps a `QList<Flight>`; the
     list is in `FlightLogModel` now.
@@ -1005,6 +1005,16 @@ confirmation text for the flight in progress.
     sticky service and run without QML; `FlightLogService.java:107-111` says
     that Qt is not running in that state.
   - `AirplaneFlightDetector.h:50-52`, see finding 9.
+  - Done. `displayedTrackIndex` (finding 16) and the class documentation of
+    the detector, now `FlightDetector.h` (finding 9), were already fixed. The
+    storage documentation names `FlightLogModel` as the keeper of the flights
+    in memory, and the comment of `reportError()` no longer calls it const.
+    The comment in `FlightLog::onAutoFlightDetectionChanged()` no longer
+    claims that a sticky restart of the Android service runs the app without
+    QML: after such a restart only the Java service runs, shows a
+    notification and stops (`FlightLogService.java`). The call to
+    `startUpdates()` stays: it keeps detection independent of the order in
+    which QML and the setting start positioning.
 - [ ] **Android:** the channel names "Flight Recording" and "Flight Events" are
   hard-coded in English (`FlightLogService.java:260-275`); the other strings
   come from resources.

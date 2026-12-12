@@ -48,11 +48,9 @@ namespace Flightlog {
  *
  *  Per-operation persistence: each method here writes only the row(s) it
  *  names, rather than reconciling the whole table against an in-memory list.
- *  FlightLog still keeps its own in-memory QList<Flight> (the app's dataset
- *  is small enough that this costs nothing, and most of FlightLog's logic —
- *  sorting, uuid lookups, export selection — is naturally list-shaped); this
- *  class exists purely to keep the on-disk copy in sync with each individual
- *  change as it happens.
+ *  The flights in memory are in FlightLogModel, which also sorts them and
+ *  finds them by UUID; this class exists purely to keep the on-disk copy in
+ *  sync with each individual change as it happens.
  */
 class FlightLogStorage : public QObject
 {
@@ -143,8 +141,6 @@ private:
     [[nodiscard]] static auto readFlights(const QSqlDatabase& db, QList<Flight>& result) -> QSqlError;
 
     // Emit saveError() via a queued connection, safe to call from the constructor.
-    // Const so it can also be called from loadAll(); emitting a signal doesn't
-    // change any observable state of this object.
     void reportError(const QString& message);
 
     // Report that the database cannot be opened

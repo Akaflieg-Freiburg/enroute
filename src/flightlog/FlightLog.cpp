@@ -825,11 +825,10 @@ void Flightlog::FlightLog::onAutoFlightDetectionChanged(bool userInitiated)
     m_background->onAutoFlightDetectionChanged(userInitiated);
 
     // Ensure the satellite GPS source is running whenever auto-detection is
-    // enabled. QML calls startUpdates() on Component.onCompleted, but if the
-    // process was killed and restarted by the Android foreground service
-    // (START_STICKY) the QML engine may not re-execute that handler.
-    // Calling startUpdates() here guarantees GPS flows into the detector
-    // regardless of whether the UI is visible.
+    // enabled, without relying on the UI. QML starts it when the location
+    // permission is known (Global.qml); detection must not depend on the
+    // order in which the two happen. Calling startUpdates() more than once
+    // does no harm.
     if (GlobalObject::globalSettings()->autoFlightDetection()) {
         GlobalObject::positionProvider()->startUpdates();
         return;

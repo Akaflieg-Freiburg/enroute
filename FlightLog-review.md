@@ -829,8 +829,11 @@ confirmation text for the flight in progress.
     cannot be edited (finding 27), and an import only adds or replaces
     flights. If an import replaces the flight being edited, OK overwrites
     the imported version; the edit of the user wins.
-- [ ] The airfield fields accept any text. An unknown code gives a flight
+- [x] The airfield fields accept any text. An unknown code gives a flight
   without coordinates and without distance, and no warning says so.
+  - Obsolete: this is the wanted behaviour. A flight may start or end at a
+    place that is not an airfield in the maps, for instance an outlanding
+    field in the Czech Republic, where pilots can land anywhere.
 
 ---
 

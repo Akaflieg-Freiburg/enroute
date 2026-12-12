@@ -1015,21 +1015,28 @@ confirmation text for the flight in progress.
     notification and stops (`FlightLogService.java`). The call to
     `startUpdates()` stays: it keeps detection independent of the order in
     which QML and the setting start positioning.
-- [ ] **Android:** the channel names "Flight Recording" and "Flight Events" are
+- [x] **Android:** the channel names "Flight Recording" and "Flight Events" are
   hard-coded in English (`FlightLogService.java:260-275`); the other strings
   come from resources.
-  - The second channel now carries only warnings and is called "Flight
-    Recording Warnings" (same channel ID, so the user's settings stay). The
-    names are still English only.
+  - Done by merging the two channels into one, named after the app, which
+    needs no translation, and without description. The channel keeps the ID
+    `flightlog_channel`, so the user's settings stay; the old channel
+    `flightlog_event_channel` is deleted. All notifications are now without
+    sound and without heads-up banner: since Android 8 that is a setting of
+    the channel, and the persistent notification must stay quiet. This
+    affects the two warnings that had sound, "no position data" and
+    "Android stopped the app"; during a flight the pilot should not be
+    called to the phone anyway. Still English: the persistent notification
+    and the restart warning (`res/values/strings.xml`, no translations).
 - [x] **Android:** takeoff and landing notifications use `CATEGORY_ALARM`
   (`FlightLogService.java:401`), which can pass Do Not Disturb. `CATEGORY_EVENT`
   or `CATEGORY_STATUS` fits better.
   - Done by removing the takeoff and landing notifications, on Android and on
     iOS. During takeoff the pilot should not look at the phone, and the
     flight log shows the flight afterwards. The in-app toasts stay.
-    `CATEGORY_ALARM` remains only for the warnings that flight recording does
-    not work: no position data, and the process killed by Android. On iOS the
-    app no longer asks for permission to post notifications.
+    On iOS the app no longer asks for permission to post notifications. With
+    the merge of the channels (previous point), no notification uses
+    `CATEGORY_ALARM` any more.
 - [x] **Includes:** `FlightRecorder.cpp` uses `std::abs`, `std::round` and
   `QTimeZone`, and `FlightTrack.h` uses `std::numeric_limits`, without
   including the headers.

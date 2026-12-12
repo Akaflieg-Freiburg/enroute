@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Flight recording service notification strings -->
+    <!-- Flight recording service notification strings. The app name is also
+         the name of the notification channel. -->
     <string name="notification_title">Enroute Flight Navigation</string>
     <string name="notification_text">Flight recording in progress</string>
 

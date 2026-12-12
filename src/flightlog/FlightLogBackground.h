@@ -47,7 +47,8 @@ namespace Flightlog {
  *
  *  Takeoff and landing are not reported with a notification: the pilot
  *  should not look at the phone then, and the flight log shows the flight
- *  afterwards. Notifications only warn that detection is not working.
+ *  afterwards. Notifications only warn that detection is not working, and
+ *  on Android they are without sound.
  *
  *  The texts of this class are translated in the context of FlightLog, where
  *  they come from.

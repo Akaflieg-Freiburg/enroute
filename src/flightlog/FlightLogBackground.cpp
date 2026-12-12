@@ -55,13 +55,14 @@ constexpr jint NOTIFICATION_ID_PAUSED = 1005;
 // the usual wait at a glider launch.
 constexpr std::chrono::hours backgroundLimit {2};
 
-// Post a notification with sound, or without sound if 'quiet' is set.
-void postAndroidNotification(jint id, const QString& title, const QString& message, bool quiet = false)
+// Post a notification. All notifications of the app are without sound, see
+// FlightLogService.createNotificationChannel().
+void postAndroidNotification(jint id, const QString& title, const QString& message)
 {
     QJniObject context = QNativeInterface::QAndroidApplication::context();
     QJniObject::callStaticMethod<void>(
         "de/akaflieg_freiburg/enroute/FlightLogService",
-        quiet ? "postQuietNotification" : "postNotification",
+        "postNotification",
         "(Landroid/content/Context;ILjava/lang/String;Ljava/lang/String;)V",
         context.object(),
         id,
@@ -302,12 +303,9 @@ void Flightlog::FlightLogBackground::pauseInBackground()
     m_noGPSTimer.stop();
     cancelAndroidNotification(NOTIFICATION_ID_NO_GPS);
 
-    // Without sound: this is no event that needs attention at once, and it
-    // typically happens hours after the last flight of the day.
     postAndroidNotification(NOTIFICATION_ID_PAUSED,
         FlightLog::tr("Flight Detection Paused"),
-        FlightLog::tr("Open the app to resume automatic flight detection."),
-        true);
+        FlightLog::tr("Open the app to resume automatic flight detection."));
 }
 
 

@@ -935,7 +935,7 @@ confirmation text for the flight in progress.
   Not verified: an import into ForeFlight. Its formatting notes are behind
   the login of plan.foreflight.com. If the import rounds to tenths, the
   result is what it was before.
-- [ ] **ForeFlight, open points** seen while testing the export. None is
+- [x] **ForeFlight, open points** seen while testing the export. None is
   verified against an import.
   - `TotalTime` is the time from takeoff to landing. ForeFlight's own default
     for the total time is the block time. The log has block times only when
@@ -948,6 +948,24 @@ confirmation text for the flight in progress.
     the two tables must match; whether case counts is not known. Callsigns
     are not normalised anywhere.
   - `Date` is written as `2026-12-06`. The sample file has `10/25/20`.
+  - Done, except that no point is verified by a real import into
+    ForeFlight. The help articles of ForeFlight refuse automated access;
+    the sample CSV of the template and the search snippets of the article
+    on field formats could be read.
+    - `Date`: kept. The article on field formats gives the date as
+      YYYY-MM-DD, with the example 2002-01-02; the type row of the template
+      says only "Text", and `10/25/20` in the sample is how a spreadsheet
+      shows a date.
+    - `TotalTime` is the block time if the flight has an off-block and a
+      later on-block time, otherwise the time from takeoff to landing. This
+      is the flight time of EASA FCL.010 for aeroplanes and TMGs, and for
+      sailplanes. Block times come only from the user, so a glider pilot
+      who leaves them empty gets the time in the air.
+    - `Person1` is `name;PIC;`, the packed format of the template. The name
+      field is the pilot in command, as in the IGC header. A semicolon in
+      the name becomes a comma; an empty name leaves the column empty.
+    - The aircraft ID is the callsign without surrounding spaces, in upper
+      case, in both tables. The log keeps the callsign as typed.
 - [ ] **Pilot name:** flights from automatic detection never get one, so the
   IGC header has no pilot. A default pilot name in the settings would help.
 - [ ] **Milliseconds:** times are stored with `Qt::ISODate`, which drops

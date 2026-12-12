@@ -45,10 +45,14 @@ public:
      *
      *  Date and times are in UTC. The times of off-block, takeoff, landing
      *  and on-block are written to the minute, without their seconds. The
-     *  total time is the time from takeoff to landing, taken between the two
-     *  as they are written, in decimal hours with two decimals. It is left
-     *  empty if one of the two times is missing or if the landing is not
-     *  after the takeoff.
+     *  total time is the block time if the flight has an off-block and a
+     *  later on-block time, and otherwise the time from takeoff to landing.
+     *  It is taken between the two times as they are written, in decimal
+     *  hours with two decimals, and left empty if neither pair gives one.
+     *
+     *  The aircraft ID is the callsign without surrounding spaces, in upper
+     *  case, in the aircraft table and in the flights table alike. The pilot
+     *  goes to Person1 as "name;PIC;", the packed format of ForeFlight.
      *
      *  @param flights The flights to include
      *  @returns CSV content as UTF-8, or empty if @p flights is empty

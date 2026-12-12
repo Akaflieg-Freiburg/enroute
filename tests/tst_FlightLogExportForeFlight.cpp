@@ -164,6 +164,9 @@ private slots:
     void totalTime();
     void totalTimeAgreesWithTimeOffAndTimeOn();
     void totalTimeIsReadBackToTheMinute();
+    void totalTimeFromBlockTimes_data();
+    void totalTimeFromBlockTimes();
+    void totalTimeAgreesWithTimeOutAndTimeIn();
     void timesAndDateAreUtc();
     void aFlightOverMidnight();
     void blockTimes();
@@ -171,6 +174,9 @@ private slots:
     void textWithCommasQuotesAndLineBreaks();
     void lettersOutsideAscii();
     void aircraftTableHasEveryAircraftOnce();
+    void aircraftIdsAreUpperCaseInBothTables();
+    void pilot_data();
+    void pilot();
     void flightsKeepTheirOrder();
 };
 
@@ -289,9 +295,10 @@ void tst_FlightLogExportForeFlight::fieldsOfAFlight()
         {u"TimeOff"_s, u"10:00"_s},
         {u"TimeOn"_s, u"10:25"_s},
         {u"TimeIn"_s, u"10:30"_s},
-        {u"TotalTime"_s, u"0.42"_s},
+        // Block time, 09:50 to 10:30
+        {u"TotalTime"_s, u"0.67"_s},
         {u"AllLandings"_s, u"2"_s},
-        {u"Person1"_s, u"Test Pilot"_s},
+        {u"Person1"_s, u"Test Pilot;PIC;"_s},
         {u"PilotComments"_s, u"A comment"_s},
     };
     for (auto it = row.cbegin(); it != row.cend(); ++it) {
@@ -380,9 +387,10 @@ void tst_FlightLogExportForeFlight::totalTime()
 
 void tst_FlightLogExportForeFlight::totalTimeAgreesWithTimeOffAndTimeOn()
 {
-    // ForeFlight can compute the total time from the columns TimeOff and
-    // TimeOn. It then gets what the column TotalTime says, to the minute,
-    // whatever the seconds of takeoff and landing are.
+    // A flight without block times. ForeFlight can compute the total time
+    // from the columns TimeOff and TimeOn. It then gets what the column
+    // TotalTime says, to the minute, whatever the seconds of takeoff and
+    // landing are.
     for (auto takeoffSecond : {0, 1, 29, 30, 59}) {
         for (auto landingSecond : {0, 1, 29, 30, 59}) {
             for (auto minutes = 1; minutes <= 300; ++minutes) {
@@ -432,6 +440,85 @@ void tst_FlightLogExportForeFlight::totalTimeIsReadBackToTheMinute()
 }
 
 
+void tst_FlightLogExportForeFlight::totalTimeFromBlockTimes_data()
+{
+    QTest::addColumn<QDateTime>("offBlock");
+    QTest::addColumn<QDateTime>("onBlock");
+    QTest::addColumn<QDateTime>("takeoff");
+    QTest::addColumn<QDateTime>("landing");
+    QTest::addColumn<QString>("expected");
+
+    // Block time if the flight has an off-block and a later on-block time
+    QTest::newRow("block time") << at(9, 50) << at(10, 40) << at(10, 0) << at(10, 30) << u"0.83"_s;
+    QTest::newRow("block time, no takeoff or landing") << at(9, 50) << at(10, 40) << QDateTime() << QDateTime() << u"0.83"_s;
+    QTest::newRow("block time over midnight") << at(23, 40) << at(23, 40).addSecs(80 * 60) << at(23, 50) << at(23, 50).addSecs(60 * 60)
+                                              << u"1.33"_s;
+    QTest::newRow("block time, seconds") << at(9, 50, 50) << at(9, 52, 10) << QDateTime() << QDateTime() << u"0.03"_s;
+    QTest::newRow("block time within one minute") << at(9, 50, 10) << at(9, 50, 50) << at(10, 0) << at(10, 30) << u"0.00"_s;
+
+    // Otherwise the time from takeoff to landing
+    QTest::newRow("no off-block") << QDateTime() << at(10, 40) << at(10, 0) << at(10, 30) << u"0.50"_s;
+    QTest::newRow("no on-block") << at(9, 50) << QDateTime() << at(10, 0) << at(10, 30) << u"0.50"_s;
+    QTest::newRow("on-block before off-block") << at(10, 40) << at(9, 50) << at(10, 0) << at(10, 30) << u"0.50"_s;
+    QTest::newRow("on-block at off-block") << at(9, 50) << at(9, 50) << at(10, 0) << at(10, 30) << u"0.50"_s;
+
+    // Neither
+    QTest::newRow("only off-block") << at(9, 50) << QDateTime() << QDateTime() << QDateTime() << QString();
+    QTest::newRow("wrong order, no landing") << at(10, 40) << at(9, 50) << at(10, 0) << QDateTime() << QString();
+}
+
+
+void tst_FlightLogExportForeFlight::totalTimeFromBlockTimes()
+{
+    QFETCH(QDateTime, offBlock);
+    QFETCH(QDateTime, onBlock);
+    QFETCH(QDateTime, takeoff);
+    QFETCH(QDateTime, landing);
+    QFETCH(QString, expected);
+
+    auto flight = flightFromTo(takeoff, landing);
+    flight.setOffBlockTime(offBlock);
+    flight.setOnBlockTime(onBlock);
+    const auto row = rowOf(flight);
+    QCOMPARE(row.size(), 61);
+    QCOMPARE(row.value(u"TotalTime"_s), expected);
+}
+
+
+void tst_FlightLogExportForeFlight::totalTimeAgreesWithTimeOutAndTimeIn()
+{
+    // With block times, the total time is what TimeOut and TimeIn say, to
+    // the minute, whatever their seconds are
+    for (auto outSecond : {0, 1, 30, 59}) {
+        for (auto inSecond : {0, 1, 30, 59}) {
+            for (auto minutes = 1; minutes <= 300; ++minutes) {
+                auto flight = flightFromTo(at(10, 5), at(10, 6));
+                flight.setOffBlockTime(at(10, 0, outSecond));
+                flight.setOnBlockTime(at(10, 0, inSecond).addSecs(minutes * 60));
+                const auto row = rowOf(flight);
+
+                const auto out = minuteOfDay(row.value(u"TimeOut"_s));
+                const auto in = minuteOfDay(row.value(u"TimeIn"_s));
+                QVERIFY(out >= 0);
+                QVERIFY(in >= 0);
+                const auto minutesInFile = (in - out + 24 * 60) % (24 * 60);
+
+                auto ok = false;
+                const auto hours = row.value(u"TotalTime"_s).toDouble(&ok);
+                QVERIFY(ok);
+                if (qRound(hours * 60.0) != minutesInFile) {
+                    QFAIL(qPrintable(u"%1 to %2: TimeOut %3, TimeIn %4, TotalTime %5"_s.arg(flight.offBlockTime().toString(Qt::ISODate),
+                                                                                       flight.onBlockTime().toString(Qt::ISODate),
+                                                                                       row.value(u"TimeOut"_s),
+                                                                                       row.value(u"TimeIn"_s),
+                                                                                       row.value(u"TotalTime"_s))));
+                }
+            }
+        }
+    }
+}
+
+
 void tst_FlightLogExportForeFlight::timesAndDateAreUtc()
 {
     // 6 June 2026, 01:30 and 02:10 in a zone two hours ahead of UTC: the
@@ -447,7 +534,7 @@ void tst_FlightLogExportForeFlight::timesAndDateAreUtc()
     QCOMPARE(row.value(u"TimeOff"_s), u"23:30"_s);
     QCOMPARE(row.value(u"TimeOn"_s), u"00:10"_s);
     QCOMPARE(row.value(u"TimeIn"_s), u"00:15"_s);
-    QCOMPARE(row.value(u"TotalTime"_s), u"0.67"_s);
+    QCOMPARE(row.value(u"TotalTime"_s), u"0.92"_s);
 }
 
 
@@ -471,14 +558,18 @@ void tst_FlightLogExportForeFlight::blockTimes()
     QCOMPARE(row.value(u"TimeOut"_s), QString());
     QCOMPARE(row.value(u"TimeIn"_s), QString());
 
-    // The total time is the time from takeoff to landing, with or without
-    // block times
+    // The total time is then the time from takeoff to landing
+    QCOMPARE(row.value(u"TotalTime"_s), u"0.42"_s);
+
+    // With block times, it is the block time
     flight.setOffBlockTime(at(9, 40, 30));
     flight.setOnBlockTime(at(10, 31, 30));
     row = rowOf(flight);
     QCOMPARE(row.value(u"TimeOut"_s), u"09:40"_s);
+    QCOMPARE(row.value(u"TimeOff"_s), u"10:00"_s);
+    QCOMPARE(row.value(u"TimeOn"_s), u"10:25"_s);
     QCOMPARE(row.value(u"TimeIn"_s), u"10:31"_s);
-    QCOMPARE(row.value(u"TotalTime"_s), u"0.42"_s);
+    QCOMPARE(row.value(u"TotalTime"_s), u"0.85"_s);
 }
 
 
@@ -518,8 +609,8 @@ void tst_FlightLogExportForeFlight::textWithCommasQuotesAndLineBreaks()
     QCOMPARE(flights.size(), 2);
     QCOMPARE(flights.at(0).size(), 61);
     QCOMPARE(flights.at(0).value(u"PilotComments"_s), comment);
-    QCOMPARE(flights.at(0).value(u"Person1"_s), u"Pilot, Test \"TP\""_s);
-    QCOMPARE(flights.at(0).value(u"AircraftID"_s), u"D-EULL, \"Lima\""_s);
+    QCOMPARE(flights.at(0).value(u"Person1"_s), u"Pilot, Test \"TP\";PIC;"_s);
+    QCOMPARE(flights.at(0).value(u"AircraftID"_s), u"D-EULL, \"LIMA\""_s);
     QCOMPARE(flights.at(0).value(u"TotalTime"_s), u"0.42"_s);
     QCOMPARE(flights.at(1).size(), 61);
     QCOMPARE(flights.at(1).value(u"PilotComments"_s), u"\""_s);
@@ -527,11 +618,11 @@ void tst_FlightLogExportForeFlight::textWithCommasQuotesAndLineBreaks()
     const auto aircraft = table(csv, u"Aircraft Table"_s);
     QCOMPARE(aircraft.size(), 2);
     QCOMPARE(aircraft.at(0).size(), 13);
-    QCOMPARE(aircraft.at(0).value(u"AircraftID"_s), u"D-EULL, \"Lima\""_s);
+    QCOMPARE(aircraft.at(0).value(u"AircraftID"_s), u"D-EULL, \"LIMA\""_s);
     QCOMPARE(aircraft.at(1).value(u"AircraftID"_s), u"D-EULL"_s);
 
     // The bytes of a quoted field
-    QVERIFY(csv.contains(",\"Pilot, Test \"\"TP\"\"\","));
+    QVERIFY(csv.contains(",\"Pilot, Test \"\"TP\"\";PIC;\","));
 }
 
 
@@ -543,7 +634,7 @@ void tst_FlightLogExportForeFlight::lettersOutsideAscii()
 
     const auto csv = FlightLogExportForeFlight::toCSV({flight});
     const auto row = table(csv, u"Flights Table"_s).value(0);
-    QCOMPARE(row.value(u"Person1"_s), u"Jürgen Müller-Șerban"_s);
+    QCOMPARE(row.value(u"Person1"_s), u"Jürgen Müller-Șerban;PIC;"_s);
     QCOMPARE(row.value(u"PilotComments"_s), u"Über den Schwarzwald ✈ 😀"_s);
 
     // UTF-8, without byte order mark
@@ -594,6 +685,69 @@ void tst_FlightLogExportForeFlight::aircraftTableHasEveryAircraftOnce()
         QVERIFY2(id.isEmpty() || ids.contains(id), qPrintable(id));
     }
     QCOMPARE(flights.at(3).value(u"AircraftID"_s), QString());
+}
+
+
+void tst_FlightLogExportForeFlight::aircraftIdsAreUpperCaseInBothTables()
+{
+    // One aircraft, typed in three ways
+    auto first = flightFromTo(at(8, 0), at(8, 30));
+    first.setAircraftCallsign(u"d-eull"_s);
+    auto second = flightFromTo(at(9, 0), at(9, 30));
+    second.setAircraftCallsign(u"D-EULL"_s);
+    auto third = flightFromTo(at(10, 0), at(10, 30));
+    third.setAircraftCallsign(u" D-Eull "_s);
+    // A callsign of spaces is no callsign
+    auto fourth = flightFromTo(at(11, 0), at(11, 30));
+    fourth.setAircraftCallsign(u"  "_s);
+    // Letters outside ASCII
+    auto fifth = flightFromTo(at(12, 0), at(12, 30));
+    fifth.setAircraftCallsign(u"oe-äbc"_s);
+
+    const auto csv = FlightLogExportForeFlight::toCSV({first, second, third, fourth, fifth});
+    const auto aircraft = table(csv, u"Aircraft Table"_s);
+    QCOMPARE(aircraft.size(), 2);
+    QCOMPARE(aircraft.at(0).value(u"AircraftID"_s), u"D-EULL"_s);
+    QCOMPARE(aircraft.at(1).value(u"AircraftID"_s), u"OE-ÄBC"_s);
+
+    const auto flights = table(csv, u"Flights Table"_s);
+    QCOMPARE(flights.size(), 5);
+    QCOMPARE(flights.at(0).value(u"AircraftID"_s), u"D-EULL"_s);
+    QCOMPARE(flights.at(1).value(u"AircraftID"_s), u"D-EULL"_s);
+    QCOMPARE(flights.at(2).value(u"AircraftID"_s), u"D-EULL"_s);
+    QCOMPARE(flights.at(3).value(u"AircraftID"_s), QString());
+    QCOMPARE(flights.at(4).value(u"AircraftID"_s), u"OE-ÄBC"_s);
+}
+
+
+void tst_FlightLogExportForeFlight::pilot_data()
+{
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<QString>("expected");
+
+    // The packed format "name;role;email;phone" of the template, as in its
+    // sample "Bob Smith;PIC;"
+    QTest::newRow("name") << u"Test Pilot"_s << u"Test Pilot;PIC;"_s;
+    QTest::newRow("surrounding spaces") << u"  Test Pilot "_s << u"Test Pilot;PIC;"_s;
+    QTest::newRow("semicolons") << u"Pilot; Test;"_s << u"Pilot, Test,;PIC;"_s;
+    QTest::newRow("empty") << QString() << QString();
+    QTest::newRow("spaces") << u"   "_s << QString();
+}
+
+
+void tst_FlightLogExportForeFlight::pilot()
+{
+    QFETCH(QString, name);
+    QFETCH(QString, expected);
+
+    auto flight = flightFromTo(at(10, 0), at(10, 25));
+    flight.setPilotName(name);
+    const auto row = rowOf(flight);
+    QCOMPARE(row.size(), 61);
+    QCOMPARE(row.value(u"Person1"_s), expected);
+    for (const auto* column : {"Person2", "Person3", "Person4", "Person5", "Person6"}) {
+        QCOMPARE(row.value(QString::fromLatin1(column)), QString());
+    }
 }
 
 

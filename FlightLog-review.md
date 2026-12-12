@@ -763,7 +763,28 @@ them.
 
 ### 27. Editing is silently disabled while detection is not idle
 
-- [ ] Open
+- [x] Done.
+  - Only the flight in progress is locked, from the confirmed takeoff to
+    the landing. `FlightSession` emits `flightInProgressChanged()`, and
+    `FlightLog` passes the flight on as `flightInProgressUuid`. The other
+    flights can be edited during a flight, as flights can be added; during
+    the takeoff phase no flight is locked.
+  - A tap on the flight in progress shows a toast, "The flight in progress
+    can be edited after landing.", and the status line above the list says
+    the same. "Delete IGC Track…" is disabled for that flight, instead of
+    failing silently.
+  - Removing the flight in progress (row menu, swipe, selection) and
+    clearing the log during a flight have their own confirmation text: the
+    recording stops.
+  - New test `tst_FlightSession::flightInProgressIsAnnounced`.
+  - Checked on the desktop with simulated flights (takeoff, landing, "End
+    Flight", removal of the flight, of a selection with it, clearing the
+    log) and in the Android emulator (takeoff, all dialogs, landing).
+  - Observed: after the flight in progress is removed, or ended by hand,
+    while the aircraft is still fast and below 500 ft above an airfield
+    within 5 km, the detector starts a new flight in the air (see finding
+    7 for the takeoff rule). The dialogs therefore say only that the
+    recording stops, not that the rest of the flight goes unlogged.
 
 With `canEditFlights` false (`FlightLogPage.qml:66`) the edit button
 disappears and a tap on a row does nothing, without explanation. This applies

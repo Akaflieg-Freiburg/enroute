@@ -57,14 +57,6 @@ Page {
     readonly property bool hasActionTarget: rowSelection.active ? rowSelection.count > 0
                                                                 : FlightLog.count > 0
 
-    // Flights cannot be edited while a flight is being recorded. This also
-    // keeps the editor from overwriting a landing that is detected while it is
-    // open: the editor writes back every field, also those that the user did
-    // not touch. Test the state of the flight detector, which writes the
-    // landing, and not Navigator.flightStatus, which can report "Ground" or
-    // "Unknown" before the landing is written.
-    readonly property bool canEditFlights: FlightLog.detectionState === FlightDetector.Idle
-
     // True while a flight is recorded and can be ended by hand
     readonly property bool inFlight: FlightLog.detectionState === FlightDetector.InFlight
                                      || FlightLog.detectionState === FlightDetector.LandingPhase
@@ -462,19 +454,27 @@ Page {
                 }
             }
             text: {
+                let status = ""
                 switch (FlightLog.detectionState) {
                 case FlightDetector.TakeoffPhase:
-                    return "✈ " + qsTr("Takeoff detected — confirming altitude…")
+                    status = "✈ " + qsTr("Takeoff detected — confirming altitude…")
+                    break
                 case FlightDetector.InFlight:
-                    return "✈ " + (GlobalSettings.trackRecording
+                    status = "✈ " + (GlobalSettings.trackRecording
                         ? qsTr("In flight — recording…")
                         : qsTr("In flight"))
+                    break
                 case FlightDetector.LandingPhase:
-                    return "✈ " + qsTr("Landing detected — confirming…")
+                    status = "✈ " + qsTr("Landing detected — confirming…")
+                    break
                 case FlightDetector.Idle:
                 default:
                     return ""
                 }
+                // Why the flight in progress has no edit button
+                if (FlightLog.flightInProgressUuid !== "")
+                    status += "\n" + qsTr("The flight in progress can be edited after landing.")
+                return status
             }
         }
 
@@ -537,6 +537,13 @@ Page {
             id: flightRow
 
             required property flight flight
+
+            // The flight in progress cannot be edited, from the confirmed
+            // takeoff to the landing. The editor writes back every field,
+            // also those that the user did not touch, so it would overwrite
+            // a landing that is detected while it is open. Other flights can
+            // be edited during a flight, as flights can be added.
+            readonly property bool inProgress: flight.uuidString === FlightLog.flightInProgressUuid
 
             width: flightList.width
             height: iDel.height
@@ -644,13 +651,15 @@ Page {
                 }
 
                 // Primary action: toggle the selection in selection mode, edit
-                // the flight otherwise. While a flight is being recorded, the
-                // flights cannot be edited and a tap does nothing.
+                // the flight otherwise. The flight in progress cannot be
+                // edited; a tap says so.
                 onClicked: {
                     if (rowSelection.active) {
                         PlatformAdaptor.vibrateBrief()
                         rowSelection.toggle(flightRow.flight.uuidString)
-                    } else if (page.canEditFlights) {
+                    } else if (flightRow.inProgress) {
+                        Global.toast.doToast(qsTr("The flight in progress can be edited after landing."))
+                    } else {
                         page.editFlight(flightRow.flight)
                     }
                 }
@@ -682,7 +691,7 @@ Page {
             }
 
             ToolButton {
-                visible: !rowSelection.active && page.canEditFlights
+                visible: !rowSelection.active && !flightRow.inProgress
                 icon.source: "/icons/material/ic_mode_edit.svg"
                 onClicked: page.editFlight(flightRow.flight)
             }
@@ -742,7 +751,9 @@ Page {
 
                     Action {
                         text: qsTr("Delete IGC Track…")
-                        enabled: flightRow.flight.hasTrack
+                        // The recorder is writing the track of the flight in
+                        // progress; FlightLog.removeTrack() refuses it
+                        enabled: flightRow.flight.hasTrack && !flightRow.inProgress
 
                         onTriggered: {
                             PlatformAdaptor.vibrateBrief()
@@ -881,8 +892,13 @@ Page {
 
         property string flightUuid: ""
 
-        title: qsTr("Remove Flight?")
-        text: qsTr("Once removed, this flight record cannot be restored.")
+        // Removing the flight in progress stops its recording
+        readonly property bool inProgress: (flightUuid !== "") && (flightUuid === FlightLog.flightInProgressUuid)
+
+        title: inProgress ? qsTr("Remove Flight in Progress?") : qsTr("Remove Flight?")
+        text: inProgress ? "<p>" + qsTr("This flight is still being recorded. If you remove it, the recording stops.")
+                           + "</p><p>" + qsTr("Once removed, this flight record cannot be restored.") + "</p>"
+                         : qsTr("Once removed, this flight record cannot be restored.")
         standardButtons: Dialog.No | Dialog.Yes
 
         onAccepted: {
@@ -896,7 +912,11 @@ Page {
         id: clearDialog
 
         title: qsTr("Clear Flight Log?")
-        text: qsTr("Once cleared, the flight log cannot be restored.")
+        // Clearing the log also stops the recording of the flight in progress
+        text: (FlightLog.flightInProgressUuid !== "")
+              ? "<p>" + qsTr("A flight is being recorded. Clearing the flight log stops the recording.")
+                + "</p><p>" + qsTr("Once cleared, the flight log cannot be restored.") + "</p>"
+              : qsTr("Once cleared, the flight log cannot be restored.")
         standardButtons: Dialog.No | Dialog.Yes
 
         onAccepted: {
@@ -909,10 +929,19 @@ Page {
     LongTextDialog {
         id: removeSelectedDialog
 
+        // Removing the flight in progress stops its recording
+        readonly property bool containsFlightInProgress: (FlightLog.flightInProgressUuid !== "")
+                                                         && rowSelection.keys.includes(FlightLog.flightInProgressUuid)
+        readonly property string irreversible: rowSelection.count === 1
+                                               ? qsTr("Once removed, the selected flight record cannot be restored.")
+                                               : qsTr("Once removed, the selected flight records cannot be restored.")
+
         title: rowSelection.count === 1 ? qsTr("Remove Selected Flight?")
                                         : qsTr("Remove Selected Flights?")
-        text: rowSelection.count === 1 ? qsTr("Once removed, the selected flight record cannot be restored.")
-                                              : qsTr("Once removed, the selected flight records cannot be restored.")
+        text: containsFlightInProgress
+              ? "<p>" + qsTr("The selection contains the flight in progress. If you remove it, the recording stops.")
+                + "</p><p>" + irreversible + "</p>"
+              : irreversible
         standardButtons: Dialog.No | Dialog.Yes
 
         onAccepted: {

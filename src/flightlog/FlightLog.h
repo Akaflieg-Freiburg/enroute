@@ -185,6 +185,16 @@ public:
     Q_PROPERTY(QString displayedTrackUuid READ displayedTrackUuid NOTIFY displayedTrackUuidChanged)
     [[nodiscard]] auto displayedTrackUuid() const -> QString;
 
+    /*! \brief UUID of the flight in progress, or empty string if none
+     *
+     *  This is the flight whose landing the app is waiting for, from the
+     *  confirmed takeoff to the landing. The flight cannot be edited then:
+     *  the landing would overwrite the edit, or the edit the landing.
+     *  Removing the flight stops its recording.
+     */
+    Q_PROPERTY(QString flightInProgressUuid READ flightInProgressUuid NOTIFY flightInProgressUuidChanged)
+    [[nodiscard]] auto flightInProgressUuid() const -> QString;
+
 
     //
     // Methods
@@ -428,6 +438,9 @@ signals:
      *  displayed. Not emitted while the live track grows.
      */
     void displayedTrackUuidChanged();
+
+    /*! \brief Notifier signal */
+    void flightInProgressUuidChanged();
 
     /*! \brief Emitted when a takeoff is detected
      *

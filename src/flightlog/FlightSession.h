@@ -289,6 +289,9 @@ signals:
      */
     void detectionStateChanged();
 
+    /*! \brief Emitted when flightInProgress() has changed */
+    void flightInProgressChanged();
+
     /*! \brief Emitted at a takeoff
      *
      *  When this signal is emitted, the entry of the flight is in the log,
@@ -371,6 +374,10 @@ private:
     // No flight is in progress any more: clear m_currentFlightUuid and
     // delete m_flightInProgressFile
     void forgetFlightInProgress();
+
+    // Set m_currentFlightUuid, and emit flightInProgressChanged() if it
+    // changes
+    void setFlightInProgress(const QUuid& uuid);
 
     // Keep a flight that could not be stored at its landing
     void keepUnsavedFlight(const Flight& flight);

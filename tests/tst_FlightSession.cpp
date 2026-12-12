@@ -118,6 +118,7 @@ public:
         session.reset();
         recorder.reset();
         events.clear();
+        flightsInProgress.clear();
         start();
         session->loadUnsavedFlights();
         session->resumeFlightInProgress();
@@ -216,6 +217,9 @@ public:
     // The signals of the session in the order of their emission
     QStringList events;
 
+    // At every flightInProgressChanged(): the flight in progress
+    QList<QUuid> flightsInProgress;
+
     // Arguments of the last flightCompleted()
     QUuid completedUuid;
     QString completedTrackFile;
@@ -243,6 +247,8 @@ private:
             static const QStringList names {u"Idle"_s, u"TakeoffPhase"_s, u"InFlight"_s, u"LandingPhase"_s};
             events.append(u"state "_s + names.at(session->detectionState()));
         });
+        QObject::connect(session.get(), &FlightSession::flightInProgressChanged, session.get(),
+                         [this]() { flightsInProgress.append(session->flightInProgress()); });
         QObject::connect(session.get(), &FlightSession::takeoffDetected, session.get(),
                          [this](const QString& departureICAO, const QDateTime& /*startTime*/) {
                              events.append(u"takeoff "_s + departureICAO);
@@ -281,6 +287,7 @@ private slots:
     // A flight from takeoff to landing
     void flightIsLoggedAtTakeoffAndCompletedAtLanding();
     void signalsOfAFlight();
+    void flightInProgressIsAnnounced();
     void noteOfTheFlightInProgress();
     void touchAndGoIsCounted();
     void twoFlightsGetTwoEntries();
@@ -393,6 +400,80 @@ void tst_FlightSession::signalsOfAFlight()
     QCOMPARE(w.completedUuid, uuid);
     QCOMPARE(w.completedTrackFile, u"track_20260601_100010.igc"_s);
     QCOMPARE(w.completedTrackPath.path().size(), 6);
+}
+
+
+void tst_FlightSession::flightInProgressIsAnnounced()
+{
+    // From the confirmed takeoff to the landing. The takeoff phase has no
+    // flight yet.
+    {
+        World w;
+        w.fix(0, 5, 0);
+        w.fix(10, 40, 0, 100);
+        QCOMPARE(w.state(), FlightDetector::TakeoffPhase);
+        QVERIFY(w.flightsInProgress.isEmpty());
+        w.fix(20, 60, 100, 400);
+        w.fix(30, 70, 250, 800);
+        QCOMPARE(w.state(), FlightDetector::InFlight);
+        const auto uuid = w.session->flightInProgress();
+        QVERIFY(!uuid.isNull());
+        QCOMPARE(w.flightsInProgress, QList<QUuid> {uuid});
+
+        // A touch-and-go does not change the flight
+        w.touchAndGo(240);
+        QCOMPARE(w.flightsInProgress, QList<QUuid> {uuid});
+
+        w.land(1200);
+        QCOMPARE(w.flightsInProgress, (QList<QUuid> {uuid, QUuid()}));
+    }
+
+    // The flight in progress is removed. Removing another flight changes
+    // nothing.
+    {
+        World w;
+        w.takeOff();
+        w.land(600);
+        const auto first = w.host.log[0].uuid();
+        w.takeOff(1000);
+        const auto second = w.session->flightInProgress();
+        w.flightsInProgress.clear();
+        w.session->giveUpFlight(first);
+        QVERIFY(w.flightsInProgress.isEmpty());
+        w.session->giveUpFlight(second);
+        QCOMPARE(w.flightsInProgress, QList<QUuid> {QUuid()});
+    }
+
+    // The log is cleared; nothing is announced if no flight is in progress
+    {
+        World w;
+        w.session->giveUpAllFlights();
+        QVERIFY(w.flightsInProgress.isEmpty());
+        w.takeOff();
+        w.flightsInProgress.clear();
+        w.session->giveUpAllFlights();
+        QCOMPARE(w.flightsInProgress, QList<QUuid> {QUuid()});
+    }
+
+    // Detection is switched off
+    {
+        World w;
+        w.takeOff();
+        w.flightsInProgress.clear();
+        w.host.detection = false;
+        w.session->stopDetection();
+        QCOMPARE(w.flightsInProgress, QList<QUuid> {QUuid()});
+    }
+
+    // The app ends during the flight and takes it up again
+    {
+        World w;
+        w.takeOff();
+        const auto uuid = w.session->flightInProgress();
+        w.host.now = at(330);
+        w.restart();
+        QCOMPARE(w.flightsInProgress, QList<QUuid> {uuid});
+    }
 }
 
 

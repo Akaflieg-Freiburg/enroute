@@ -212,8 +212,8 @@ void Flightlog::FlightSession::onTakeoffDetected(const QString& departureICAO,
     m_host->storeFlight(flight, nullptr);
 
     // Track which flight is in progress by its stable UUID
-    m_currentFlightUuid = flight.uuid();
     m_takeoffFlight = flight;
+    setFlightInProgress(flight.uuid());
 
     // From now on, the recorder writes the track to its file as it is
     // recorded. It reports the file through onTrackFileStarted().
@@ -340,9 +340,19 @@ void Flightlog::FlightSession::saveFlightInProgress()
 
 void Flightlog::FlightSession::forgetFlightInProgress()
 {
-    m_currentFlightUuid = {};
+    setFlightInProgress({});
     m_flightInProgressTimer.stop();
     QFile::remove(m_flightInProgressFile);
+}
+
+
+void Flightlog::FlightSession::setFlightInProgress(const QUuid& uuid)
+{
+    if (uuid == m_currentFlightUuid) {
+        return;
+    }
+    m_currentFlightUuid = uuid;
+    emit flightInProgressChanged();
 }
 
 
@@ -384,8 +394,8 @@ void Flightlog::FlightSession::resumeFlightInProgress()
         return;
     }
 
-    m_currentFlightUuid = uuid;
     m_takeoffFlight = *flight;
+    setFlightInProgress(uuid);
     m_recorder->resumeFlight(*flight);
     // Emits detectionStateChanged(), which writes the file
     m_detector->resumeFlight(flight->startTime(), landingCount);

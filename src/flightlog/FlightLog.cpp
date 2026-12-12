@@ -73,6 +73,7 @@ Flightlog::FlightLog::FlightLog(QObject *parent)
     // the flights to the log; what is left to do here is to tell the pilot
     // and to choose what the map shows.
     connect(m_session.get(), &FlightSession::detectionStateChanged, this, &FlightLog::onDetectionStateChanged);
+    connect(m_session.get(), &FlightSession::flightInProgressChanged, this, &FlightLog::flightInProgressUuidChanged);
     connect(m_session.get(), &FlightSession::takeoffDetected, this, &FlightLog::onTakeoffDetected);
     connect(m_session.get(), &FlightSession::flightCompleted, this, &FlightLog::onFlightCompleted);
     connect(m_session.get(), &FlightSession::landingDetected, this, &FlightLog::onLandingDetected);
@@ -155,6 +156,16 @@ auto Flightlog::FlightLog::displayedTrackUuid() const -> QString
 auto Flightlog::FlightLog::detectionState() const -> FlightDetector::DetectionState
 {
     return m_session->detectionState();
+}
+
+
+auto Flightlog::FlightLog::flightInProgressUuid() const -> QString
+{
+    const auto uuid = m_session->flightInProgress();
+    if (uuid.isNull()) {
+        return {};
+    }
+    return uuid.toString(QUuid::WithoutBraces);
 }
 
 

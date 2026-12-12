@@ -28,10 +28,6 @@
 #include "platform/PlatformAdaptor.h"
 #endif
 
-#ifdef Q_OS_IOS
-#include "ios/ObjCAdapter.h"
-#endif
-
 #include "GlobalObject.h"
 #include "GlobalSettings.h"
 #include "flightlog/FlightLog.h"
@@ -47,7 +43,6 @@ using namespace Qt::Literals::StringLiterals;
 namespace {
 
 // Notification IDs — must match FlightLogService.NOTIFICATION_ID_* Java constants.
-constexpr jint NOTIFICATION_ID_EVENT  = 1002;
 constexpr jint NOTIFICATION_ID_NO_GPS = 1004;
 constexpr jint NOTIFICATION_ID_PAUSED = 1005;
 
@@ -182,12 +177,6 @@ void Flightlog::FlightLogBackground::initialize()
 void Flightlog::FlightLogBackground::onAutoFlightDetectionChanged([[maybe_unused]] bool userInitiated)
 {
 #ifdef Q_OS_IOS
-    // Request local notification permission when the user first enables
-    // automatic flight detection. The system shows the dialog at most once;
-    // subsequent calls are no-ops if permission was already granted or denied.
-    if (GlobalObject::globalSettings()->autoFlightDetection()) {
-        ObjCAdapter::requestNotificationPermission();
-    }
     GlobalObject::positionProvider()->setBackgroundUpdates(
         u"flightlog"_s,
         GlobalObject::globalSettings()->autoFlightDetection());
@@ -218,49 +207,6 @@ void Flightlog::FlightLogBackground::setDetectorIdle([[maybe_unused]] bool idle)
 #ifdef Q_OS_ANDROID
     m_detectorIdle = idle;
     updateBackgroundTimer();
-#endif
-}
-
-
-void Flightlog::FlightLogBackground::notifyTakeoff([[maybe_unused]] const QString& departureICAO, [[maybe_unused]] const QString& time)
-{
-#ifdef Q_OS_ANDROID
-    // Post a notification with sound so the pilot knows takeoff was detected,
-    // even if the app is in the background.
-    auto title = FlightLog::tr("Takeoff Detected");
-    auto message = FlightLog::tr("Departed %1 at %2 UTC").arg(
-        departureICAO.isEmpty() ? FlightLog::tr("unknown") : departureICAO,
-        time);
-    postAndroidNotification(NOTIFICATION_ID_EVENT, title, message);
-#endif
-
-#ifdef Q_OS_IOS
-    ObjCAdapter::postNotification(
-        FlightLog::tr("Takeoff Detected"),
-        FlightLog::tr("Departed %1 at %2 UTC").arg(
-            departureICAO.isEmpty() ? FlightLog::tr("unknown") : departureICAO,
-            time));
-#endif
-}
-
-
-void Flightlog::FlightLogBackground::notifyLanding([[maybe_unused]] const QString& arrivalICAO, [[maybe_unused]] const QString& time)
-{
-#ifdef Q_OS_ANDROID
-    // Post a notification with sound so the pilot knows landing was detected.
-    auto title = FlightLog::tr("Landing Detected");
-    auto message = FlightLog::tr("Landed %1 at %2 UTC").arg(
-        arrivalICAO.isEmpty() ? FlightLog::tr("unknown") : arrivalICAO,
-        time);
-    postAndroidNotification(NOTIFICATION_ID_EVENT, title, message);
-#endif
-
-#ifdef Q_OS_IOS
-    ObjCAdapter::postNotification(
-        FlightLog::tr("Landing Detected"),
-        FlightLog::tr("Landed %1 at %2 UTC").arg(
-            arrivalICAO.isEmpty() ? FlightLog::tr("unknown") : arrivalICAO,
-            time));
 #endif
 }
 

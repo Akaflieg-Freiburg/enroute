@@ -1018,9 +1018,18 @@ confirmation text for the flight in progress.
 - [ ] **Android:** the channel names "Flight Recording" and "Flight Events" are
   hard-coded in English (`FlightLogService.java:260-275`); the other strings
   come from resources.
-- [ ] **Android:** takeoff and landing notifications use `CATEGORY_ALARM`
+  - The second channel now carries only warnings and is called "Flight
+    Recording Warnings" (same channel ID, so the user's settings stay). The
+    names are still English only.
+- [x] **Android:** takeoff and landing notifications use `CATEGORY_ALARM`
   (`FlightLogService.java:401`), which can pass Do Not Disturb. `CATEGORY_EVENT`
   or `CATEGORY_STATUS` fits better.
+  - Done by removing the takeoff and landing notifications, on Android and on
+    iOS. During takeoff the pilot should not look at the phone, and the
+    flight log shows the flight afterwards. The in-app toasts stay.
+    `CATEGORY_ALARM` remains only for the warnings that flight recording does
+    not work: no position data, and the process killed by Android. On iOS the
+    app no longer asks for permission to post notifications.
 - [x] **Includes:** `FlightRecorder.cpp` uses `std::abs`, `std::round` and
   `QTimeZone`, and `FlightTrack.h` uses `std::numeric_limits`, without
   including the headers.

@@ -65,9 +65,11 @@ public class FlightLogService extends Service {
     // in system settings under "Flight Recording".
     private static final String CHANNEL_ID = "flightlog_channel";
 
-    // Separate channel for takeoff/landing event notifications. Uses
-    // IMPORTANCE_HIGH so the notification plays a sound and shows as
-    // a heads-up banner — even when the app is in the background.
+    // Separate channel for the warnings that flight recording does not work
+    // (no position data, process killed). Uses IMPORTANCE_HIGH so the
+    // notification plays a sound and shows as a heads-up banner — even when
+    // the app is in the background. Takeoff and landing get no notification:
+    // the pilot should not look at the phone then.
     private static final String EVENT_CHANNEL_ID = "flightlog_event_channel";
 
     // Unique ID for the persistent notification. Android requires each
@@ -77,9 +79,9 @@ public class FlightLogService extends Service {
 
     // Public notification IDs — referenced from C++ via JNI to post and
     // cancel individual notifications independently.
-    public static final int NOTIFICATION_ID_EVENT   = 1002; // takeoff / landing
-    public static final int NOTIFICATION_ID_NO_GPS  = 1004; // no position data warning
-    public static final int NOTIFICATION_ID_PAUSED  = 1005; // detection paused in the background
+    // 1002 was used for takeoff and landing; do not reuse it.
+    public static final int NOTIFICATION_ID_NO_GPS = 1004; // no position data warning
+    public static final int NOTIFICATION_ID_PAUSED = 1005; // detection paused in the background
 
     // Used only internally (notifyRestart / start).
     private static final int NOTIFICATION_ID_RESTART = 1003;
@@ -266,14 +268,16 @@ public class FlightLogService extends Service {
         channel.setSound(null, null);
         manager.createNotificationChannel(channel);
 
-        // High-priority channel for takeoff/landing events (plays sound,
-        // shows heads-up banner). The user can configure or mute this
-        // channel in Android system settings independently.
+        // High-priority channel for warnings (plays sound, shows heads-up
+        // banner). The user can configure or mute this channel in Android
+        // system settings independently. The ID stays as it is: Android keeps
+        // the settings of a channel by its ID, and updates name and
+        // description of an existing channel.
         NotificationChannel eventChannel = new NotificationChannel(
                 EVENT_CHANNEL_ID,
-                "Flight Events",
+                "Flight Recording Warnings",
                 NotificationManager.IMPORTANCE_HIGH);
-        eventChannel.setDescription("Takeoff and landing notifications");
+        eventChannel.setDescription("Warns when flight recording does not work");
         eventChannel.enableVibration(true);
         // Set the default notification sound — required on some devices
         // for heads-up (floating banner) display to trigger.
@@ -315,7 +319,7 @@ public class FlightLogService extends Service {
      *
      * On Android 13+ (API 33), also requests the POST_NOTIFICATIONS runtime
      * permission, once per process. Without it, the foreground service
-     * notification (and takeoff/landing alerts) would be silently suppressed.
+     * notification and the warnings would be silently suppressed.
      *
      * @return true if the service runs or is starting; false if Android does
      *         not allow it, typically because location permission is missing.
@@ -367,7 +371,7 @@ public class FlightLogService extends Service {
     }
 
     /**
-     * Post a notification on the flight events channel.
+     * Post a notification on the warnings channel, with sound.
      *
      * Use the NOTIFICATION_ID_* constants to address individual notifications
      * independently. Called from C++ via JNI.
@@ -445,8 +449,8 @@ public class FlightLogService extends Service {
 
     /**
      * Post a heads-up notification warning that Android killed the app and
-     * flight recording is no longer active. Uses RESTART_NOTIFICATION_ID
-     * so it can be dismissed independently of real flight-event notifications.
+     * flight recording is no longer active. Uses NOTIFICATION_ID_RESTART
+     * so it can be dismissed independently of the other notifications.
      *
      * This is called from onStartCommand() when intent == null, which is the
      * signal that Android restarted the service via START_STICKY after killing

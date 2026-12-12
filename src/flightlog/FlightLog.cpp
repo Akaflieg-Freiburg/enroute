@@ -747,14 +747,9 @@ void Flightlog::FlightLog::onDetectionStateChanged()
 }
 
 
-void Flightlog::FlightLog::onTakeoffDetected(const QString& departureICAO, const QDateTime& startTime)
+void Flightlog::FlightLog::onTakeoffDetected(const QString& /*departureICAO*/, const QDateTime& startTime)
 {
-    const auto timeStr = startTime.toUTC().time().toString(u"HH:mm"_s);
-
-    // Tell the pilot, also if the app is in the background
-    m_background->notifyTakeoff(departureICAO, timeStr);
-
-    emit takeoffDetected(timeStr);
+    emit takeoffDetected(startTime.toUTC().time().toString(u"HH:mm"_s));
 }
 
 
@@ -778,14 +773,9 @@ void Flightlog::FlightLog::onFlightCompleted(const QUuid& uuid, const QString& t
 }
 
 
-void Flightlog::FlightLog::onLandingDetected(const QString& arrivalICAO, const QDateTime& landingTime)
+void Flightlog::FlightLog::onLandingDetected(const QString& /*arrivalICAO*/, const QDateTime& landingTime)
 {
-    const auto timeStr = landingTime.toUTC().time().toString(u"HH:mm"_s);
-
-    emit landingDetected(timeStr);
-
-    // Tell the pilot, also if the app is in the background
-    m_background->notifyLanding(arrivalICAO, timeStr);
+    emit landingDetected(landingTime.toUTC().time().toString(u"HH:mm"_s));
 }
 
 

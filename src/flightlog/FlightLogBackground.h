@@ -34,18 +34,20 @@ namespace Flightlog {
  *  - **Android**: While automatic flight detection is on, the foreground
  *    service FlightLogService keeps the app running. Starting the service
  *    needs location access, which this class requests when the user switches
- *    detection on. Takeoff and landing are reported with a notification. A
- *    further notification warns when detection is on but no position data
- *    arrives. The service keeps the processor and the satellite receiver
+ *    detection on. A notification warns when detection is on but no position
+ *    data arrives. The service keeps the processor and the satellite receiver
  *    awake, which costs battery. This class therefore stops it when the app
  *    has been in the background for two hours without a flight in progress,
  *    and tells the pilot with a notification. Detection is paused from then
  *    on, and goes on when the pilot opens the app. The service is never
  *    stopped during a flight.
  *  - **iOS**: While automatic flight detection is on, the position provider
- *    delivers location updates in the background. Takeoff and landing are
- *    reported with a local notification.
+ *    delivers location updates in the background.
  *  - **Other platforms**: This class does nothing.
+ *
+ *  Takeoff and landing are not reported with a notification: the pilot
+ *  should not look at the phone then, and the flight log shows the flight
+ *  afterwards. Notifications only warn that detection is not working.
  *
  *  The texts of this class are translated in the context of FlightLog, where
  *  they come from.
@@ -95,23 +97,6 @@ public:
      *  @param idle True if the detector is in the state FlightDetector::Idle
      */
     void setDetectorIdle(bool idle);
-
-    /*! \brief Tell the pilot that a takeoff was detected
-     *
-     *  Posts a notification, so that the pilot knows even if the app is in
-     *  the background.
-     *
-     *  @param departureICAO ICAO code of the departure airfield, may be empty
-     *  @param time Takeoff time in UTC, as "HH:mm"
-     */
-    void notifyTakeoff(const QString& departureICAO, const QString& time);
-
-    /*! \brief Tell the pilot that a landing was detected
-     *
-     *  @param arrivalICAO ICAO code of the arrival airfield, may be empty
-     *  @param time Landing time in UTC, as "HH:mm"
-     */
-    void notifyLanding(const QString& arrivalICAO, const QString& time);
 
 signals:
     /*! \brief Automatic flight detection cannot run in the background

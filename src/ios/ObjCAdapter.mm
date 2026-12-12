@@ -4,7 +4,6 @@
 #import <AudioToolbox/AudioToolbox.h>
 #import <UIKit/UIKit.h>
 
-#import <UserNotifications/UserNotifications.h>
 #import <CoreLocation/CoreLocation.h>
 #import "ObjectiveC.h"
 
@@ -83,37 +82,6 @@ void ObjCAdapter::saveToGallery(QString& path) {
         return;
     }
     UIImageWriteToSavedPhotosAlbum(image, Nil, Nil, Nil);
-}
-
-
-
-//MARK: Flight Notifications
-
-void ObjCAdapter::requestNotificationPermission() {
-    UNUserNotificationCenter *center = [UNUserNotificationCenter currentNotificationCenter];
-    [center requestAuthorizationWithOptions:(UNAuthorizationOptionAlert | UNAuthorizationOptionSound)
-                          completionHandler:^(BOOL granted, NSError * _Nullable error) {
-        Q_UNUSED(granted)
-        Q_UNUSED(error)
-    }];
-}
-
-void ObjCAdapter::postNotification(const QString& title, const QString& body) {
-    UNMutableNotificationContent *content = [[UNMutableNotificationContent alloc] init];
-    content.title = title.toNSString();
-    content.body = body.toNSString();
-    content.sound = [UNNotificationSound defaultSound];
-
-    // A nil trigger delivers the notification immediately.
-    UNNotificationRequest *request = [UNNotificationRequest
-        requestWithIdentifier:[[NSUUID UUID] UUIDString]
-        content:content
-        trigger:nil];
-
-    [[UNUserNotificationCenter currentNotificationCenter]
-        addNotificationRequest:request
-         withCompletionHandler:nil];
-    [content release];
 }
 
 

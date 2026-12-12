@@ -817,8 +817,18 @@ confirmation text for the flight in progress.
     five places, and so do `ElevationInput` and `DegreeInput` (the waypoint
     editor), which marked invalid input with plain red as well. The red/green
     position indicator in `main.qml` is a status colour and stays.
-- [ ] If `updateFlight()` returns false because the flight no longer exists,
+- [x] If `updateFlight()` returns false because the flight no longer exists,
   the editor stays open without a message (`FlightLogPage.qml:1049-1055`).
+  - Obsolete since finding 23. The editor calls `FlightLog.save()`, which
+    adds the flight if the log has none with its UUID, so a missing flight
+    is no longer a failure. `save()` fails only if the database refuses the
+    flight; `FlightLogStorage` then emits `saveError()`, `main.qml` shows the
+    "Flight log error" dialog, and the editor stays open behind it with the
+    input of the user (tested with finding 23). A flight cannot disappear
+    while the editor is open: the editor is modal, the flight in progress
+    cannot be edited (finding 27), and an import only adds or replaces
+    flights. If an import replaces the flight being edited, OK overwrites
+    the imported version; the edit of the user wins.
 - [ ] The airfield fields accept any text. An unknown code gives a flight
   without coordinates and without distance, and no warning says so.
 

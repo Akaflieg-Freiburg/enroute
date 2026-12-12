@@ -799,9 +799,24 @@ confirmation text for the flight in progress.
 
 ### Smaller points
 
-- [ ] The `Save…` submenu is removed imperatively on platforms other than
+- [x] The `Save…` submenu is removed imperatively on platforms other than
   Android (`Component.onCompleted`, lines 209 and 751).
-- [ ] The editor uses the literal colour `"red"` in several places.
+  - Kept as it is. The same line, with the same comment, removes the
+    `Save…` submenu on three other pages (`WaypointLibraryPage`,
+    `FlightRouteLibrary`, `FlightRouteEditor`), so it is the idiom of the app.
+    Qt Quick Controls cannot hide a submenu declaratively: `Menu` offers only
+    `removeMenu()`, `takeMenu()` and `insertMenu()`, also in Qt 6.12, and the
+    app supports Qt 6.9 and later. An `Instantiator` would still insert the
+    menu imperatively, at a fixed index, with more code. The line runs once
+    at creation, and nothing else refers to the removed menu.
+- [x] The editor uses the literal colour `"red"` in several places.
+  - Done. `Global.errorColor` is the colour of invalid input and of error
+    messages: Red 800 by day, Red 200 at night. Plain red had a contrast of
+    4.0:1 on the white dialog and 2.5:1 on the dark dialog surface (#424242);
+    the new colours have 5.6:1 and 4.7:1. The flight editor uses it in all
+    five places, and so do `ElevationInput` and `DegreeInput` (the waypoint
+    editor), which marked invalid input with plain red as well. The red/green
+    position indicator in `main.qml` is a status colour and stays.
 - [ ] If `updateFlight()` returns false because the flight no longer exists,
   the editor stays open without a message (`FlightLogPage.qml:1049-1055`).
 - [ ] The airfield fields accept any text. An unknown code gives a flight

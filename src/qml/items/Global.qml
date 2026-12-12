@@ -209,6 +209,13 @@ Item {
     readonly property color pageBackgroundColor: GlobalSettings.nightMode ? "black" : "white"
     readonly property color dividerColor:        GlobalSettings.nightMode ? "#e0e0e0" : "black"
 
+    // Text and placeholders of invalid input, and error messages. Plain "red"
+    // has a contrast below 4.5:1 to the dialogs of either theme (4.0:1 on
+    // white, 2.5:1 on the dark dialog surface #424242). These shades keep at
+    // least 4.5:1 to pages and dialogs: Red 800 gives 5.6:1 on white, Red 200
+    // gives 4.7:1 on #424242. Red 300 would be too dark at night (3.4:1).
+    readonly property color errorColor: Material.color(Material.Red, GlobalSettings.nightMode ? Material.Shade200 : Material.Shade800)
+
 
     //
     // Hyperlink color

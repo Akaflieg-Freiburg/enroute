@@ -158,7 +158,7 @@ CenteringDialog {
         validator: RegularExpressionValidator { regularExpression: /[0-9:]{0,5}/ }
 
         EnterKey.type: nextField === null ? Qt.EnterKeyDefault : Qt.EnterKeyNext
-        color: info.acceptable && !info.inFuture ? Material.foreground : "red"
+        color: info.acceptable && !info.inFuture ? Material.foreground : Global.errorColor
 
         // Advance only if the user typed at the end of the text, so that
         // editing in the middle of a time never moves the focus away
@@ -179,7 +179,7 @@ CenteringDialog {
         // Otherwise the colour of the style applies
         Binding on placeholderTextColor {
             when: timeField.missing
-            value: "red"
+            value: Global.errorColor
         }
 
         // Width of a time, to decide whether the long day marker fits
@@ -354,7 +354,7 @@ CenteringDialog {
                     //: Format of the takeoff date in the flight editor. See
                     //: QDate::toString() for the format characters.
                     displayFormat: qsTr("ddd, d MMM yyyy")
-                    color: editor.dateValid ? dateLabel.color : "red"
+                    color: editor.dateValid ? dateLabel.color : Global.errorColor
                     onDateEdited: editor.pickDate(date)
                 }
 
@@ -463,7 +463,7 @@ CenteringDialog {
                     // Digits only. This filters the input; whether the text
                     // is acceptable is decided by the editor.
                     validator: IntValidator { bottom: 1; top: 99 }
-                    color: editor.landingsAcceptable ? dateLabel.color : "red"
+                    color: editor.landingsAcceptable ? dateLabel.color : Global.errorColor
                     onTextChanged: editor.landings = text
                 }
             }
@@ -479,7 +479,7 @@ CenteringDialog {
             Layout.fillWidth: true
             Layout.minimumHeight: implicitHeight
             visible: text !== ""
-            color: "red"
+            color: Global.errorColor
             wrapMode: Text.Wrap
             text: {
                 const errors = editor.errors

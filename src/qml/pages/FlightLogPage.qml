@@ -176,6 +176,40 @@ Page {
         page.saveData(data, format, qsTr("Flight Log"), qsTr("No data to export."), true)
     }
 
+    // A single flight as "csv" (ForeFlight) or "json" (Flight Log JSON), or
+    // its track as "igc"
+    function exportFlight(flight, format) {
+        switch (format) {
+        case "csv":
+            return FlightLog.exportToForeFlight([flight.uuidString])
+        case "json":
+            return FlightLog.exportToJSON([flight.uuidString])
+        case "igc":
+            return FlightLog.exportToIGC(flight.uuidString)
+        }
+        return new ArrayBuffer(0)
+    }
+
+    // Shares (Android, iOS) or exports (desktop) a single flight, or its
+    // track, in one of the formats of exportFlight()
+    function shareFlight(flight, format) {
+        const isTrack = (format === "igc")
+        if (page.shareData(page.exportFlight(flight, format), format, flight.suggestedFilename(),
+                           isTrack ? qsTr("Track data could not be read.") : qsTr("No data to export."))) {
+            if (isTrack)
+                Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Track shared") : qsTr("Track exported"))
+            else
+                Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Flight shared") : qsTr("Flight exported"))
+        }
+    }
+
+    // Saves (Android) a single flight, or its track, in one of the formats
+    // of exportFlight()
+    function saveFlight(flight, format) {
+        page.saveData(page.exportFlight(flight, format), format, flight.suggestedFilename(),
+                      format === "igc" ? qsTr("Track data could not be read.") : qsTr("No data to export."), false)
+    }
+
     // Called by main.qml for system Back (Android) and Escape (desktop) before
     // it pops the page. In selection mode, Back leaves selection mode, like the
     // X in the header. Returns true if the key was handled.
@@ -250,55 +284,25 @@ Page {
                     MenuSeparator {}
 
                     // Formats in submenus, as in the route editor
-                    AutoSizingMenu {
+                    ExportFormatMenu {
                         title: Global.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
                         enabled: page.hasActionTarget
 
-                        MenuItem {
-                            text: qsTr("… to ForeFlight CSV file")
-                            onTriggered: {
-                                headerMenuX.close()
-                                PlatformAdaptor.vibrateBrief()
-                                highlighted = false
-                                page.shareFlights("csv")
-                            }
-                        }
-
-                        MenuItem {
-                            text: qsTr("… to Flight Log JSON file")
-                            onTriggered: {
-                                headerMenuX.close()
-                                PlatformAdaptor.vibrateBrief()
-                                highlighted = false
-                                page.shareFlights("json")
-                            }
+                        onChosen: format => {
+                            headerMenuX.close()
+                            page.shareFlights(format)
                         }
                     }
 
-                    AutoSizingMenu {
+                    ExportFormatMenu {
                         id: headerSaveMenu
 
                         title: qsTr("Save…")
                         enabled: page.hasActionTarget
 
-                        MenuItem {
-                            text: qsTr("… to ForeFlight CSV file")
-                            onTriggered: {
-                                headerMenuX.close()
-                                PlatformAdaptor.vibrateBrief()
-                                highlighted = false
-                                page.saveFlights("csv")
-                            }
-                        }
-
-                        MenuItem {
-                            text: qsTr("… to Flight Log JSON file")
-                            onTriggered: {
-                                headerMenuX.close()
-                                PlatformAdaptor.vibrateBrief()
-                                highlighted = false
-                                page.saveFlights("json")
-                            }
+                        onChosen: format => {
+                            headerMenuX.close()
+                            page.saveFlights(format)
                         }
                     }
 
@@ -385,26 +389,10 @@ Page {
                     shareFormatMenu.open()
                 }
 
-                AutoSizingMenu {
+                ExportFormatMenu {
                     id: shareFormatMenu
 
-                    MenuItem {
-                        text: qsTr("… to ForeFlight CSV file")
-                        onTriggered: {
-                            PlatformAdaptor.vibrateBrief()
-                            highlighted = false
-                            page.shareFlights("csv")
-                        }
-                    }
-
-                    MenuItem {
-                        text: qsTr("… to Flight Log JSON file")
-                        onTriggered: {
-                            PlatformAdaptor.vibrateBrief()
-                            highlighted = false
-                            page.shareFlights("json")
-                        }
-                    }
+                    onChosen: format => page.shareFlights(format)
                 }
             },
 
@@ -419,26 +407,10 @@ Page {
                     saveFormatMenu.open()
                 }
 
-                AutoSizingMenu {
+                ExportFormatMenu {
                     id: saveFormatMenu
 
-                    MenuItem {
-                        text: qsTr("… to ForeFlight CSV file")
-                        onTriggered: {
-                            PlatformAdaptor.vibrateBrief()
-                            highlighted = false
-                            page.saveFlights("csv")
-                        }
-                    }
-
-                    MenuItem {
-                        text: qsTr("… to Flight Log JSON file")
-                        onTriggered: {
-                            PlatformAdaptor.vibrateBrief()
-                            highlighted = false
-                            page.saveFlights("json")
-                        }
-                    }
+                    onChosen: format => page.saveFlights(format)
                 }
             },
 
@@ -744,81 +716,27 @@ Page {
                         }
                     }
 
-                    AutoSizingMenu {
+                    ExportFormatMenu {
                         title: Global.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
+                        formats: ["csv", "json", "igc"]
+                        igcEnabled: flightRow.flight.hasTrack
 
-                        MenuItem {
-                            text: qsTr("… to ForeFlight CSV file")
-                            onTriggered: {
-                                cptMenu.close()
-                                PlatformAdaptor.vibrateBrief()
-                                if (page.shareData(FlightLog.exportToForeFlight([flightRow.flight.uuidString]), "csv",
-                                                   flightRow.flight.suggestedFilename(), qsTr("No data to export."))) {
-                                    Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Flight shared") : qsTr("Flight exported"))
-                                }
-                            }
-                        }
-
-                        MenuItem {
-                            text: qsTr("… to Flight Log JSON file")
-                            onTriggered: {
-                                cptMenu.close()
-                                PlatformAdaptor.vibrateBrief()
-                                if (page.shareData(FlightLog.exportToJSON([flightRow.flight.uuidString]), "json",
-                                                   flightRow.flight.suggestedFilename(), qsTr("No data to export."))) {
-                                    Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Flight shared") : qsTr("Flight exported"))
-                                }
-                            }
-                        }
-
-                        MenuItem {
-                            text: qsTr("… to IGC file")
-                            enabled: flightRow.flight.hasTrack
-                            onTriggered: {
-                                cptMenu.close()
-                                PlatformAdaptor.vibrateBrief()
-                                if (page.shareData(FlightLog.exportToIGC(flightRow.flight.uuidString), "igc",
-                                                   flightRow.flight.suggestedFilename(), qsTr("Track data could not be read."))) {
-                                    Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Track shared") : qsTr("Track exported"))
-                                }
-                            }
+                        onChosen: format => {
+                            cptMenu.close()
+                            page.shareFlight(flightRow.flight, format)
                         }
                     }
 
-                    AutoSizingMenu {
+                    ExportFormatMenu {
                         id: rowSaveMenu
 
                         title: qsTr("Save…")
+                        formats: ["csv", "json", "igc"]
+                        igcEnabled: flightRow.flight.hasTrack
 
-                        MenuItem {
-                            text: qsTr("… to ForeFlight CSV file")
-                            onTriggered: {
-                                cptMenu.close()
-                                PlatformAdaptor.vibrateBrief()
-                                page.saveData(FlightLog.exportToForeFlight([flightRow.flight.uuidString]), "csv",
-                                              flightRow.flight.suggestedFilename(), qsTr("No data to export."), false)
-                            }
-                        }
-
-                        MenuItem {
-                            text: qsTr("… to Flight Log JSON file")
-                            onTriggered: {
-                                cptMenu.close()
-                                PlatformAdaptor.vibrateBrief()
-                                page.saveData(FlightLog.exportToJSON([flightRow.flight.uuidString]), "json",
-                                              flightRow.flight.suggestedFilename(), qsTr("No data to export."), false)
-                            }
-                        }
-
-                        MenuItem {
-                            text: qsTr("… to IGC file")
-                            enabled: flightRow.flight.hasTrack
-                            onTriggered: {
-                                cptMenu.close()
-                                PlatformAdaptor.vibrateBrief()
-                                page.saveData(FlightLog.exportToIGC(flightRow.flight.uuidString), "igc",
-                                              flightRow.flight.suggestedFilename(), qsTr("Track data could not be read."), false)
-                            }
+                        onChosen: format => {
+                            cptMenu.close()
+                            page.saveFlight(flightRow.flight, format)
                         }
                     }
 

@@ -738,7 +738,22 @@ offset (`FlightLogEntryEditor.qml:249-255`) and the UTC formatting
 
 ### 26. The format menus exist six times
 
-- [ ] Open
+- [x] Done.
+  - The new component `ExportFormatMenu` (`src/qml/items`) lists the
+    formats of its property `formats` and emits `chosen(format)`. It serves
+    as a submenu and as a menu of its own. `igcEnabled` greys out
+    "… to IGC file" for a flight without a track.
+  - The texts keep the translation context `FlightLogPage`
+    (`qsTranslate`), so the existing translations still apply.
+  - The rows call the new page functions `shareFlight()` and
+    `saveFlight()`, the counterparts of `shareFlights()` and
+    `saveFlights()` for a single flight.
+  - Checked on the desktop against the old code, by a driver that opens all
+    menus and chooses every entry: same entries, enabled states, sizes,
+    German texts, dialogs, toasts, selection handling and exported files.
+    Checked in the Android emulator: share and save from the header, the
+    selection and the rows, IGC greyed out without a track, Back closes
+    only the submenu.
 
 The entries "… to ForeFlight CSV file", "… to Flight Log JSON file" and
 "… to IGC file" appear in six menus: header share and save (lines 246-296),

@@ -222,27 +222,35 @@ public:
 
     /*! \brief Setter function for property of the same name
      *
+     *  The milliseconds of @p dt are dropped, see toTheSecond().
+     *
      *  @param dt Property offBlockTime
      */
-    void setOffBlockTime(const QDateTime& dt) { m_offBlockTime = dt; }
+    void setOffBlockTime(const QDateTime& dt) { m_offBlockTime = toTheSecond(dt); }
 
     /*! \brief Setter function for property of the same name
+     *
+     *  The milliseconds of @p dt are dropped, see toTheSecond().
      *
      *  @param dt Property startTime
      */
-    void setStartTime(const QDateTime& dt) { m_startTime = dt; }
+    void setStartTime(const QDateTime& dt) { m_startTime = toTheSecond(dt); }
 
     /*! \brief Setter function for property of the same name
+     *
+     *  The milliseconds of @p dt are dropped, see toTheSecond().
      *
      *  @param dt Property landingTime
      */
-    void setLandingTime(const QDateTime& dt) { m_landingTime = dt; }
+    void setLandingTime(const QDateTime& dt) { m_landingTime = toTheSecond(dt); }
 
     /*! \brief Setter function for property of the same name
      *
+     *  The milliseconds of @p dt are dropped, see toTheSecond().
+     *
      *  @param dt Property onBlockTime
      */
-    void setOnBlockTime(const QDateTime& dt) { m_onBlockTime = dt; }
+    void setOnBlockTime(const QDateTime& dt) { m_onBlockTime = toTheSecond(dt); }
 
     /*! \brief Setter function for property of the same name
      *
@@ -429,6 +437,25 @@ public:
      *  @returns True if both flights are equal
      */
     [[nodiscard]] auto operator==(const Flightlog::Flight& other) const -> bool;
+
+    /*! \brief A time without its milliseconds
+     *
+     *  The four times of a flight are kept to the second. The flight log
+     *  stores them in this precision (Qt::ISODate), and so do the exports. A
+     *  flight then equals its stored copy, before and after a restart of the
+     *  app. The automatic detection delivers times with milliseconds.
+     *
+     *  @param dt A time, in any time zone, or an invalid time
+     *  @returns @p dt without its milliseconds, in the same time zone; an
+     *  invalid @p dt is returned as it is
+     */
+    [[nodiscard]] static auto toTheSecond(const QDateTime& dt) -> QDateTime
+    {
+        if (!dt.isValid()) {
+            return dt;
+        }
+        return dt.addMSecs(-dt.time().msec());
+    }
 
 private:
     QString m_departureICAO;

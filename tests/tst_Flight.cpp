@@ -40,6 +40,11 @@ private slots:
     // timeSummary(): the line with date and times in the list of flights
     void timeSummary_data();
     void timeSummary();
+
+    // The setters of the four times drop the milliseconds
+    void timesAreKeptToTheSecond_data();
+    void timesAreKeptToTheSecond();
+    void timesEqualTheirStoredText();
 };
 
 
@@ -140,6 +145,75 @@ void tst_Flight::timeSummary()
     flight.setLandingTime(landing);
 
     QCOMPARE(flight.timeSummary(), expected);
+}
+
+
+void tst_Flight::timesAreKeptToTheSecond_data()
+{
+    QTest::addColumn<QDateTime>("time");
+    QTest::addColumn<QDateTime>("expected");
+
+    const auto utc = QTimeZone(QTimeZone::UTC);
+    const auto ahead = QTimeZone::fromSecondsAheadOfUtc(2 * 3600);
+    const auto behind = QTimeZone::fromSecondsAheadOfUtc(-(5 * 3600 + 30 * 60));
+    const auto local = QTimeZone(QTimeZone::LocalTime);
+
+    QTest::newRow("UTC") << QDateTime({2026, 12, 12}, {10, 5, 17, 483}, utc) << QDateTime({2026, 12, 12}, {10, 5, 17}, utc);
+    QTest::newRow("no milliseconds") << QDateTime({2026, 12, 12}, {10, 5, 17}, utc) << QDateTime({2026, 12, 12}, {10, 5, 17}, utc);
+    QTest::newRow("1 ms") << QDateTime({2026, 12, 12}, {10, 5, 17, 1}, utc) << QDateTime({2026, 12, 12}, {10, 5, 17}, utc);
+    QTest::newRow("last millisecond of the day")
+        << QDateTime({2026, 12, 31}, {23, 59, 59, 999}, utc) << QDateTime({2026, 12, 31}, {23, 59, 59}, utc);
+    QTest::newRow("zone ahead of UTC") << QDateTime({2026, 6, 1}, {0, 0, 0, 500}, ahead) << QDateTime({2026, 6, 1}, {0, 0, 0}, ahead);
+    QTest::newRow("zone behind UTC, half hour")
+        << QDateTime({2026, 6, 1}, {23, 59, 59, 750}, behind) << QDateTime({2026, 6, 1}, {23, 59, 59}, behind);
+    QTest::newRow("local time") << QDateTime({2026, 7, 1}, {12, 0, 30, 250}, local) << QDateTime({2026, 7, 1}, {12, 0, 30}, local);
+    QTest::newRow("before 1970") << QDateTime({1965, 5, 1}, {10, 0, 50, 500}, utc) << QDateTime({1965, 5, 1}, {10, 0, 50}, utc);
+    QTest::newRow("invalid") << QDateTime() << QDateTime();
+}
+
+
+void tst_Flight::timesAreKeptToTheSecond()
+{
+    QFETCH(QDateTime, time);
+    QFETCH(QDateTime, expected);
+
+    Flight flight;
+    flight.setOffBlockTime(time);
+    flight.setStartTime(time);
+    flight.setLandingTime(time);
+    flight.setOnBlockTime(time);
+
+    for (const auto& result : {flight.offBlockTime(), flight.startTime(), flight.landingTime(), flight.onBlockTime()}) {
+        QCOMPARE(result.isValid(), expected.isValid());
+        if (!expected.isValid()) {
+            continue;
+        }
+        QCOMPARE(result, expected);
+        QCOMPARE(result.time().msec(), 0);
+        // Same time zone, same date and time of day
+        QCOMPARE(result.timeRepresentation(), expected.timeRepresentation());
+        QCOMPARE(result.date(), expected.date());
+        QCOMPARE(result.time(), expected.time());
+    }
+
+    // Static, for other callers
+    QCOMPARE(Flight::toTheSecond(time), expected);
+}
+
+
+void tst_Flight::timesEqualTheirStoredText()
+{
+    // The flight log stores times as text in Qt::ISODate. A time with
+    // milliseconds, as from the automatic detection, reads back equal.
+    const auto detected = QDateTime({2026, 12, 12}, {10, 5, 17, 483}, QTimeZone::UTC);
+    QVERIFY(QDateTime::fromString(detected.toString(Qt::ISODate), Qt::ISODate) != detected);
+
+    Flight flight;
+    flight.setStartTime(detected);
+    flight.setLandingTime(detected.addMSecs(3'600'999));
+    for (const auto& time : {flight.startTime(), flight.landingTime()}) {
+        QCOMPARE(QDateTime::fromString(time.toUTC().toString(Qt::ISODate), Qt::ISODate), time);
+    }
 }
 
 

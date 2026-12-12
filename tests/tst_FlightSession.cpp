@@ -134,13 +134,13 @@ public:
     void fix(int seconds, double speedKN, double heightFT, double distanceM = 0.0)
     {
         FlightDetector::Input input;
-        input.timestamp = at(seconds);
+        input.timestamp = at(seconds).addMSecs(msecs);
         input.coordinate = EDTF.coordinate.atDistanceAndAzimuth(distanceM, 0.0);
         input.groundSpeed = Units::Speed::fromKN(speedKN);
         input.altitudeAMSL = Units::Distance::fromM(EDTF.coordinate.altitude()) + Units::Distance::fromFT(heightFT);
         input.coordinate.setAltitude(input.altitudeAMSL.toM());
         input.altitudeAGL = Units::Distance::fromFT(heightFT);
-        host.now = at(seconds);
+        host.now = input.timestamp;
         session->processFix(input, input.altitudeAMSL);
     }
 
@@ -208,6 +208,9 @@ public:
         }
         return QJsonDocument::fromJson(file.readAll()).object();
     }
+
+    // Milliseconds added to the time of every fix, see fix()
+    int msecs {0};
 
     QTemporaryDir dir;
     Host host;
@@ -290,6 +293,7 @@ private slots:
     void flightInProgressIsAnnounced();
     void noteOfTheFlightInProgress();
     void touchAndGoIsCounted();
+    void timesOfADetectedFlightAreKeptToTheSecond();
     void twoFlightsGetTwoEntries();
     void takeoffPhaseWithoutTakeoffLeavesNothing();
     void flightEndedByHand();
@@ -524,6 +528,33 @@ void tst_FlightSession::touchAndGoIsCounted()
     QCOMPARE(w.host.log.size(), 1);
     QCOMPARE(w.host.log[0].landingCount(), 2);
     QCOMPARE(w.host.log[0].landingTime(), at(500));
+}
+
+
+void tst_FlightSession::timesOfADetectedFlightAreKeptToTheSecond()
+{
+    // Fixes whose times have milliseconds, as from a GPS receiver. The
+    // flight log stores times to the second; the flight that the session
+    // writes is in that precision from the start, so that it equals its
+    // stored copy.
+    World w;
+    w.msecs = 483;
+    w.takeOff();
+    QCOMPARE(w.state(), FlightDetector::InFlight);
+    QCOMPARE(w.host.log.size(), 1);
+    QCOMPARE(w.host.log[0].startTime(), at(10));
+    QCOMPARE(w.host.log[0].startTime().time().msec(), 0);
+
+    // After a restart the flight is resumed and completed
+    w.fix(300, 100, 3000, 15000);
+    w.restart();
+    QCOMPARE(w.state(), FlightDetector::InFlight);
+    w.land(1200);
+    QCOMPARE(w.state(), FlightDetector::Idle);
+    QCOMPARE(w.host.log.size(), 1);
+    QCOMPARE(w.host.log[0].startTime(), at(10));
+    QCOMPARE(w.host.log[0].landingTime(), at(1200));
+    QCOMPARE(w.host.log[0].landingTime().time().msec(), 0);
 }
 
 

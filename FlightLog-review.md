@@ -966,11 +966,21 @@ confirmation text for the flight in progress.
       the name becomes a comma; an empty name leaves the column empty.
     - The aircraft ID is the callsign without surrounding spaces, in upper
       case, in both tables. The log keeps the callsign as typed.
-- [ ] **Pilot name:** flights from automatic detection never get one, so the
+- [x] **Pilot name:** flights from automatic detection never get one, so the
   IGC header has no pilot. A default pilot name in the settings would help.
-- [ ] **Milliseconds:** times are stored with `Qt::ISODate`, which drops
+  - Not done, by decision: the name of the pilot has legal weight, so the app
+    does not fill it in automatically, at least for now. The user enters it
+    in the editor.
+- [x] **Milliseconds:** times are stored with `Qt::ISODate`, which drops
   milliseconds (verified by probe). A flight differs from itself after a
   restart by less than a second; nothing depends on it today.
+  - Done. The setters of the four times of `Flight` drop the milliseconds
+    (`Flight::toTheSecond()`), so every copy of a flight, in the session, the
+    model, the database and the exports, holds its times to the second, in
+    the time zone it was given. The storage format is unchanged. Tests: the
+    setters in several time zones and before 1970, the text round trip of
+    the database, and a detected flight with fixes at .483 s, across a
+    restart.
 - [ ] **Locked database:** when another process holds a lock on the database,
   every write waits 5 s (the default busy timeout of Qt's SQLite driver)
   before it fails, and the app does not respond during that time. Seen in a

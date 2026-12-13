@@ -89,6 +89,19 @@ end
 platform :android do
   desc "Build Android Binary"
   lane :build do
+    # androiddeployqt is called with "--sign" and no arguments, so it takes the
+    # keystore and its passwords from these environment variables. Check them
+    # here, before the build, instead of failing only at the packaging step.
+    missing = %w[QT_ANDROID_KEYSTORE_PATH QT_ANDROID_KEYSTORE_ALIAS
+                 QT_ANDROID_KEYSTORE_STORE_PASS QT_ANDROID_KEYSTORE_KEY_PASS]
+              .select { |variable| ENV[variable].to_s.empty? }
+    unless missing.empty?
+      UI.user_error!("Please set #{missing.join(', ')} to sign the Android packages " \
+                     "(they are defined in ~/.bashrc, which zsh does not read)")
+    end
+    keystore = ENV['QT_ANDROID_KEYSTORE_PATH']
+    UI.user_error!("QT_ANDROID_KEYSTORE_PATH=#{keystore}: file not found") unless File.file?(keystore)
+
     # Clean up previous builds
     FileUtils.rm_rf('../build/build-android-release')
     FileUtils.rm_rf('../build/enroute.apk')

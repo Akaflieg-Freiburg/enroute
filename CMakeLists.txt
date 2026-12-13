@@ -171,3 +171,10 @@ add_subdirectory(generatedSources)
 add_subdirectory(metadata)
 add_subdirectory(packaging)
 add_subdirectory(src)
+
+# Unit tests, on the desktop platforms only
+option(BUILD_TESTING "Build the unit tests" ON)
+if(BUILD_TESTING AND NOT (CMAKE_SYSTEM_NAME STREQUAL "Android" OR CMAKE_SYSTEM_NAME STREQUAL "iOS"))
+    enable_testing()
+    add_subdirectory(tests)
+endif()

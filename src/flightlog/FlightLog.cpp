@@ -19,94 +19,30 @@
  ***************************************************************************/
 
 #include <QDateTime>
-#include <QFile>
 #include <QGeoPath>
-#include <QRegularExpression>
 #include <QSet>
-#include <QTimeZone>
+#include <QStandardPaths>
 
-#ifdef Q_OS_ANDROID
-#include <QJniObject>
-#include <QCoreApplication>
-#include <QPermissions>
-#include "platform/PlatformAdaptor.h"
-#endif
-
-#ifdef Q_OS_IOS
-#include "ios/ObjCAdapter.h"
-#endif
+#include <limits>
 
 #include "GlobalObject.h"
 #include "GlobalSettings.h"
 #include "fileFormats/DataFileAbstract.h"
 #include "geomaps/GeoMapProvider.h"
 #include "geomaps/Waypoint.h"
-#include "flightlog/AirplaneFlightDetector.h"
+#include "flightlog/FlightDetector.h"
 #include "flightlog/FlightLog.h"
+#include "flightlog/FlightLogBackground.h"
 #include "flightlog/FlightLogExportForeFlight.h"
 #include "flightlog/FlightLogExportJSON.h"
 #include "flightlog/FlightLogStorage.h"
 #include "flightlog/FlightRecorder.h"
+#include "flightlog/FlightSession.h"
+#include "navigation/Navigator.h"
 #include "positioning/PositionProvider.h"
 
 using namespace Qt::Literals::StringLiterals;
 
-#ifdef Q_OS_ANDROID
-namespace {
-
-// Notification IDs — must match FlightLogService.NOTIFICATION_ID_* Java constants.
-constexpr jint NOTIFICATION_ID_EVENT  = 1002;
-constexpr jint NOTIFICATION_ID_NO_GPS = 1004;
-
-void postAndroidNotification(jint id, const QString& title, const QString& message)
-{
-    QJniObject context = QNativeInterface::QAndroidApplication::context();
-    QJniObject::callStaticMethod<void>(
-        "de/akaflieg_freiburg/enroute/FlightLogService",
-        "postNotification",
-        "(Landroid/content/Context;ILjava/lang/String;Ljava/lang/String;)V",
-        context.object(),
-        id,
-        QJniObject::fromString(title).object<jstring>(),
-        QJniObject::fromString(message).object<jstring>());
-}
-
-void cancelAndroidNotification(jint id)
-{
-    QJniObject context = QNativeInterface::QAndroidApplication::context();
-    QJniObject::callStaticMethod<void>(
-        "de/akaflieg_freiburg/enroute/FlightLogService",
-        "cancelNotification",
-        "(Landroid/content/Context;I)V",
-        context.object(),
-        id);
-}
-
-// Returns true if the service runs or is starting, false if Android does not
-// allow it (no location permission on Android 14+, or app in the background).
-bool startFlightLogService()
-{
-    QJniObject context = QNativeInterface::QAndroidApplication::context();
-    auto started = QJniObject::callStaticMethod<jboolean>(
-        "de/akaflieg_freiburg/enroute/FlightLogService",
-        "start",
-        "(Landroid/content/Context;)Z",
-        context.object());
-    return started != 0U;
-}
-
-void stopFlightLogService()
-{
-    QJniObject context = QNativeInterface::QAndroidApplication::context();
-    QJniObject::callStaticMethod<void>(
-        "de/akaflieg_freiburg/enroute/FlightLogService",
-        "stop",
-        "(Landroid/content/Context;)V",
-        context.object());
-}
-
-} // namespace
-#endif
 
 
 //
@@ -116,8 +52,12 @@ void stopFlightLogService()
 Flightlog::FlightLog::FlightLog(QObject *parent)
     : GlobalObject(parent)
     , m_model(new FlightLogModel(this))
-    , m_recorder(std::make_unique<FlightRecorder>(this))
+    , m_recorder(std::make_unique<FlightRecorder>(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + u"/tracks"_s, this))
     , m_storage(std::make_unique<FlightLogStorage>(this))
+    // The cast is made here because FlightSession::Host is a private base
+    , m_session(std::make_unique<FlightSession>(static_cast<FlightSession::Host*>(this), m_recorder.get(), &FlightLog::lookupAirfield,
+                                                QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), this))
+    , m_background(std::make_unique<FlightLogBackground>(this))
 {
     connect(m_storage.get(), &FlightLogStorage::saveError, this, &FlightLog::saveError);
 
@@ -129,13 +69,32 @@ Flightlog::FlightLog::FlightLog(QObject *parent)
 
     load();
 
-    // Create the default detector (airplane mode)
-    m_detector = new AirplaneFlightDetector(this);
-    connectDetector(m_detector);
+    // Takeoff and landing, as the session reports them. The session writes
+    // the flights to the log; what is left to do here is to tell the pilot
+    // and to choose what the map shows.
+    connect(m_session.get(), &FlightSession::detectionStateChanged, this, &FlightLog::onDetectionStateChanged);
+    connect(m_session.get(), &FlightSession::flightInProgressChanged, this, &FlightLog::flightInProgressUuidChanged);
+    connect(m_session.get(), &FlightSession::takeoffDetected, this, &FlightLog::onTakeoffDetected);
+    connect(m_session.get(), &FlightSession::flightCompleted, this, &FlightLog::onFlightCompleted);
+    connect(m_session.get(), &FlightSession::landingDetected, this, &FlightLog::onLandingDetected);
+    connect(m_session.get(), &FlightSession::trackNotSaved, this, [this](const QString& departureICAO) {
+        emit saveError(tr("The GPS track of the flight from %1 could not be saved. The flight is in the log without a track.").arg(departureICAO));
+    });
+    connect(m_session.get(), &FlightSession::flightNotSaved, this, [this](const QString& departureICAO, const QString& reason) {
+        if (departureICAO.isEmpty()) {
+            emit saveError(tr("The flight could not be saved in the flight log. "
+                              "The app keeps the flight and tries again to save it. Reason: %1")
+                               .arg(reason));
+        } else {
+            emit saveError(tr("The flight from %1 could not be saved in the flight log. "
+                              "The app keeps the flight and tries again to save it. Reason: %2")
+                               .arg(departureICAO, reason));
+        }
+    });
 
     // Forward live track updates to the map when no saved track is selected
     connect(m_recorder.get(), &FlightRecorder::trackGeoPathChanged, this, [this]() {
-        if (m_displayedTrackFile.isEmpty()) {
+        if (m_displayedTrackUuid.isNull()) {
             emit displayedTrackPathChanged();
         }
     });
@@ -153,61 +112,24 @@ void Flightlog::FlightLog::deferredInitialization()
     connect(GlobalObject::globalSettings(), &GlobalSettings::autoFlightDetectionChanged,
             this, [this]() { onAutoFlightDetectionChanged(true); });
 
-    // Forward GlobalSettings NOTIFY signals so FlightLog property bindings
-    // stay consistent regardless of who writes the underlying setting.
+    // The settings decide whether the live track is shown, see
+    // displayedTrackPath().
     connect(GlobalObject::globalSettings(), &GlobalSettings::trackRecordingChanged,
-            this, [this]() {
-                emit trackRecordingChanged();
-                emit displayedTrackPathChanged();
-            });
+            this, &Flightlog::FlightLog::displayedTrackPathChanged);
     connect(GlobalObject::globalSettings(), &GlobalSettings::showCurrentFlightTraceChanged,
-            this, [this]() {
-                emit showCurrentFlightTraceChanged();
-                emit displayedTrackPathChanged();
-            });
+            this, &Flightlog::FlightLog::displayedTrackPathChanged);
 
-#ifdef Q_OS_IOS
-    connect(GlobalObject::positionProvider(), &Positioning::PositionProvider::backgroundLocationUnavailable,
-            this, [this]() {
-                emit backgroundLocationUnavailable(
-                    tr("Automatic flight detection may stop working once the app is in the "
-                       "background. Please grant \"Always\" location access to this app in the "
-                       "system Settings."));
-            });
-#endif
+    // What it takes to go on detecting flights while the app is in the
+    // background
+    m_background->initialize();
+    connect(m_background.get(), &FlightLogBackground::backgroundLocationUnavailable,
+            this, &FlightLog::backgroundLocationUnavailable);
 
-#ifdef Q_OS_ANDROID
-    // After a 30-second grace period, post a notification if auto-detection is
-    // on but still no position data (e.g. GPS disabled, no traffic receiver).
-    m_noGPSTimer.setInterval(30000);
-    m_noGPSTimer.setSingleShot(true);
-    connect(&m_noGPSTimer, &QTimer::timeout, this, [this]() {
-        if (!GlobalObject::globalSettings()->autoFlightDetection()) {
-            return;
-        }
-        if (GlobalObject::positionProvider()->receivingPositionInfo()) {
-            return;
-        }
-        postAndroidNotification(NOTIFICATION_ID_NO_GPS,
-            tr("No Position Data"),
-            tr("Automatic flight detection is active but no GPS or traffic receiver data is being received. Enable Location Service."));
-    });
+    // Store flights that could not be saved at their landing
+    m_session->loadUnsavedFlights();
 
-    connect(GlobalObject::positionProvider(), &Positioning::PositionProvider::receivingPositionInfoChanged,
-            this, &Flightlog::FlightLog::onReceivingPositionInfoChanged);
-
-    // Retry starting the foreground service whenever the window regains focus:
-    // the user may have granted location access in the meantime, in the
-    // startup permission dialog, in our own dialog, or in the system settings.
-    // The window focus also covers multi-window mode, where Qt's application
-    // state does not change around a dialog.
-    connect(GlobalObject::platformAdaptor(), &Platform::PlatformAdaptor_Abstract::windowFocusGained,
-            this, [this]() {
-                if (GlobalObject::globalSettings()->autoFlightDetection()) {
-                    updateForegroundService(false);
-                }
-            });
-#endif
+    // Take up a flight that was in progress when the app ended
+    m_session->resumeFlightInProgress();
 
     // If auto-detection was already enabled (persisted setting), start the service now.
     // Do not show a permission dialog here: main.qml requests location access at
@@ -224,26 +146,26 @@ void Flightlog::FlightLog::deferredInitialization()
 
 auto Flightlog::FlightLog::displayedTrackUuid() const -> QString
 {
-    if (m_displayedTrackFile.isEmpty()) {
+    if (m_displayedTrackUuid.isNull()) {
         return {};
     }
-    const auto& flights = m_model->flights();
-    auto it = std::ranges::find_if(flights, [&](const Flight& f) {
-        return f.trackFile() == m_displayedTrackFile;
-    });
-    if (it == flights.end()) {
-        return {};
-    }
-    return it->uuid().toString(QUuid::WithoutBraces);
+    return m_displayedTrackUuid.toString(QUuid::WithoutBraces);
 }
 
 
 auto Flightlog::FlightLog::detectionState() const -> FlightDetector::DetectionState
 {
-    if (m_detector == nullptr) {
-        return FlightDetector::Idle;
+    return m_session->detectionState();
+}
+
+
+auto Flightlog::FlightLog::flightInProgressUuid() const -> QString
+{
+    const auto uuid = m_session->flightInProgress();
+    if (uuid.isNull()) {
+        return {};
     }
-    return m_detector->detectionState();
+    return uuid.toString(QUuid::WithoutBraces);
 }
 
 
@@ -251,104 +173,51 @@ auto Flightlog::FlightLog::detectionState() const -> FlightDetector::DetectionSt
 // CRUD operations
 //
 
-bool Flightlog::FlightLog::addFlight(const Flightlog::Flight& flight)
+bool Flightlog::FlightLog::save(const Flightlog::Flight& flight)
 {
-    // The UUID is the key of a flight, in the list and in the database:
-    // upsert() below would overwrite a stored flight with the same UUID, and
-    // the list would show two entries until the next start. Changes to a
-    // flight that is in the log go through updateFlight().
-    if (m_model->row(flight.uuid()) >= 0) {
-        return false;
-    }
-
+    // The UUID is the key of a flight, in the list and in the database.
+    // storeFlight() replaces the flight with this UUID, or adds the flight
+    // if the log has none.
     auto f = flight;
     resolveCoordinates(f);
-    // Persist first. upsert() emits saveError() on failure; do not publish a
-    // flight that would silently vanish on the next start.
-    if (!m_storage->upsert(f)) {
+    return storeFlight(f, nullptr);
+}
+
+
+auto Flightlog::FlightLog::findFlight(const QUuid& uuid) const -> std::optional<Flight>
+{
+    const auto row = m_model->row(uuid);
+    if (row < 0) {
+        return {};
+    }
+    return m_model->flights().at(row);
+}
+
+
+auto Flightlog::FlightLog::storeFlight(const Flight& flight, QString* error) -> bool
+{
+    const auto row = m_model->row(flight.uuid());
+    auto f = flight;
+    if (row < 0) {
+        resolveCoordinates(f);
+    }
+    // Persist first: do not publish a flight, or a change, that would
+    // silently vanish on the next start.
+    if (!m_storage->upsert(f, error)) {
         return false;
     }
-    m_model->add(f);
+    if (row < 0) {
+        m_model->add(f);
+    } else {
+        m_model->replace(row, f);
+    }
     return true;
-}
-
-void Flightlog::FlightLog::setTrackRecording(bool enabled)
-{
-    auto* settings = GlobalObject::globalSettings();
-    if (settings != nullptr) {
-        settings->setTrackRecording(enabled);
-    }
-    // Signal forwarded via GlobalSettings::trackRecordingChanged connection
-}
-
-bool Flightlog::FlightLog::trackRecording() const
-{
-    auto* settings = GlobalObject::globalSettings();
-    if (settings != nullptr) {
-        return settings->trackRecording();
-    }
-    return true; // default
-}
-
-void Flightlog::FlightLog::setShowCurrentFlightTrace(bool enabled)
-{
-    auto* settings = GlobalObject::globalSettings();
-    if (settings != nullptr) {
-        settings->setShowCurrentFlightTrace(enabled);
-    }
-    // Signal forwarded via GlobalSettings::showCurrentFlightTraceChanged connection
-}
-
-bool Flightlog::FlightLog::showCurrentFlightTrace() const
-{
-    auto* settings = GlobalObject::globalSettings();
-    if (settings != nullptr) {
-        return settings->showCurrentFlightTrace();
-    }
-    return true; // default
 }
 
 
 bool Flightlog::FlightLog::removeFlight(const QString& uuid)
 {
-    const auto id = QUuid::fromString(uuid);
-    if (id.isNull()) {
-        return false;
-    }
-    const auto row = m_model->row(id);
-    if (row < 0) {
-        return false;
-    }
-
-    // A copy: the side effects below must not change the model behind its back
-    auto flight = m_model->flights().at(row);
-
-    // Persist first. If the database row cannot be removed, keep the flight
-    // and its track file: a leftover file is harmless, but a database row
-    // pointing to a deleted file would resurrect a trackless flight on the
-    // next start. remove() has already emitted saveError().
-    if (!m_storage->remove(id)) {
-        return false;
-    }
-
-    // If this flight's track is currently displayed, hide it first
-    if (!m_displayedTrackFile.isEmpty()
-        && flight.trackFile() == m_displayedTrackFile) {
-        hideTrack();
-    }
-
-    // If the in-progress flight is being removed, reset tracking
-    if (flight.uuid() == m_currentFlightUuid) {
-        m_currentFlightUuid = {};
-        if (m_detector != nullptr && m_detector->detectionState() != FlightDetector::Idle) {
-            m_detector->resetDetection();
-        }
-        m_recorder->clearTrack();
-    }
-
-    m_recorder->removeTrack(flight);
-    m_model->remove(row);
-    return true;
+    return removeFlights({uuid});
 }
 
 
@@ -369,8 +238,11 @@ bool Flightlog::FlightLog::removeFlights(const QStringList& uuids)
         return false;
     }
 
-    // Persist first; see removeFlight() for the rationale. removeMany() is
-    // transactional and has already emitted saveError() on failure.
+    // Persist first. If the database rows cannot be removed, keep the
+    // flights and their track files: a leftover file is harmless, but a
+    // database row pointing to a deleted file would resurrect a trackless
+    // flight on the next start. removeMany() is transactional and has
+    // already emitted saveError() on failure.
     if (!m_storage->removeMany(removedIds)) {
         return false;
     }
@@ -381,17 +253,19 @@ bool Flightlog::FlightLog::removeFlights(const QStringList& uuids)
         if (row < 0) {
             continue;
         }
+        // A copy: the side effects below must not change the model behind
+        // its back
         auto flight = m_model->flights().at(row);
-        if (!m_displayedTrackFile.isEmpty() && flight.trackFile() == m_displayedTrackFile) {
+
+        // If this flight's track is currently displayed, hide it first
+        if (flight.uuid() == m_displayedTrackUuid) {
             hideTrack();
         }
-        if (flight.uuid() == m_currentFlightUuid) {
-            m_currentFlightUuid = {};
-            if (m_detector != nullptr && m_detector->detectionState() != FlightDetector::Idle) {
-                m_detector->resetDetection();
-            }
-            m_recorder->clearTrack();
-        }
+
+        // If this is the flight in progress, the session stops following
+        // it. If the landing of the flight is still waiting to be saved, the
+        // session gives it up.
+        m_session->giveUpFlight(id);
         m_recorder->removeTrack(flight);
         m_model->remove(row);
     }
@@ -406,18 +280,14 @@ bool Flightlog::FlightLog::clearFlights()
     if (flights.isEmpty()) {
         return false;
     }
-    // Persist first; see removeFlight() for the rationale.
+    // Persist first; see removeFlights() for the rationale.
     if (!m_storage->removeAll()) {
         return false;
     }
     hideTrack();
-    if (m_detector != nullptr && m_detector->detectionState() != FlightDetector::Idle) {
-        m_detector->resetDetection();
-    }
-    if (!m_currentFlightUuid.isNull()) {
-        m_currentFlightUuid = {};
-        m_recorder->clearTrack();
-    }
+    // The flight in progress and the flights that are waiting to be saved
+    // go with the log, so that none of them comes back into the cleared log
+    m_session->giveUpAllFlights();
     for (auto& flight : flights) {
         m_recorder->removeTrack(flight);
     }
@@ -426,175 +296,19 @@ bool Flightlog::FlightLog::clearFlights()
 }
 
 
-
-bool Flightlog::FlightLog::updateFlight(const QString& uuid, const Flightlog::Flight& flight)
-{
-    const auto row = m_model->row(QUuid::fromString(uuid));
-    if (row < 0) {
-        return false;
-    }
-
-    const auto f = applyEdits(m_model->flights().at(row), flight);
-
-    // Persist first; see addFlight() for the rationale.
-    if (!m_storage->upsert(f)) {
-        return false;
-    }
-    m_model->replace(row, f);
-    return true;
-}
-
-
-// Parse a date entered by the user. Returns an invalid QDate unless the text
-// is a valid calendar date in yyyy-MM-dd format.
-static auto parseDate(const QString& text) -> QDate
-{
-    static const QRegularExpression pattern(u"^(\\d{4})-(\\d{2})-(\\d{2})$"_s);
-    const auto match = pattern.match(text.trimmed());
-    if (!match.hasMatch()) {
-        return {};
-    }
-    return QDate(match.captured(1).toInt(), match.captured(2).toInt(), match.captured(3).toInt());
-}
-
-
-// Parse a time entered by the user. Returns an invalid QTime unless the text
-// is a valid time of day in HH:mm, H:mm, HHmm or Hmm format.
-static auto parseTime(const QString& text) -> QTime
-{
-    static const QRegularExpression pattern(u"^(\\d{1,2}):?(\\d{2})$"_s);
-    const auto match = pattern.match(text.trimmed());
-    if (!match.hasMatch()) {
-        return {};
-    }
-    return QTime(match.captured(1).toInt(), match.captured(2).toInt());
-}
-
-
-// Editors show and deliver times with a resolution of one minute. If the
-// edited time is the original time cut to the full minute, then the user did
-// not change it, and the original time is kept, seconds included.
-static auto keepSeconds(const QDateTime& original, const QDateTime& edited) -> QDateTime
-{
-    if (!original.isValid() || !edited.isValid()) {
-        return edited;
-    }
-    auto fullMinute = original.toUTC();
-    fullMinute.setTime(QTime(fullMinute.time().hour(), fullMinute.time().minute()));
-    return (fullMinute == edited) ? original : edited;
-}
-
-
-auto Flightlog::FlightLog::applyEdits(const Flightlog::Flight& original, const Flightlog::Flight& edited) -> Flightlog::Flight
-{
-    // Start from the original, so that the fields that cannot be edited
-    // (identity, track file, coordinates) are kept by default.
-    auto f = original;
-
-    // Only clear a coordinate when its ICAO code actually changes, so
-    // resolveCoordinates() below re-derives it from the new code. If the
-    // code is unchanged, the coordinate is left exactly as it was — this is
-    // what protects a real GPS-derived coordinate (from automatic detection
-    // or the "End Flight" button) from being replaced by an ICAO-based
-    // approximation just because some other field was edited.
-    if (edited.departureICAO() != original.departureICAO()) {
-        f.setDepartureCoordinate({});
-    }
-    if (edited.arrivalICAO() != original.arrivalICAO()) {
-        f.setArrivalCoordinate({});
-    }
-
-    f.setDepartureICAO(edited.departureICAO());
-    f.setArrivalICAO(edited.arrivalICAO());
-    f.setOffBlockTime(keepSeconds(original.offBlockTime(), edited.offBlockTime()));
-    f.setStartTime(keepSeconds(original.startTime(), edited.startTime()));
-    f.setLandingTime(keepSeconds(original.landingTime(), edited.landingTime()));
-    f.setOnBlockTime(keepSeconds(original.onBlockTime(), edited.onBlockTime()));
-    f.setPilotName(edited.pilotName());
-    f.setAircraftCallsign(edited.aircraftCallsign());
-    f.setComments(edited.comments());
-    f.setLandingCount(edited.landingCount());
-
-    resolveCoordinates(f);
-    return f;
-}
-
-
-auto Flightlog::FlightLog::createFlight(
-    const QString& departureICAO,
-    const QString& arrivalICAO,
-    const QString& date,
-    const QString& offBlockTimeStr,
-    const QString& startTimeStr,
-    const QString& landingTimeStr,
-    const QString& onBlockTimeStr,
-    const QString& pilotName,
-    const QString& aircraftCallsign,
-    const QString& comments) -> Flightlog::Flight
-{
-    Flight f;
-    f.setDepartureICAO(departureICAO);
-    f.setArrivalICAO(arrivalICAO);
-
-    // The date is the date of the start time. Place the other times around
-    // the start time, so that a flight can pass midnight UTC.
-    const auto startTime = parseDateTime(date, startTimeStr);
-    auto offBlockTime = parseDateTime(date, offBlockTimeStr);
-    auto landingTime = parseDateTime(date, landingTimeStr);
-    auto onBlockTime = parseDateTime(date, onBlockTimeStr);
-    if (startTime.isValid()) {
-        if (offBlockTime.isValid() && (offBlockTime > startTime)) {
-            offBlockTime = offBlockTime.addDays(-1);
-        }
-        if (landingTime.isValid() && (landingTime < startTime)) {
-            landingTime = landingTime.addDays(1);
-        }
-        // The landing time is less than a day after the start time, so that
-        // this loop runs twice at most.
-        const auto& arrivalTime = landingTime.isValid() ? landingTime : startTime;
-        while (onBlockTime.isValid() && (onBlockTime < arrivalTime)) {
-            onBlockTime = onBlockTime.addDays(1);
-        }
-    }
-    f.setOffBlockTime(offBlockTime);
-    f.setStartTime(startTime);
-    f.setLandingTime(landingTime);
-    f.setOnBlockTime(onBlockTime);
-    f.setPilotName(pilotName);
-    f.setAircraftCallsign(aircraftCallsign);
-    f.setComments(comments);
-    f.setLandingCount(1);
-    return f;
-}
-
-
-auto Flightlog::FlightLog::isValidDate(const QString& date) -> bool
-{
-    return parseDate(date).isValid();
-}
-
-
-auto Flightlog::FlightLog::isValidTime(const QString& time) -> bool
-{
-    return parseTime(time).isValid();
-}
-
-
-auto Flightlog::FlightLog::normalizedTime(const QString& time) -> QString
-{
-    const auto parsed = parseTime(time);
-    if (!parsed.isValid()) {
-        return time;
-    }
-    return parsed.toString(u"HH:mm"_s);
-}
-
-
 void Flightlog::FlightLog::endFlight()
 {
-    if (m_detector != nullptr) {
-        m_detector->endFlight();
+    // The flight ends now, at the current position. Without a current
+    // position, the flight gets no arrival coordinate.
+    QGeoCoordinate position;
+    auto* positionProvider = GlobalObject::positionProvider();
+    if (positionProvider != nullptr) {
+        const auto info = positionProvider->positionInfo();
+        if (info.isValid()) {
+            position = info.coordinate();
+        }
     }
+    m_session->endFlight(QDateTime::currentDateTimeUtc(), position);
 }
 
 
@@ -651,7 +365,7 @@ auto Flightlog::FlightLog::nearestAirfield(const QGeoCoordinate& position, doubl
 
 auto Flightlog::FlightLog::currentAirfield() const -> GeoMaps::Waypoint
 {
-    if (m_detector != nullptr && m_detector->detectionState() != FlightDetector::Idle) {
+    if (m_session->detectionState() != FlightDetector::Idle) {
         return {};
     }
     auto* positionProvider = GlobalObject::positionProvider();
@@ -659,10 +373,20 @@ auto Flightlog::FlightLog::currentAirfield() const -> GeoMaps::Waypoint
         return {};
     }
     const auto groundSpeed = positionProvider->positionInfo().groundSpeed();
-    if (groundSpeed.isFinite() && groundSpeed >= AirplaneFlightDetector::takeoffSpeed()) {
+    if (groundSpeed.isFinite() && groundSpeed >= takeoffSpeed()) {
         return {};
     }
     return nearestAirfield();
+}
+
+
+auto Flightlog::FlightLog::takeoffSpeed() -> Units::Speed
+{
+    const auto minSpeed = GlobalObject::navigator()->aircraft().minimumSpeed();
+    if (minSpeed.isFinite()) {
+        return minSpeed;
+    }
+    return Units::Speed::fromKMH(defaultTakeoffSpeedKMH);
 }
 
 
@@ -683,9 +407,6 @@ auto Flightlog::FlightLog::exportToIGC(const QString& uuid) const -> QByteArray
 auto Flightlog::FlightLog::flightsForUuids(const QStringList& uuids) const -> QList<Flight>
 {
     const auto& allFlights = m_model->flights();
-    if (uuids.isEmpty()) {
-        return allFlights;
-    }
     QSet<QUuid> ids;
     ids.reserve(uuids.size());
     for (const QString& uuid : uuids) {
@@ -704,30 +425,69 @@ auto Flightlog::FlightLog::flightsForUuids(const QStringList& uuids) const -> QL
 }
 
 
+auto Flightlog::FlightLog::exportToForeFlight() const -> QByteArray
+{
+    return FlightLogExportForeFlight::toCSV(m_model->flights());
+}
+
+
 auto Flightlog::FlightLog::exportToForeFlight(const QStringList& uuids) const -> QByteArray
 {
     return FlightLogExportForeFlight::toCSV(flightsForUuids(uuids));
 }
 
 
-auto Flightlog::FlightLog::exportToJSON(const QStringList& uuids) const -> QByteArray
+namespace {
+
+// The JSON export is for the exchange of flight entries. The GPS tracks are
+// not part of it, so do not name files that the receiver does not have.
+auto toJSONWithoutTracks(QList<Flightlog::Flight> flights) -> QByteArray
 {
-    return FlightLogExportJSON::toJSON(flightsForUuids(uuids));
+    for (auto& flight : flights) {
+        flight.setTrackFile({});
+    }
+    return Flightlog::FlightLogExportJSON::toJSON(flights);
+}
+
+} // namespace
+
+
+auto Flightlog::FlightLog::exportToJSON() const -> QByteArray
+{
+    return toJSONWithoutTracks(m_model->flights());
 }
 
 
-auto Flightlog::FlightLog::importFromJSON(const QString& fileName) -> QString
+auto Flightlog::FlightLog::exportToJSON(const QStringList& uuids) const -> QByteArray
 {
+    return toJSONWithoutTracks(flightsForUuids(uuids));
+}
+
+
+auto Flightlog::FlightLog::importFromJSON(const QString& fileName) -> FlightLogImportResult
+{
+    FlightLogImportResult importResult;
+
     auto file = FileFormats::DataFileAbstract::openFileURL(fileName);
     if (!file->open(QIODevice::ReadOnly)) {
-        return tr("Cannot open file: %1").arg(file->errorString());
+        importResult.m_error = tr("Cannot open file: %1").arg(file->errorString());
+        return importResult;
     }
     const auto raw = file->readAll();
     file->close();
 
-    const auto imported = FlightLogExportJSON::fromJSON(raw);
-    if (imported.isEmpty()) {
-        return tr("The file does not contain a valid flight log.");
+    auto result = FlightLogExportJSON::ReadResult::Ok;
+    const auto imported = FlightLogExportJSON::fromJSON(raw, &result);
+    switch (result) {
+    case FlightLogExportJSON::ReadResult::Ok:
+        // A flight log without flights is in order. Nothing is imported.
+        break;
+    case FlightLogExportJSON::ReadResult::NotAFlightLog:
+        importResult.m_error = tr("The file does not contain a valid flight log.");
+        return importResult;
+    case FlightLogExportJSON::ReadResult::NewerVersion:
+        importResult.m_error = tr("The file was written by a newer version of this app and cannot be imported with this version.");
+        return importResult;
     }
 
     const auto& flights = m_model->flights();
@@ -744,8 +504,9 @@ auto Flightlog::FlightLog::importFromJSON(const QString& fileName) -> QString
         }
         auto flight = importedFlight;
         // The JSON export format never includes the actual IGC track data,
-        // only metadata, so a trackFile name inherited from the exporting
-        // device's filesystem would not point to an existing file here.
+        // only metadata. A file exported by an earlier version of this app
+        // still names the track file of the exporting device, which does
+        // not exist here.
         flight.setTrackFile({});
         resolveCoordinates(flight);
         existingUuids.insert(flight.uuid());
@@ -753,32 +514,26 @@ auto Flightlog::FlightLog::importFromJSON(const QString& fileName) -> QString
     }
 
     if (newFlights.isEmpty()) {
-        return {};
+        importResult.m_message = tr("No new flights to import — already in the log");
+        return importResult;
     }
 
     if (!m_storage->upsertMany(newFlights)) {
-        // upsertMany() has already emitted saveError() with the details;
-        // returning a non-empty string here suppresses the "N flight(s)
-        // imported" success toast so the UI does not report success for an
-        // import that was not actually persisted.
-        return tr("Failed to save the imported flights to storage. Nothing was imported.");
+        // upsertMany() has already emitted saveError() with the details. The
+        // error here keeps the UI from reporting success for an import that
+        // was not actually persisted.
+        importResult.m_error = tr("Failed to save the imported flights to storage. Nothing was imported.");
+        return importResult;
     }
 
     for (const auto& flight : std::as_const(newFlights)) {
         m_model->add(flight);
     }
-    return {};
-}
-
-
-auto Flightlog::FlightLog::importedFlightsMessage(qsizetype count) -> QString
-{
-    if (count <= 0) {
-        return tr("No new flights to import — already in the log");
-    }
+    importResult.m_count = newFlights.size();
     //: Toast after a flight log import. %1 is the number of imported
     //: flights. Label form, so that the words do not depend on the number.
-    return tr("Flights imported: %1").arg(count);
+    importResult.m_message = tr("Flights imported: %1").arg(importResult.m_count);
+    return importResult;
 }
 
 
@@ -794,6 +549,11 @@ bool Flightlog::FlightLog::removeTrack(const QString& uuid)
         return false;
     }
 
+    // The recorder is writing the track file of the flight in progress
+    if (flight.uuid() == m_session->flightInProgress()) {
+        return false;
+    }
+
     // Persist the flight without its track reference first. Only then delete
     // the file, so a database failure cannot leave a row pointing to a
     // missing file. upsert() has already emitted saveError() on failure.
@@ -804,8 +564,7 @@ bool Flightlog::FlightLog::removeTrack(const QString& uuid)
     }
 
     // If this track is currently displayed, hide it first
-    if (!m_displayedTrackFile.isEmpty()
-        && flight.trackFile() == m_displayedTrackFile) {
+    if (flight.uuid() == m_displayedTrackUuid) {
         hideTrack();
     }
 
@@ -819,14 +578,24 @@ bool Flightlog::FlightLog::removeTrack(const QString& uuid)
 auto Flightlog::FlightLog::displayedTrackPath() const -> QGeoPath
 {
     // If a saved track is selected, return its cached path
-    if (!m_displayedTrackFile.isEmpty()) {
+    if (!m_displayedTrackUuid.isNull()) {
         return m_displayedTrackPath;
     }
 
     // Otherwise return the live recording track when enabled. While
     // recording is off, the recorder keeps the track recorded so far, but it
     // is not shown: it is saved at landing only if recording is on again.
-    if (!trackRecording() || !showCurrentFlightTrace()) {
+    const auto* settings = GlobalObject::globalSettings();
+    if (!settings->trackRecording() || !settings->showCurrentFlightTrace()) {
+        return {};
+    }
+
+    // The live trace is shown once the takeoff is confirmed. The recorder
+    // has points during the takeoff phase as well, but most takeoff phases
+    // end without a takeoff: a fast taxi, or a car near an airfield. Their
+    // trace would appear on the map and vanish again.
+    const auto state = detectionState();
+    if ((state != FlightDetector::InFlight) && (state != FlightDetector::LandingPhase)) {
         return {};
     }
 
@@ -854,18 +623,26 @@ bool Flightlog::FlightLog::showTrack(const QString& uuid)
     if (path.isEmpty()) {
         return false;
     }
-    m_displayedTrackPath = QGeoPath(path);
-    m_displayedTrackFile = it->trackFile();
-    emit displayedTrackPathChanged();
+    setDisplayedTrack(it->uuid(), QGeoPath(path));
     return true;
 }
 
 
 void Flightlog::FlightLog::hideTrack()
 {
-    m_displayedTrackFile.clear();
-    m_displayedTrackPath = {};
+    setDisplayedTrack({}, {});
+}
+
+
+void Flightlog::FlightLog::setDisplayedTrack(const QUuid& uuid, const QGeoPath& path)
+{
+    const bool uuidChanged = (uuid != m_displayedTrackUuid);
+    m_displayedTrackUuid = uuid;
+    m_displayedTrackPath = uuid.isNull() ? QGeoPath {} : path;
     emit displayedTrackPathChanged();
+    if (uuidChanged) {
+        emit displayedTrackUuidChanged();
+    }
 }
 
 
@@ -911,329 +688,149 @@ void Flightlog::FlightLog::load()
 }
 
 
-auto Flightlog::FlightLog::parseDateTime(const QString& date, const QString& timeStr) -> QDateTime
+//
+// What the session needs from the app, see FlightSession::Host. The methods
+// findFlight() and storeFlight() are with the CRUD operations above.
+//
+
+auto Flightlog::FlightLog::lookupAirfield(const QGeoCoordinate& position) -> std::optional<FlightDetector::Airfield>
 {
-    const auto parsedDate = parseDate(date);
-    const auto parsedTime = parseTime(timeStr);
-    if (!parsedDate.isValid() || !parsedTime.isValid()) {
+    const auto airfield = nearestAirfield(position, std::numeric_limits<double>::infinity());
+    if (!airfield.isValid()) {
         return {};
     }
-    return QDateTime(parsedDate, parsedTime, QTimeZone::UTC);
+    return FlightDetector::Airfield {airfield.shortName(), airfield.coordinate()};
 }
 
 
-//
-// Detector signal handlers
-//
-
-void Flightlog::FlightLog::connectDetector(FlightDetector* detector)
+auto Flightlog::FlightLog::detectionEnabled() const -> bool
 {
-    if (detector == nullptr) {
-        return;
-    }
-
-    connect(detector, &FlightDetector::detectionStateChanged,
-            this, &FlightLog::onDetectionStateChanged);
-    connect(detector, &FlightDetector::takeoffDetected,
-            this, &FlightLog::onTakeoffDetected);
-    connect(detector, &FlightDetector::landingDetected,
-            this, &FlightLog::onLandingDetected);
+    return GlobalObject::globalSettings()->autoFlightDetection();
 }
 
+
+auto Flightlog::FlightLog::trackRecordingEnabled() const -> bool
+{
+    return GlobalObject::globalSettings()->trackRecording();
+}
+
+
+auto Flightlog::FlightLog::aircraftName() const -> QString
+{
+    return GlobalObject::navigator()->aircraft().name();
+}
+
+
+auto Flightlog::FlightLog::currentTime() const -> QDateTime
+{
+    return QDateTime::currentDateTimeUtc();
+}
+
+
+//
+// What the session reports
+//
 
 void Flightlog::FlightLog::onDetectionStateChanged()
 {
-    if (m_detector == nullptr) {
-        return;
-    }
-    if (m_detector->detectionState() == FlightDetector::InFlight) {
-        m_displayedTrackFile.clear();
-        m_displayedTrackPath = {};
+    const auto state = m_session->detectionState();
+    if ((state == FlightDetector::InFlight) && !m_displayedTrackUuid.isNull()) {
+        // From the takeoff on, the map shows the live trace instead of a
+        // saved track
+        hideTrack();
+    } else if (m_displayedTrackUuid.isNull()) {
+        // The live trace depends on the state, see displayedTrackPath()
         emit displayedTrackPathChanged();
     }
+    m_background->setDetectorIdle(state == FlightDetector::Idle);
     emit detectionStateChanged();
 }
 
 
-void Flightlog::FlightLog::onTakeoffDetected(const QString& departureICAO,
-                                              const QGeoCoordinate& departureCoordinate,
-                                              const QDateTime& startTime,
-                                              const QString& aircraftCallsign)
+void Flightlog::FlightLog::onTakeoffDetected(const QString& /*departureICAO*/, const QDateTime& startTime)
 {
-    auto timeStr = startTime.toUTC().time().toString(u"HH:mm"_s);
-    Flight flight;
-    flight.setDepartureICAO(departureICAO);
-    flight.setDepartureCoordinate(departureCoordinate);
-    flight.setStartTime(startTime);
-    flight.setAircraftCallsign(aircraftCallsign);
-
-    // Add the preliminary flight entry so it appears in the list immediately.
-    // If it cannot be saved, addFlight() has emitted saveError(). The flight
-    // is then kept in m_takeoffFlight, and onLandingDetected() tries again.
-    addFlight(flight);
-
-    // Track which flight is in progress by its stable UUID
-    m_currentFlightUuid = flight.uuid();
-    m_takeoffFlight = flight;
-
-#ifdef Q_OS_ANDROID
-    // Post a notification with sound so the pilot knows takeoff was detected,
-    // even if the app is in the background.
-    auto title = tr("Takeoff Detected");
-    auto message = tr("Departed %1 at %2 UTC").arg(
-        departureICAO.isEmpty() ? tr("unknown") : departureICAO,
-        timeStr);
-    postAndroidNotification(NOTIFICATION_ID_EVENT, title, message);
-#endif
-
-#ifdef Q_OS_IOS
-    ObjCAdapter::postNotification(
-        tr("Takeoff Detected"),
-        tr("Departed %1 at %2 UTC").arg(
-            departureICAO.isEmpty() ? tr("unknown") : departureICAO,
-            timeStr));
-#endif
-
-    emit takeoffDetected(timeStr);
+    emit takeoffDetected(startTime.toUTC().time().toString(u"HH:mm"_s));
 }
 
 
-void Flightlog::FlightLog::onLandingDetected(const QString& arrivalICAO,
-                                                const QGeoCoordinate& arrivalCoordinate,
-                                                const QDateTime& landingTime,
-                                                int landingCount)
+void Flightlog::FlightLog::onFlightCompleted(const QUuid& uuid, const QString& trackFile, const QGeoPath& trackPath)
 {
-    auto timeStr = landingTime.toUTC().time().toString(u"HH:mm"_s);
-    // Complete the in-progress flight by UUID lookup. It is not in the list
-    // if it could not be saved at takeoff; then complete the flight as
-    // created at takeoff, and try to add it now.
-    const auto row = m_model->row(m_currentFlightUuid);
-    const bool savedAtTakeoff = row >= 0;
-    if (savedAtTakeoff
-        || (!m_currentFlightUuid.isNull() && m_takeoffFlight.uuid() == m_currentFlightUuid)) {
-        auto flight = savedAtTakeoff ? m_model->flights().at(row) : m_takeoffFlight;
-        if (!arrivalICAO.isEmpty()) {
-            flight.setArrivalICAO(arrivalICAO);
-        }
-        if (arrivalCoordinate.isValid()) {
-            flight.setArrivalCoordinate(arrivalCoordinate);
-        }
-        flight.setLandingTime(landingTime);
-        flight.setLandingCount(landingCount);
-
-        // Save the track from the recorder to an IGC file, then always
-        // clear it — even when recording was off — so no stale points
-        // linger in RAM or remain visible on the map.
-        if (trackRecording()) {
-            if (m_recorder->saveTrack(flight)) {
-                // Cache the geo path for map display, then free recorder RAM
-                m_displayedTrackPath = m_recorder->trackGeoPath();
-                m_displayedTrackFile = m_displayedTrackPath.path().isEmpty() ? QString{} : flight.trackFile();
-            } else {
-                emit saveError(tr("The GPS track of the flight from %1 could not be saved. The flight is in the log without a track.").arg(flight.departureICAO()));
-            }
-        }
-        m_recorder->clearTrack();
-        // Persist first, see addFlight(). On failure, saveError() has been
-        // emitted, and the list is unchanged.
-        if (savedAtTakeoff) {
-            if (m_storage->upsert(flight)) {
-                // The start time is unchanged, so the flight keeps its row
-                m_model->replace(row, flight);
-            }
-        } else {
-            addFlight(flight);
-        }
+    // Keep on the map what the pilot has seen there during the flight: if
+    // the live trace was shown, show the saved track from now on. If the
+    // live trace was not shown, do not make a line appear at the landing;
+    // the pilot can show the track from the flight log page. Show the track
+    // only if the list has the flight with this track file, so that the
+    // track on the map belongs to an entry from which the pilot can hide it.
+    const auto row = m_model->row(uuid);
+    if (GlobalObject::globalSettings()->showCurrentFlightTrace()
+        && !trackPath.path().isEmpty()
+        && (row >= 0)
+        && (m_model->flights().at(row).trackFile() == trackFile)) {
+        setDisplayedTrack(uuid, trackPath);
+    } else {
         emit displayedTrackPathChanged();
     }
+}
 
-    // Flight recording is complete
-    m_currentFlightUuid = {};
 
-    emit landingDetected(timeStr);
-
-#ifdef Q_OS_ANDROID
-    // Post a notification with sound so the pilot knows landing was detected.
-    auto title = tr("Landing Detected");
-    auto message = tr("Landed %1 at %2 UTC").arg(
-        arrivalICAO.isEmpty() ? tr("unknown") : arrivalICAO,
-        timeStr);
-    postAndroidNotification(NOTIFICATION_ID_EVENT, title, message);
-#endif
-
-#ifdef Q_OS_IOS
-    ObjCAdapter::postNotification(
-        tr("Landing Detected"),
-        tr("Landed %1 at %2 UTC").arg(
-            arrivalICAO.isEmpty() ? tr("unknown") : arrivalICAO,
-            timeStr));
-#endif
+void Flightlog::FlightLog::onLandingDetected(const QString& /*arrivalICAO*/, const QDateTime& landingTime)
+{
+    emit landingDetected(landingTime.toUTC().time().toString(u"HH:mm"_s));
 }
 
 
 //
-// Position update delegation
+// Position updates and settings
 //
 
 void Flightlog::FlightLog::onPositionUpdated()
 {
-    // Only run auto-detection if the setting is enabled
-    if (!GlobalObject::globalSettings()->autoFlightDetection()) {
-        // If detection was in progress when disabled, reset state
-        if (m_detector != nullptr && m_detector->detectionState() != FlightDetector::Idle) {
-            m_detector->resetDetection();
-        }
+    const auto info = GlobalObject::positionProvider()->positionInfo();
+    if (!GlobalObject::globalSettings()->autoFlightDetection() || !info.isValid()) {
+        // There is no fix to hand over: detection is off, or there is no
+        // position, or the position is too old. The session is called all
+        // the same: if detection is off, it resets a detector that is not
+        // idle.
+        m_session->processFix({});
         return;
     }
 
-    if (m_detector == nullptr) {
-        return;
-    }
-
-    auto info = GlobalObject::positionProvider()->positionInfo();
-
-    // Update the recorder first so the current position is committed to the
-    // open leg before the detector can emit landingDetected and clear it.
-    // This ordering is correct regardless of whether the landingDetected
-    // connection is direct or queued.
-    if (trackRecording()) {
-        auto pressAlt = GlobalObject::positionProvider()->pressureAltitude();
-        m_recorder->processPositionUpdate(m_detector->detectionState(), info, pressAlt);
-    }
-
-    m_detector->processPositionUpdate(info);
+    // The session does not see the position provider, see FlightSession.
+    // Hand it the fix, and the minimum speed of the current aircraft.
+    m_session->processFix({.timestamp = info.timestamp(),
+                           .coordinate = info.coordinate(),
+                           .groundSpeed = info.groundSpeed(),
+                           .altitudeAMSL = info.trueAltitudeAMSL(),
+                           .altitudeAGL = info.trueAltitudeAGL(),
+                           .minimumSpeed = GlobalObject::navigator()->aircraft().minimumSpeed()},
+                          GlobalObject::positionProvider()->pressureAltitude());
 }
 
 
-// userInitiated is only used on Android, see updateForegroundService().
-void Flightlog::FlightLog::onAutoFlightDetectionChanged([[maybe_unused]] bool userInitiated)
+// userInitiated is only used on Android, see FlightLogBackground.
+void Flightlog::FlightLog::onAutoFlightDetectionChanged(bool userInitiated)
 {
-#ifdef Q_OS_IOS
-    // Request local notification permission when the user first enables
-    // automatic flight detection. The system shows the dialog at most once;
-    // subsequent calls are no-ops if permission was already granted or denied.
-    if (GlobalObject::globalSettings()->autoFlightDetection()) {
-        ObjCAdapter::requestNotificationPermission();
-    }
-    GlobalObject::positionProvider()->setBackgroundUpdates(
-        u"flightlog"_s,
-        GlobalObject::globalSettings()->autoFlightDetection());
-#endif
+    // First, what the platform needs for detection in the background. On
+    // iOS, background location updates are set up before positioning starts.
+    m_background->onAutoFlightDetectionChanged(userInitiated);
 
     // Ensure the satellite GPS source is running whenever auto-detection is
-    // enabled. QML calls startUpdates() on Component.onCompleted, but if the
-    // process was killed and restarted by the Android foreground service
-    // (START_STICKY) the QML engine may not re-execute that handler.
-    // Calling startUpdates() here guarantees GPS flows into the detector
-    // regardless of whether the UI is visible.
+    // enabled, without relying on the UI. QML starts it when the location
+    // permission is known (Global.qml); detection must not depend on the
+    // order in which the two happen. Calling startUpdates() more than once
+    // does no harm.
     if (GlobalObject::globalSettings()->autoFlightDetection()) {
         GlobalObject::positionProvider()->startUpdates();
-    } else {
-        // Detection was just disabled. Reset the detector's own state machine
-        // so it doesn't stay stuck in InFlight/LandingPhase — otherwise a
-        // later endFlight() call would still pass the detector's guard and
-        // emit landingDetected for a flight m_currentFlightUuid (cleared
-        // below) can no longer identify.
-        if (m_detector != nullptr && m_detector->detectionState() != FlightDetector::Idle) {
-            m_detector->resetDetection();
-        }
-
-        // If a flight was being recorded, discard the in-memory GPS track so
-        // it doesn't appear frozen on the map or bleed into the next flight.
-        // The flight entry itself (with its start time) is kept in the log —
-        // the pilot can edit it manually.
-        if (!m_currentFlightUuid.isNull()) {
-            m_recorder->clearTrack();
-            m_currentFlightUuid = {};
-            if (m_displayedTrackFile.isEmpty()) {
-                // Was showing the live trace — tell the map it's gone
-                emit displayedTrackPathChanged();
-            }
-        }
-    }
-
-#ifdef Q_OS_ANDROID
-    bool enabled = GlobalObject::globalSettings()->autoFlightDetection();
-
-    updateForegroundService(userInitiated);
-
-    // Manage the "no GPS" warning notification.
-    if (enabled && !GlobalObject::positionProvider()->receivingPositionInfo()) {
-        // Start grace-period timer — notification fires only if GPS doesn't
-        // arrive within 30 seconds (avoids false alarm at startup).
-        m_noGPSTimer.start();
-    } else {
-        // Detection disabled or GPS already available: stop any pending timer
-        // and cancel an existing notification.
-        m_noGPSTimer.stop();
-        cancelAndroidNotification(NOTIFICATION_ID_NO_GPS);
-    }
-#endif
-}
-
-
-#ifdef Q_OS_ANDROID
-void Flightlog::FlightLog::updateForegroundService(bool userInitiated)
-{
-    if (!GlobalObject::globalSettings()->autoFlightDetection()) {
-        if (m_foregroundServiceRunning) {
-            stopFlightLogService();
-            m_foregroundServiceRunning = false;
-        }
         return;
     }
 
-    // FlightLogService.start() decides whether Android allows the service.
-    // It returns at once if the service already runs.
-    m_foregroundServiceRunning = startFlightLogService();
-    if (m_foregroundServiceRunning) {
-        // Location access may have been granted just now, outside the QML
-        // LocationPermission object, whose status change would otherwise
-        // restart satellite positioning. startUpdates() is idempotent.
-        GlobalObject::positionProvider()->startUpdates();
-        return;
-    }
-
-    // Startup and focus changes stay silent; see deferredInitialization().
-    if (!userInitiated) {
-        return;
-    }
-
-    // The user just switched detection on, but Android does not allow the
-    // service, typically because location permission is missing. Ask for it.
-    // Use the same settings as the QML LocationPermission in Global.qml.
-    // Decide by the outcome of start(), not by the status Qt reports: Qt
-    // reports "approximate only" as denied for a precise request, but
-    // approximate location suffices for the service.
-    QLocationPermission permission;
-    permission.setAccuracy(QLocationPermission::Precise);
-    permission.setAvailability(QLocationPermission::WhenInUse);
-    qApp->requestPermission(permission, this, [this]() {
-        if (!GlobalObject::globalSettings()->autoFlightDetection()) {
-            return;
-        }
-        updateForegroundService(false);
-        if (!m_foregroundServiceRunning) {
-            emit backgroundLocationUnavailable(
-                tr("Automatic flight detection needs access to the device location "
-                   "to keep running while the app is in the background. Please grant "
-                   "location access to this app in the system settings."));
-        }
-    });
-}
-
-
-void Flightlog::FlightLog::onReceivingPositionInfoChanged(bool receiving)
-{
-    if (receiving) {
-        // Position arrived — stop the timer and clear any existing warning.
-        m_noGPSTimer.stop();
-        cancelAndroidNotification(NOTIFICATION_ID_NO_GPS);
-    } else {
-        // Position lost — start the grace-period timer if auto-detection is on.
-        if (GlobalObject::globalSettings()->autoFlightDetection()) {
-            m_noGPSTimer.start();
-        }
+    // Detection was just disabled. The session resets the detector. If a
+    // flight was in progress, it discards the track recorded so far and
+    // stops following the flight.
+    const bool flightWasInProgress = !m_session->flightInProgress().isNull();
+    m_session->stopDetection();
+    if (flightWasInProgress && m_displayedTrackUuid.isNull()) {
+        // Was showing the live trace — tell the map it's gone
+        emit displayedTrackPathChanged();
     }
 }
-#endif

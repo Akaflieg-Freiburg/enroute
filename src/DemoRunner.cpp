@@ -733,7 +733,7 @@ void DemoRunner::runSmokeTest()
     if (flightLogEnabled)
     {
         // The flights have fixed identities, so that repeated smoke tests do
-        // not fill the log: FlightLog::addFlight() ignores a flight whose
+        // not fill the log: FlightLog::save() replaces a flight whose
         // identity is in the log already.
         Flightlog::Flight flightA(QUuid(u"{5fd1a6c2-7b0e-4a53-9a44-000000000001}"_s));
         flightA.setDepartureICAO(u"EDTF"_s);
@@ -745,8 +745,8 @@ void DemoRunner::runSmokeTest()
         Flightlog::Flight flightB(QUuid(u"{5fd1a6c2-7b0e-4a53-9a44-000000000002}"_s));
         flightB.setDepartureICAO(u"EDFE"_s);
         flightB.setStartTime(QDateTime(QDate(2026, 1, 11), QTime(9, 30), QTimeZone::UTC));
-        GlobalObject::flightLog()->addFlight(flightA);
-        GlobalObject::flightLog()->addFlight(flightB);
+        GlobalObject::flightLog()->save(flightA);
+        GlobalObject::flightLog()->save(flightB);
     }
     delay(2s);
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Fixed an issue on Android where the moving map stayed blank when the app
+  was stored on an SD card that the device uses as internal storage. (#702)
+
+
 ## [3.5.16] - 2026-11-15
 
 ### Fixed

@@ -24,7 +24,6 @@
 
 #include <QGeoPath>
 #include <QQmlEngine>
-#include <QTimer>
 #include <QUuid>
 #include <QVariant>
 
@@ -32,27 +31,88 @@
 #include "flightlog/Flight.h"
 #include "flightlog/FlightDetector.h"
 #include "flightlog/FlightLogModel.h"
+#include "flightlog/FlightSession.h"
 #include "geomaps/Waypoint.h"
 
 using namespace Qt::Literals::StringLiterals;
 
 namespace Flightlog {
 
+class FlightLogBackground;
 class FlightLogStorage;
 class FlightRecorder;
 
-/*! \brief Flight log manager with pluggable automatic flight detection
+/*! \brief Result of an import of flights into the flight log
+ *
+ *  This is what FlightLog::importFromJSON() returns.
+ */
+class FlightLogImportResult
+{
+    Q_GADGET
+    QML_VALUE_TYPE(flightLogImportResult)
+
+    /*! \brief Translated error message
+     *
+     *  Empty if the import succeeded. An import that finds no new flights in
+     *  the file is a success.
+     */
+    Q_PROPERTY(QString error READ error)
+
+    /*! \brief Number of flights that the import added to the log
+     *
+     *  Zero if the import failed.
+     */
+    Q_PROPERTY(qsizetype count READ count)
+
+    /*! \brief Translated message that tells the user what a successful import did
+     *
+     *  The number of flights is shown in label form ("Flights imported: 3"),
+     *  so that the words do not depend on it. Empty if the import failed.
+     */
+    Q_PROPERTY(QString message READ message)
+
+public:
+    /*! \brief Getter function for property of the same name
+     *
+     *  @returns Property error
+     */
+    [[nodiscard]] auto error() const -> QString { return m_error; }
+
+    /*! \brief Getter function for property of the same name
+     *
+     *  @returns Property count
+     */
+    [[nodiscard]] auto count() const -> qsizetype { return m_count; }
+
+    /*! \brief Getter function for property of the same name
+     *
+     *  @returns Property message
+     */
+    [[nodiscard]] auto message() const -> QString { return m_message; }
+
+private:
+    friend class FlightLog;
+
+    QString m_error;
+    qsizetype m_count {0};
+    QString m_message;
+};
+
+/*! \brief Flight log manager with automatic flight detection
  *
  *  This class manages a persistent list of flight log entries and provides
- *  CRUD operations for flights. Automatic takeoff/landing detection is
- *  delegated to a FlightDetector subclass, which can be swapped at runtime
- *  to support different types of flying (e.g. powered aircraft, paragliders).
+ *  CRUD operations for flights. The automatic recording of flights is
+ *  delegated to a FlightSession: it runs the FlightDetector, whose rules are
+ *  made for powered aircraft, and writes the flights that the detector finds
+ *  to the log. This class is the host of the session, see
+ *  FlightSession::Host; it tells the pilot about takeoffs and landings and
+ *  chooses the track that the map shows.
  *
- *  The detection state is forwarded from the active FlightDetector and
- *  exposed to QML via the detectionState property.
+ *  The detection state is forwarded from the FlightSession and exposed to
+ *  QML via the detectionState property.
  */
 
-class FlightLog : public GlobalObject
+class FlightLog : public GlobalObject, private FlightSession::Host
 {
     Q_OBJECT
     QML_ELEMENT
@@ -110,6 +170,8 @@ public:
      *
      *  Returns the geo path of the selected saved track, or the live
      *  recording track if in flight and no saved track is selected.
+     *  The live track is shown from the confirmed takeoff on, and then
+     *  includes the takeoff roll; it is not shown during the takeoff phase.
      *  Empty when no track is displayed.
      */
     Q_PROPERTY(QGeoPath displayedTrackPath READ displayedTrackPath NOTIFY displayedTrackPathChanged)
@@ -117,52 +179,44 @@ public:
 
     /*! \brief UUID of the flight whose track is displayed, or empty string if none
      *
-     *  Computed from the displayed track file. Returns an empty string when showing
-     *  the live track or no track.
+     *  This is the flight whose saved track is on the map. Returns an empty
+     *  string when showing the live track or no track.
      */
-    Q_PROPERTY(QString displayedTrackUuid READ displayedTrackUuid NOTIFY displayedTrackPathChanged)
+    Q_PROPERTY(QString displayedTrackUuid READ displayedTrackUuid NOTIFY displayedTrackUuidChanged)
     [[nodiscard]] auto displayedTrackUuid() const -> QString;
 
-    /*! \brief Whether GPS track recording is enabled
+    /*! \brief UUID of the flight in progress, or empty string if none
      *
-     *  When true, the recorder captures track points during flight
-     *  and saves them as IGC files on landing. Default is true.
+     *  This is the flight whose landing the app is waiting for, from the
+     *  confirmed takeoff to the landing. The flight cannot be edited then:
+     *  the landing would overwrite the edit, or the edit the landing.
+     *  Removing the flight stops its recording.
      */
-    Q_PROPERTY(bool trackRecording READ trackRecording WRITE setTrackRecording NOTIFY trackRecordingChanged)
-    [[nodiscard]] auto trackRecording() const -> bool;
-    void setTrackRecording(bool enabled);
-
-    /*! \brief Whether the live trace of the current flight is shown on map
-     *
-     *  When true and trackRecording is true, the current in-memory live
-     *  track is exposed through displayedTrackPath while no saved track is
-     *  selected. Default is true.
-     */
-    Q_PROPERTY(bool showCurrentFlightTrace READ showCurrentFlightTrace WRITE setShowCurrentFlightTrace NOTIFY showCurrentFlightTraceChanged)
-    [[nodiscard]] auto showCurrentFlightTrace() const -> bool;
-    void setShowCurrentFlightTrace(bool enabled);
+    Q_PROPERTY(QString flightInProgressUuid READ flightInProgressUuid NOTIFY flightInProgressUuidChanged)
+    [[nodiscard]] auto flightInProgressUuid() const -> QString;
 
 
     //
     // Methods
     //
 
-    /*! \brief Add a new flight to the log
+    /*! \brief Save a flight in the log
      *
-     *  The flight is prepended (newest first). Coordinates are resolved
-     *  from the ICAO codes if possible.
+     *  The UUID identifies a flight in the log. If the log contains a flight
+     *  with the UUID of @p flight, that flight is replaced by @p flight.
+     *  Otherwise @p flight is added to the log.
      *
-     *  The UUID identifies a flight in the log. If the log already contains
-     *  a flight with the UUID of the given flight, this method does nothing.
-     *  Use updateFlight() to change a flight that is in the log.
+     *  A coordinate that is missing in @p flight is looked up in the maps by
+     *  the code of its airfield, if possible; see resolveCoordinates(). The
+     *  flight editor delivers the flight for this method, see
+     *  FlightEditor::result.
      *
-     *  @param flight The flight to add
+     *  @param flight The flight to save
      *
-     *  @returns True if the flight log was changed. False if there was nothing
-     *  to do, or if the change could not be stored; in the latter case
-     *  saveError() has been emitted.
+     *  @returns True if the flight was saved. False if it could not be
+     *  stored; saveError() has been emitted then, and the log is unchanged.
      */
-    Q_INVOKABLE bool addFlight(const Flightlog::Flight& flight);
+    Q_INVOKABLE bool save(const Flightlog::Flight& flight);
 
     /*! \brief Remove a flight from the log by UUID
      *
@@ -202,131 +256,22 @@ public:
      */
     Q_INVOKABLE bool clearFlights();
 
-    /*! \brief Update an existing flight in the log
+    /*! \brief Look up the coordinates that a flight is missing
      *
-     *  The flight that is stored is applyEdits() of the flight in the log
-     *  and @p flight. See there for the rules, in particular for times and
-     *  coordinates.
+     *  Sets the departure and the arrival coordinate of the flight to the
+     *  position that the maps have for its airfield. A coordinate that the
+     *  flight already has is left alone: it may come from a real GPS fix
+     *  (automatic flight detection, or the "End Flight" button), which is
+     *  more trustworthy than the charted position of the airfield. A
+     *  coordinate whose airfield is not in the maps stays invalid.
      *
-     *  @param uuid UUID of the flight to update (with or without braces)
-     *  @param flight The updated flight data
-     *
-     *  @returns True if the flight log was changed. False if there was nothing
-     *  to do, or if the change could not be stored; in the latter case
-     *  saveError() has been emitted.
+     *  @param flight The flight
      */
-    Q_INVOKABLE bool updateFlight(const QString& uuid, const Flightlog::Flight& flight);
-
-    /*! \brief Create a Flight value from individual field strings
-     *
-     *  This factory method is intended for QML use, where constructing
-     *  a Q_GADGET value type with all properties is cumbersome.
-     *
-     *  The date and time strings are interpreted as UTC. A time that
-     *  isValidTime() rejects, or any time combined with a date that
-     *  isValidDate() rejects, yields an invalid QDateTime in the Flight.
-     *  User interfaces should therefore check their input with these two
-     *  methods before calling this one.
-     *
-     *  The date is the date of the start time. The other times are placed
-     *  around the start time, so that a flight can pass midnight UTC: an
-     *  off-block time later in the day than the start time belongs to the
-     *  previous day, a landing time earlier in the day than the start time
-     *  belongs to the next day, and the on-block time is the first such time
-     *  that is not before the landing time (or the start time, if there is
-     *  no landing time). Without a valid start time, all times are on the
-     *  given date.
-     *
-     *  @param departureICAO ICAO code of departure airport
-     *  @param arrivalICAO ICAO code of arrival airport
-     *  @param date Date of the start time, in yyyy-MM-dd format
-     *  @param offBlockTimeStr Off-block time string in a format that
-     *  isValidTime() accepts, or empty
-     *  @param startTimeStr Start time string, see isValidTime()
-     *  @param landingTimeStr Landing time string, see isValidTime(), or empty
-     *  @param onBlockTimeStr On-block time string, see isValidTime(), or empty
-     *  @param pilotName Pilot name, or empty
-     *  @param aircraftCallsign Aircraft callsign (e.g. D-KEBE), or empty
-     *  @param comments Free-text comments, or empty
-     *  @returns A new Flight with the given values
-     */
-    Q_INVOKABLE static Flightlog::Flight createFlight(
-        const QString& departureICAO,
-        const QString& arrivalICAO,
-        const QString& date,
-        const QString& offBlockTimeStr,
-        const QString& startTimeStr,
-        const QString& landingTimeStr,
-        const QString& onBlockTimeStr,
-        const QString& pilotName,
-        const QString& aircraftCallsign,
-        const QString& comments);
-
-    /*! \brief Check a date string, as entered by the user
-     *
-     *  Leading and trailing whitespace is ignored.
-     *
-     *  @param date Date string
-     *  @returns True if the string is a valid calendar date in yyyy-MM-dd
-     *  format, so that createFlight() can interpret it
-     */
-    [[nodiscard]] Q_INVOKABLE static bool isValidDate(const QString& date);
-
-    /*! \brief Check a time string, as entered by the user
-     *
-     *  Leading and trailing whitespace is ignored.
-     *
-     *  @param time Time string
-     *  @returns True if the string is a valid time of day in HH:mm, H:mm,
-     *  HHmm or Hmm format, so that createFlight() can interpret it
-     */
-    [[nodiscard]] Q_INVOKABLE static bool isValidTime(const QString& time);
-
-    /*! \brief Bring a time string into the format HH:mm
-     *
-     *  Editors accept the time formats of isValidTime() while the user types,
-     *  and show the time in one format once the input is finished.
-     *
-     *  @param time Time string
-     *  @returns The time in HH:mm format if isValidTime() accepts @p time,
-     *  and @p time unchanged otherwise
-     */
-    [[nodiscard]] Q_INVOKABLE static QString normalizedTime(const QString& time);
-
-    /*! \brief Apply the result of editing to a flight
-     *
-     *  Computes the flight that results when the user edits @p original and
-     *  the editor delivers @p edited. This is what updateFlight() stores, so
-     *  that an editor can show the user the flight exactly as it will be
-     *  saved.
-     *
-     *  The fields that the user can edit are taken from @p edited: airfield
-     *  codes, the four times, pilot name, aircraft callsign, comments and
-     *  landing count. Everything else is taken from @p original, with these
-     *  rules.
-     *
-     *  - Editors work with a resolution of one minute. A time in @p edited
-     *    that equals the time in @p original, cut to the full minute, counts
-     *    as unchanged: the original time is kept, seconds included.
-     *
-     *  - A coordinate is kept as long as the code of its airfield is
-     *    unchanged. Edits to unrelated fields therefore never replace a
-     *    coordinate that came from a real GPS fix (automatic flight detection
-     *    or the "End Flight" button) with the charted position of the
-     *    airfield. If the code changes, the coordinate is discarded.
-     *
-     *  - A coordinate that is missing in the end is looked up in the maps by
-     *    the code of its airfield, if possible.
-     *
-     *  @param original The flight before editing
-     *  @param edited Flight that holds the edited fields
-     *  @returns The flight after editing, with the identity of @p original
-     */
-    [[nodiscard]] Q_INVOKABLE static Flightlog::Flight applyEdits(const Flightlog::Flight& original, const Flightlog::Flight& edited);
+    static void resolveCoordinates(Flightlog::Flight& flight);
 
     /*! \brief Manually end the current in-flight recording
      *
-     *  Delegates to the active FlightDetector. If the detector is in
+     *  Delegates to the FlightDetector. If the detector is in
      *  InFlight or LandingPhase state, it completes the flight entry with
      *  the current UTC time. Does nothing if not in InFlight or LandingPhase.
      */
@@ -362,7 +307,8 @@ public:
      *
      *  Returns nearestAirfield() for the current position, but only if the
      *  device is not flying: the flight detector is idle, and the ground
-     *  speed is unknown or below AirplaneFlightDetector::takeoffSpeed().
+     *  speed is unknown or below the takeoff speed that the flight detector
+     *  works with.
      *  The speed test also works while automatic flight detection is off,
      *  and for an aircraft without a configured minimum speed.
      *
@@ -372,7 +318,9 @@ public:
 
     /*! \brief Get IGC track content for a flight
      *
-     *  Returns the raw IGC file bytes ready for sharing.
+     *  Returns the IGC file ready for sharing: the fixes as they were
+     *  recorded, with a header that names pilot and aircraft as they are in
+     *  the flight log now. See FlightRecorder::exportToIGC().
      *  Returns an empty array if the flight has no track or the file cannot be read.
      *
      *  @param uuid UUID of the flight to export (with or without braces)
@@ -380,22 +328,46 @@ public:
      */
     [[nodiscard]] Q_INVOKABLE QByteArray exportToIGC(const QString& uuid) const;
 
+    /*! \brief Generate ForeFlight CSV content for all flights of the log
+     *
+     *  Returns the CSV bytes ready for sharing.
+     *
+     *  @returns CSV content as UTF-8, or empty if the log has no flights
+     */
+    [[nodiscard]] Q_INVOKABLE QByteArray exportToForeFlight() const;
+
     /*! \brief Generate ForeFlight CSV content for selected flights
      *
-     *  Returns the CSV bytes ready for sharing. If @p uuids is empty,
-     *  all flights are included.
+     *  Returns the CSV bytes ready for sharing. The flights are in the order
+     *  of the log, not in the order of @p uuids.
      *
-     *  @param uuids UUIDs of the flights to include; empty means all
+     *  @param uuids UUIDs of the flights to include (with or without braces).
+     *  An empty list selects no flight; use exportToForeFlight() without
+     *  argument for the whole log.
      *  @returns CSV content as UTF-8, or empty if no matching flights
      */
     [[nodiscard]] Q_INVOKABLE QByteArray exportToForeFlight(const QStringList& uuids) const;
 
-    /*! \brief Generate JSON content for selected flights
+    /*! \brief Generate JSON content for all flights of the log
      *
      *  Returns the JSON bytes ready for sharing, in the format produced by
-     *  FlightLogExportJSON. If @p uuids is empty, all flights are included.
+     *  FlightLogExportJSON.
      *
-     *  @param uuids UUIDs of the flights to include; empty means all
+     *  The export is for the exchange of flight entries, not a backup: it
+     *  contains neither the GPS tracks nor the names of the track files.
+     *
+     *  @returns JSON content, or empty if the log has no flights
+     */
+    [[nodiscard]] Q_INVOKABLE QByteArray exportToJSON() const;
+
+    /*! \brief Generate JSON content for selected flights
+     *
+     *  Like exportToJSON() without argument, for the given flights only. The
+     *  flights are in the order of the log, not in the order of @p uuids.
+     *
+     *  @param uuids UUIDs of the flights to include (with or without braces).
+     *  An empty list selects no flight; use exportToJSON() without argument
+     *  for the whole log.
      *  @returns JSON content, or empty if no matching flights
      */
     [[nodiscard]] Q_INVOKABLE QByteArray exportToJSON(const QStringList& uuids) const;
@@ -409,19 +381,10 @@ public:
      *  already carry one.
      *
      *  @param fileName Path of the file to import (a leading "file://" prefix is stripped)
-     *  @returns Empty string on success, a translated error message otherwise
+     *  @returns Result of the import: an error message, or the number of
+     *  flights that were added and a message for the user
      */
-    [[nodiscard]] Q_INVOKABLE QString importFromJSON(const QString& fileName);
-
-    /*! \brief Message that reports the result of an import
-     *
-     *  For the toast after importFromJSON(). The number is shown in label
-     *  form ("Flights imported: 3"), so that the words do not depend on it.
-     *
-     *  @param count Number of flights that the import added to the log
-     *  @returns Translated message
-     */
-    [[nodiscard]] Q_INVOKABLE static QString importedFlightsMessage(qsizetype count);
+    [[nodiscard]] Q_INVOKABLE Flightlog::FlightLogImportResult importFromJSON(const QString& fileName);
 
     /*! \brief Delete the recorded track for a flight
      *
@@ -431,7 +394,8 @@ public:
      *  @param uuid UUID of the flight whose track to delete (with or without braces)
      *
      *  @returns True if the flight log was changed. False if there was nothing
-     *  to do, or if the change could not be stored; in the latter case
+     *  to do, if the flight is in progress and its track is still being
+     *  written, or if the change could not be stored; in the latter case
      *  saveError() has been emitted.
      */
     Q_INVOKABLE bool removeTrack(const QString& uuid);
@@ -462,14 +426,21 @@ signals:
     /*! \brief Notifier signal */
     void detectionStateChanged();
 
-    /*! \brief Notifier signal for displayedTrackPath and displayedTrackIndex */
+    /*! \brief Notifier signal
+     *
+     *  Emitted also for every point that is added to the live track.
+     */
     void displayedTrackPathChanged();
 
-    /*! \brief Notifier signal */
-    void trackRecordingChanged();
+    /*! \brief Notifier signal
+     *
+     *  Emitted when the saved track of another flight, or no saved track, is
+     *  displayed. Not emitted while the live track grows.
+     */
+    void displayedTrackUuidChanged();
 
     /*! \brief Notifier signal */
-    void showCurrentFlightTraceChanged();
+    void flightInProgressUuidChanged();
 
     /*! \brief Emitted when a takeoff is detected
      *
@@ -506,10 +477,10 @@ signals:
     void backgroundLocationUnavailable(const QString& message);
 
 private slots:
-    // Process position updates — delegates to the active FlightDetector
+    // A position update: hand the fix to the session
     void onPositionUpdated();
 
-    // Handle detection state change — forwards signal
+    // The session reports a new state of the flight detector
     void onDetectionStateChanged();
 
     // Handle auto-detection setting change — manages Android foreground service.
@@ -518,88 +489,99 @@ private slots:
     // a permission dialog.
     void onAutoFlightDetectionChanged(bool userInitiated);
 
-#ifdef Q_OS_ANDROID
-    // Posted after a grace period when auto-detection is on but no position
-    // data is arriving. Cancelled when GPS resumes or detection is disabled.
-    void onReceivingPositionInfoChanged(bool receiving);
+    // The session reports a takeoff. The entry of the flight is in the log.
+    void onTakeoffDetected(const QString& departureICAO, const QDateTime& startTime);
 
-    // Start or stop the Android foreground service to match the setting.
-    // Starting fails without location permission (Android 14+). Then, if
-    // userInitiated, request the permission and explain if it is declined;
-    // otherwise stay silent and retry when the window regains focus.
-    void updateForegroundService(bool userInitiated);
-#endif
+    // The session reports that it has completed the flight in progress, and
+    // has tried to store it. Choose what the map shows from now on.
+    void onFlightCompleted(const QUuid& uuid, const QString& trackFile, const QGeoPath& trackPath);
 
-    // Handle takeoff detected by the FlightDetector
-    void onTakeoffDetected(const QString& departureICAO,
-                           const QGeoCoordinate& departureCoordinate,
-                           const QDateTime& startTime,
-                           const QString& aircraftCallsign);
-
-    // Handle landing detected by the FlightDetector
-    void onLandingDetected(const QString& arrivalICAO,
-                           const QGeoCoordinate& arrivalCoordinate,
-                           const QDateTime& landingTime,
-                           int landingCount);
+    // The session reports a landing
+    void onLandingDetected(const QString& arrivalICAO, const QDateTime& landingTime);
 
 private:
     Q_DISABLE_COPY_MOVE(FlightLog)
 
-    // Install signal connections for the given detector
-    void connectDetector(FlightDetector* detector);
+    //
+    // FlightSession::Host: what the session needs from the app
+    //
+
+    [[nodiscard]] auto findFlight(const QUuid& uuid) const -> std::optional<Flight> override;
+
+    // Write a flight to the database and then to the list. If the list has
+    // no flight with the UUID of the flight, the flight is added, with its
+    // coordinates resolved; otherwise it replaces the flight in the list.
+    // This method persists first: if the flight cannot be written, the list
+    // is unchanged, so that the list always matches what is stored.
+    //
+    // 'error' is as in FlightLogStorage::upsert(): if it is null, a failure
+    // is reported with saveError(); otherwise the caller takes over the
+    // report and finds the reason in *error.
+    //
+    // Returns true on success. Also used by this class itself.
+    auto storeFlight(const Flight& flight, QString* error) -> bool override;
+
+    [[nodiscard]] auto detectionEnabled() const -> bool override;
+    [[nodiscard]] auto trackRecordingEnabled() const -> bool override;
+    [[nodiscard]] auto aircraftName() const -> QString override;
+    [[nodiscard]] auto currentTime() const -> QDateTime override;
+
+    // The airfield nearest to a position, at any distance, as the flight
+    // detector asks for it. The detector does not look at the maps itself,
+    // see FlightDetector.
+    [[nodiscard]] static auto lookupAirfield(const QGeoCoordinate& position) -> std::optional<FlightDetector::Airfield>;
+
+    // Ground speed above which currentAirfield() takes the aircraft to be
+    // flying. This is the minimum speed of the current aircraft, or
+    // defaultTakeoffSpeedKMH if the aircraft has none configured. The flight
+    // detector has its own speeds, see FlightDetector.
+    [[nodiscard]] static auto takeoffSpeed() -> Units::Speed;
+
+    // Takeoff speed for an aircraft without configured minimum speed
+    static constexpr double defaultTakeoffSpeedKMH = 50.0;
 
     // Load flights via m_storage
     void load();
 
-    // Fill in a coordinate from its ICAO code via the GeoMapProvider, but
-    // only if the coordinate isn't already set (e.g. from a real GPS fix)
-    static void resolveCoordinates(Flight& flight);
-
-    // Collect the flights matching the given UUID strings, in log order; returns all flights if the list is empty
+    // Collect the flights matching the given UUID strings, in log order
     [[nodiscard]] auto flightsForUuids(const QStringList& uuids) const -> QList<Flight>;
-
-    // Helper to parse a date+time string to a QDateTime in UTC. Returns an
-    // invalid QDateTime unless isValidDate(date) and isValidTime(timeStr).
-    static auto parseDateTime(const QString& date, const QString& timeStr) -> QDateTime;
 
     // The flights of the log (owned by this object). Sole owner of the
     // flight list; this class persists a change before it changes the model.
     FlightLogModel* m_model {nullptr};
 
-    // UUID of the flight currently being recorded, or null if none
-    QUuid m_currentFlightUuid;
-
-    // The flight as created at takeoff. Used at landing if it is not in the
-    // list because it could not be saved at takeoff, and only if its UUID is
-    // m_currentFlightUuid.
-    Flight m_takeoffFlight;
-
-    // Filename of the flight whose saved track is displayed, or empty
-    QString m_displayedTrackFile;
+    // UUID of the flight whose saved track is displayed, or null if the
+    // live track or no track is displayed
+    QUuid m_displayedTrackUuid;
 
     // Cached geo path for the displayed saved track
     QGeoPath m_displayedTrackPath;
 
-    // The active flight detector (owned by this object)
-    FlightDetector* m_detector {nullptr};
+    // Display the saved track of the flight with the given UUID, whose geo
+    // path is 'path'. With a null UUID, display no saved track; the map then
+    // shows the live track, if there is one. Emits
+    // displayedTrackPathChanged(), and displayedTrackUuidChanged() if the
+    // UUID changes.
+    void setDisplayedTrack(const QUuid& uuid, const QGeoPath& path);
 
-    // The flight recorder (owned by this object)
+    // The flight recorder (owned by this object). The session tells it when
+    // to record; this class uses it to read and delete the tracks of stored
+    // flights, and to show the live track.
     std::unique_ptr<FlightRecorder> m_recorder;
 
     // The persistent storage backend (owned by this object)
     std::unique_ptr<FlightLogStorage> m_storage;
 
-#ifdef Q_OS_ANDROID
-    // True if the last start of the Android foreground service was accepted
-    // and stop() has not been called since. Java (FlightLogService.start())
-    // owns the actual running state; this flag only decides whether to stop.
-    bool m_foregroundServiceRunning {false};
+    // The automatic recording of flights: flight detector, flight in
+    // progress, flights that are waiting to be stored (owned by this
+    // object). Declared after m_recorder, which it uses, so that it is
+    // destroyed first.
+    std::unique_ptr<FlightSession> m_session;
 
-    // Fires after a grace period to post the "no GPS" notification. Started
-    // when auto-detection is enabled with no position data; cancelled when
-    // position arrives or auto-detection is disabled.
-    QTimer m_noGPSTimer;
-#endif
+    // What the platform needs to go on detecting flights while the app is in
+    // the background: Android foreground service, permissions, notifications
+    // (owned by this object)
+    std::unique_ptr<FlightLogBackground> m_background;
 };
 
 } // namespace Flightlog

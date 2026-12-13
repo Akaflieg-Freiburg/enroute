@@ -93,9 +93,11 @@ public:
             return false;
         }
 
-        const QScopedPropertyUpdateGroup updateGroup;
-        setCoordinate(data.coordinate);
+        // No QScopedPropertyUpdateGroup here, and the coordinate is written
+        // last; see TrafficFactor_WithPosition::updateFrom() for both
+        // (issue #704).
         TrafficFactor_Abstract::updateFrom(data.data);
+        setCoordinate(data.coordinate);
         return true;
     }
 
@@ -111,9 +113,14 @@ public:
      */
     void replaceBy(const TrafficFactorData_DistanceOnly& data)
     {
-        const QScopedPropertyUpdateGroup updateGroup;
-        setCoordinate(data.coordinate);
+        // No QScopedPropertyUpdateGroup here, see
+        // TrafficFactor_WithPosition::updateFrom() (issue #704). Every write
+        // notifies its observers at once, so write the coordinate last:
+        // TrafficFactor_Abstract::replaceBy() sets animate=false, and the GUI
+        // must see that before the coordinate changes, or the range ring
+        // glides to the new factor instead of snapping.
         TrafficFactor_Abstract::replaceBy(data.data);
+        setCoordinate(data.coordinate);
     }
 
 

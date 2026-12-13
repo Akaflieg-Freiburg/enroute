@@ -1,11 +1,19 @@
 # Changelog
 
-## [Unreleased]
+## [3.5.17] - 2026-12-13
+
+### Added
+
+- Press and hold to select several aircraft, flight routes, waypoints,
+  maps or approach charts, then remove, share or download them at once.
 
 ### Fixed
 
-- Fixed an issue on Android where the moving map stayed blank when the app
-  was stored on an SD card that the device uses as internal storage. (#702)
+- Fixed a crash with OGN traffic. (#704)
+- iOS: Fixed a crash on devices with 3 GB of memory or less. (#703)
+- Android: The moving map no longer stays blank when the app is stored on
+  an SD card that the device uses as internal storage. (#702)
+- Android: The keyboard's Enter key now works in search fields.
 
 
 ## [3.5.16] - 2026-11-15

@@ -89,34 +89,36 @@ document.addEventListener('DOMContentLoaded', codefold.init);
 <div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span><span class="preprocessor">#include &lt;QGeoCoordinate&gt;</span></div>
 <div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span><span class="preprocessor">#include &lt;QList&gt;</span></div>
 <div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span> </div>
-<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span><span class="keyword">namespace </span>Flightlog {</div>
-<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span></div>
-<div class="foldopen" id="foldopen00035" data-start="{" data-end="};">
-<div class="line"><a id="l00035" name="l00035"></a><span class="lineno"><a class="line" href="structFlightlog_1_1TrackPoint.html">   35</a></span><span class="keyword">struct </span><a class="code hl_struct" href="structFlightlog_1_1TrackPoint.html">TrackPoint</a></div>
-<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>{</div>
-<div class="line"><a id="l00038" name="l00038"></a><span class="lineno"><a class="line" href="structFlightlog_1_1TrackPoint.html#ae86f448601099ccf7881348c3fa8667d">   38</a></span>    QGeoCoordinate <a class="code hl_variable" href="structFlightlog_1_1TrackPoint.html#ae86f448601099ccf7881348c3fa8667d">coordinate</a>;</div>
-<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span></div>
-<div class="line"><a id="l00041" name="l00041"></a><span class="lineno"><a class="line" href="structFlightlog_1_1TrackPoint.html#a3fd0c6f5440033701619155a8b37c0e2">   41</a></span>    <span class="keywordtype">double</span> <a class="code hl_variable" href="structFlightlog_1_1TrackPoint.html#a3fd0c6f5440033701619155a8b37c0e2">pressureAltitude</a> {std::numeric_limits&lt;double&gt;::quiet_NaN()};</div>
-<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span></div>
-<div class="line"><a id="l00044" name="l00044"></a><span class="lineno"><a class="line" href="structFlightlog_1_1TrackPoint.html#ae42129daf00dd90725b2fd1032af39e3">   44</a></span>    QDateTime <a class="code hl_variable" href="structFlightlog_1_1TrackPoint.html#ae42129daf00dd90725b2fd1032af39e3">timestamp</a>;</div>
-<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span></div>
-<div class="foldopen" id="foldopen00050" data-start="{" data-end="}">
-<div class="line"><a id="l00050" name="l00050"></a><span class="lineno"><a class="line" href="structFlightlog_1_1TrackPoint.html#abe243adb089ead86ec30d36faaec9088">   50</a></span>    [[nodiscard]] <span class="keyword">auto</span> <a class="code hl_function" href="structFlightlog_1_1TrackPoint.html#abe243adb089ead86ec30d36faaec9088">isValid</a>() const -&gt; <span class="keywordtype">bool</span></div>
-<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>    {</div>
-<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>        <span class="keywordflow">return</span> <a class="code hl_variable" href="structFlightlog_1_1TrackPoint.html#ae86f448601099ccf7881348c3fa8667d">coordinate</a>.isValid() &amp;&amp; <a class="code hl_variable" href="structFlightlog_1_1TrackPoint.html#ae42129daf00dd90725b2fd1032af39e3">timestamp</a>.isValid();</div>
-<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span>    }</div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span><span class="preprocessor">#include &lt;limits&gt;</span></div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span> </div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span><span class="keyword">namespace </span>Flightlog {</div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span></div>
+<div class="foldopen" id="foldopen00037" data-start="{" data-end="};">
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno"><a class="line" href="structFlightlog_1_1TrackPoint.html">   37</a></span><span class="keyword">struct </span><a class="code hl_struct" href="structFlightlog_1_1TrackPoint.html">TrackPoint</a></div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>{</div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno"><a class="line" href="structFlightlog_1_1TrackPoint.html#ae86f448601099ccf7881348c3fa8667d">   40</a></span>    QGeoCoordinate <a class="code hl_variable" href="structFlightlog_1_1TrackPoint.html#ae86f448601099ccf7881348c3fa8667d">coordinate</a>;</div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span></div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno"><a class="line" href="structFlightlog_1_1TrackPoint.html#a3fd0c6f5440033701619155a8b37c0e2">   43</a></span>    <span class="keywordtype">double</span> <a class="code hl_variable" href="structFlightlog_1_1TrackPoint.html#a3fd0c6f5440033701619155a8b37c0e2">pressureAltitude</a> {std::numeric_limits&lt;double&gt;::quiet_NaN()};</div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span></div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno"><a class="line" href="structFlightlog_1_1TrackPoint.html#ae42129daf00dd90725b2fd1032af39e3">   46</a></span>    QDateTime <a class="code hl_variable" href="structFlightlog_1_1TrackPoint.html#ae42129daf00dd90725b2fd1032af39e3">timestamp</a>;</div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span></div>
+<div class="foldopen" id="foldopen00052" data-start="{" data-end="}">
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno"><a class="line" href="structFlightlog_1_1TrackPoint.html#abe243adb089ead86ec30d36faaec9088">   52</a></span>    [[nodiscard]] <span class="keyword">auto</span> <a class="code hl_function" href="structFlightlog_1_1TrackPoint.html#abe243adb089ead86ec30d36faaec9088">isValid</a>() const -&gt; <span class="keywordtype">bool</span></div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span>    {</div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span>        <span class="keywordflow">return</span> <a class="code hl_variable" href="structFlightlog_1_1TrackPoint.html#ae86f448601099ccf7881348c3fa8667d">coordinate</a>.isValid() &amp;&amp; <a class="code hl_variable" href="structFlightlog_1_1TrackPoint.html#ae42129daf00dd90725b2fd1032af39e3">timestamp</a>.isValid();</div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span>    }</div>
 </div>
-<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span>};</div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span>};</div>
 </div>
-<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span></div>
-<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span><span class="keyword">using </span>FlightTrack = QList&lt;TrackPoint&gt;;</div>
-<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span> </div>
-<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>} <span class="comment">// namespace Flightlog</span></div>
-<div class="ttc" id="astructFlightlog_1_1TrackPoint_html"><div class="ttname"><a href="structFlightlog_1_1TrackPoint.html">Flightlog::TrackPoint</a></div><div class="ttdoc">A single point along a recorded flight track.</div><div class="ttdef"><b>Definition</b> <a href="#l00035">FlightTrack.h:36</a></div></div>
-<div class="ttc" id="astructFlightlog_1_1TrackPoint_html_a3fd0c6f5440033701619155a8b37c0e2"><div class="ttname"><a href="structFlightlog_1_1TrackPoint.html#a3fd0c6f5440033701619155a8b37c0e2">Flightlog::TrackPoint::pressureAltitude</a></div><div class="ttdeci">double pressureAltitude</div><div class="ttdoc">Pressure altitude in meters, or NaN if unknown.</div><div class="ttdef"><b>Definition</b> <a href="#l00041">FlightTrack.h:41</a></div></div>
-<div class="ttc" id="astructFlightlog_1_1TrackPoint_html_abe243adb089ead86ec30d36faaec9088"><div class="ttname"><a href="structFlightlog_1_1TrackPoint.html#abe243adb089ead86ec30d36faaec9088">Flightlog::TrackPoint::isValid</a></div><div class="ttdeci">auto isValid() const -&gt; bool</div><div class="ttdoc">Check if this track point has valid data.</div><div class="ttdef"><b>Definition</b> <a href="#l00050">FlightTrack.h:50</a></div></div>
-<div class="ttc" id="astructFlightlog_1_1TrackPoint_html_ae42129daf00dd90725b2fd1032af39e3"><div class="ttname"><a href="structFlightlog_1_1TrackPoint.html#ae42129daf00dd90725b2fd1032af39e3">Flightlog::TrackPoint::timestamp</a></div><div class="ttdeci">QDateTime timestamp</div><div class="ttdoc">UTC timestamp of this fix.</div><div class="ttdef"><b>Definition</b> <a href="#l00044">FlightTrack.h:44</a></div></div>
-<div class="ttc" id="astructFlightlog_1_1TrackPoint_html_ae86f448601099ccf7881348c3fa8667d"><div class="ttname"><a href="structFlightlog_1_1TrackPoint.html#ae86f448601099ccf7881348c3fa8667d">Flightlog::TrackPoint::coordinate</a></div><div class="ttdeci">QGeoCoordinate coordinate</div><div class="ttdoc">Geographic position (latitude, longitude, and GPS altitude in meters MSL).</div><div class="ttdef"><b>Definition</b> <a href="#l00038">FlightTrack.h:38</a></div></div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span></div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span><span class="keyword">using </span>FlightTrack = QList&lt;TrackPoint&gt;;</div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span> </div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>} <span class="comment">// namespace Flightlog</span></div>
+<div class="ttc" id="astructFlightlog_1_1TrackPoint_html"><div class="ttname"><a href="structFlightlog_1_1TrackPoint.html">Flightlog::TrackPoint</a></div><div class="ttdoc">A single point along a recorded flight track.</div><div class="ttdef"><b>Definition</b> <a href="#l00037">FlightTrack.h:38</a></div></div>
+<div class="ttc" id="astructFlightlog_1_1TrackPoint_html_a3fd0c6f5440033701619155a8b37c0e2"><div class="ttname"><a href="structFlightlog_1_1TrackPoint.html#a3fd0c6f5440033701619155a8b37c0e2">Flightlog::TrackPoint::pressureAltitude</a></div><div class="ttdeci">double pressureAltitude</div><div class="ttdoc">Pressure altitude in meters, or NaN if unknown.</div><div class="ttdef"><b>Definition</b> <a href="#l00043">FlightTrack.h:43</a></div></div>
+<div class="ttc" id="astructFlightlog_1_1TrackPoint_html_abe243adb089ead86ec30d36faaec9088"><div class="ttname"><a href="structFlightlog_1_1TrackPoint.html#abe243adb089ead86ec30d36faaec9088">Flightlog::TrackPoint::isValid</a></div><div class="ttdeci">auto isValid() const -&gt; bool</div><div class="ttdoc">Check if this track point has valid data.</div><div class="ttdef"><b>Definition</b> <a href="#l00052">FlightTrack.h:52</a></div></div>
+<div class="ttc" id="astructFlightlog_1_1TrackPoint_html_ae42129daf00dd90725b2fd1032af39e3"><div class="ttname"><a href="structFlightlog_1_1TrackPoint.html#ae42129daf00dd90725b2fd1032af39e3">Flightlog::TrackPoint::timestamp</a></div><div class="ttdeci">QDateTime timestamp</div><div class="ttdoc">UTC timestamp of this fix.</div><div class="ttdef"><b>Definition</b> <a href="#l00046">FlightTrack.h:46</a></div></div>
+<div class="ttc" id="astructFlightlog_1_1TrackPoint_html_ae86f448601099ccf7881348c3fa8667d"><div class="ttname"><a href="structFlightlog_1_1TrackPoint.html#ae86f448601099ccf7881348c3fa8667d">Flightlog::TrackPoint::coordinate</a></div><div class="ttdeci">QGeoCoordinate coordinate</div><div class="ttdoc">Geographic position (latitude, longitude, and GPS altitude in meters MSL).</div><div class="ttdef"><b>Definition</b> <a href="#l00040">FlightTrack.h:40</a></div></div>
 </div><!-- fragment --></div><!-- contents -->
 <!-- start footer part -->
 <hr class="footer"/><address class="footer"><small>

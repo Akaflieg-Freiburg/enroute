@@ -108,6 +108,8 @@ Static Public Member Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Generate ForeFlight CSV content for a list of flights. </p>
+<p>Date and times are in UTC. The times of off-block, takeoff, landing and on-block are written to the minute, without their seconds. The total time is the block time if the flight has an off-block and a later on-block time, and otherwise the time from takeoff to landing. It is taken between the two times as they are written, in decimal hours with two decimals, and left empty if neither pair gives one.</p>
+<p>The aircraft ID is the callsign without surrounding spaces, in upper case, in the aircraft table and in the flights table alike. The pilot goes to Person1 as "name;PIC;", the packed format of ForeFlight.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">flights</td><td>The flights to include </td></tr>

@@ -61,28 +61,27 @@ document.addEventListener('DOMContentLoaded', codefold.init);
 <div id="doc-content">
 <div class="header">
   <div class="summary">
+<a href="#nested-classes">Classes</a> &#124;
 <a href="#pub-types">Public Types</a> &#124;
 <a href="#signals">Signals</a> &#124;
 <a href="#pub-methods">Public Member Functions</a> &#124;
 <a href="classFlightlog_1_1FlightDetector-members.html">List of all members</a>  </div>
-  <div class="headertitle"><div class="title">Flightlog::FlightDetector Class Reference<span class="mlabels"><span class="mlabel abstract">abstract</span></span></div></div>
+  <div class="headertitle"><div class="title">Flightlog::FlightDetector Class Reference</div></div>
 </div><!--header-->
 <div class="contents">
 
-<p>Abstract base class for automatic flight detection strategies.  
+<p>Automatic detection of takeoff and landing, for powered aircraft.  
  <a href="#details">More...</a></p>
 
 <p><code>#include &lt;<a class="el" href="FlightDetector_8h_source.html">FlightDetector.h</a>&gt;</code></p>
-<div class="dynheader">
-Inheritance diagram for Flightlog::FlightDetector:</div>
-<div class="dyncontent">
- <div class="center">
-  <img src="classFlightlog_1_1FlightDetector.png" usemap="#Flightlog_3A_3AFlightDetector_map" alt=""/>
-  <map id="Flightlog_3A_3AFlightDetector_map" name="Flightlog_3A_3AFlightDetector_map">
-<area href="classFlightlog_1_1AirplaneFlightDetector.html" title="Flight detection for powered aircraft." alt="Flightlog::AirplaneFlightDetector" shape="rect" coords="0,56,193,80"/>
-  </map>
-</div></div>
 <table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+Classes</h2></td></tr>
+<tr class="memitem:Input" id="r_Input"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structFlightlog_1_1FlightDetector_1_1Input.html">Input</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">One position fix, as the detector sees it.  <a href="structFlightlog_1_1FlightDetector_1_1Input.html#details">More...</a><br /></td></tr>
+<tr class="memitem:Airfield" id="r_Airfield"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structFlightlog_1_1FlightDetector_1_1Airfield.html">Airfield</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">An airfield, as the detector sees it.  <a href="structFlightlog_1_1FlightDetector_1_1Airfield.html#details">More...</a><br /></td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-types" class="groupheader"><a id="pub-types" name="pub-types"></a>
 Public Types</h2></td></tr>
 <tr class="memitem:a55c92fe2945c1541f2b95299089a237e" id="r_a55c92fe2945c1541f2b95299089a237e"><td class="memItemLeft">enum &#160;</td><td class="memItemRight"><a class="el" href="#a55c92fe2945c1541f2b95299089a237e">DetectionState</a> : quint8 { <a class="el" href="#a55c92fe2945c1541f2b95299089a237eac42422aa8493355397d4aa4073c8060c">Idle</a>
@@ -91,46 +90,84 @@ Public Types</h2></td></tr>
 , <a class="el" href="#a55c92fe2945c1541f2b95299089a237eaf8717c859085d48d3bd0d3a85759914d">LandingPhase</a>
  }</td></tr>
 <tr class="memdesc:a55c92fe2945c1541f2b95299089a237e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Detection state for automatic takeoff/landing detection.  <a href="#a55c92fe2945c1541f2b95299089a237e">More...</a><br /></td></tr>
+<tr class="memitem:a6751d621a5df795c34c7dd031ac761a6" id="r_a6751d621a5df795c34c7dd031ac761a6"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a6751d621a5df795c34c7dd031ac761a6">AirfieldLookup</a> = std::function&lt;std::optional&lt;<a class="el" href="structFlightlog_1_1FlightDetector_1_1Airfield.html">Airfield</a>&gt;(const QGeoCoordinate&amp; position)&gt;</td></tr>
+<tr class="memdesc:a6751d621a5df795c34c7dd031ac761a6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Function that finds the airfield nearest to a position.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-signals" class="groupheader"><a id="signals" name="signals"></a>
 Signals</h2></td></tr>
-<tr class="memitem:a89598c73612b9aeaf2df72fc01e726ed" id="r_a89598c73612b9aeaf2df72fc01e726ed"><td class="memItemLeft"><a id="a89598c73612b9aeaf2df72fc01e726ed" name="a89598c73612b9aeaf2df72fc01e726ed"></a>
-void&#160;</td><td class="memItemRight"><b>detectionStateChanged</b> ()</td></tr>
-<tr class="memdesc:a89598c73612b9aeaf2df72fc01e726ed"><td class="mdescLeft">&#160;</td><td class="mdescRight">Emitted when the detection state changes. <br /></td></tr>
-<tr class="memitem:ab3923149e23d20bc00c9d2c502815dd1" id="r_ab3923149e23d20bc00c9d2c502815dd1"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ab3923149e23d20bc00c9d2c502815dd1">takeoffDetected</a> (const QString &amp;departureICAO, const QGeoCoordinate &amp;departureCoordinate, const QDateTime &amp;startTime, const QString &amp;aircraftCallsign)</td></tr>
-<tr class="memdesc:ab3923149e23d20bc00c9d2c502815dd1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Emitted when a takeoff is confirmed.  <br /></td></tr>
+<tr class="memitem:a89598c73612b9aeaf2df72fc01e726ed" id="r_a89598c73612b9aeaf2df72fc01e726ed"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a89598c73612b9aeaf2df72fc01e726ed">detectionStateChanged</a> ()</td></tr>
+<tr class="memdesc:a89598c73612b9aeaf2df72fc01e726ed"><td class="mdescLeft">&#160;</td><td class="mdescRight">Emitted when the detection state changes.  <br /></td></tr>
+<tr class="memitem:ab7a98ed0144a209b56c3e3dbf3369ff9" id="r_ab7a98ed0144a209b56c3e3dbf3369ff9"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ab7a98ed0144a209b56c3e3dbf3369ff9">takeoffDetected</a> (const QString &amp;departureICAO, const QGeoCoordinate &amp;departureCoordinate, const QDateTime &amp;startTime)</td></tr>
+<tr class="memdesc:ab7a98ed0144a209b56c3e3dbf3369ff9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Emitted when a takeoff is confirmed.  <br /></td></tr>
 <tr class="memitem:a43deb0febde973dd89c701c9ec5bbf8e" id="r_a43deb0febde973dd89c701c9ec5bbf8e"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a43deb0febde973dd89c701c9ec5bbf8e">landingDetected</a> (const QString &amp;arrivalICAO, const QGeoCoordinate &amp;arrivalCoordinate, const QDateTime &amp;landingTime, int landingCount)</td></tr>
 <tr class="memdesc:a43deb0febde973dd89c701c9ec5bbf8e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Emitted when a landing is confirmed.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
-<tr class="memitem:af366395ba6ef452e16dd686b9b7e44e6" id="r_af366395ba6ef452e16dd686b9b7e44e6"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="#af366395ba6ef452e16dd686b9b7e44e6">FlightDetector</a> (QObject *parent=nullptr)</td></tr>
-<tr class="memdesc:af366395ba6ef452e16dd686b9b7e44e6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Standard constructor.  <br /></td></tr>
+<tr class="memitem:a6ca17495aef70ecd341ce3daa3d1fb03" id="r_a6ca17495aef70ecd341ce3daa3d1fb03"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="#a6ca17495aef70ecd341ce3daa3d1fb03">FlightDetector</a> (<a class="el" href="#a6751d621a5df795c34c7dd031ac761a6">AirfieldLookup</a> airfieldLookup, QObject *parent=nullptr)</td></tr>
+<tr class="memdesc:a6ca17495aef70ecd341ce3daa3d1fb03"><td class="mdescLeft">&#160;</td><td class="mdescRight">Standard constructor.  <br /></td></tr>
 <tr class="memitem:a3d8add9db79f1ff39705d4e3afec293f" id="r_a3d8add9db79f1ff39705d4e3afec293f"><td class="memItemLeft"><a id="a3d8add9db79f1ff39705d4e3afec293f" name="a3d8add9db79f1ff39705d4e3afec293f"></a>
 &#160;</td><td class="memItemRight"><b>~FlightDetector</b> () override=default</td></tr>
 <tr class="memdesc:a3d8add9db79f1ff39705d4e3afec293f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Standard destructor. <br /></td></tr>
-<tr class="memitem:a0f2e2fbc97cdee930a9750bc8273b31f" id="r_a0f2e2fbc97cdee930a9750bc8273b31f"><td class="memItemLeft">virtual auto&#160;</td><td class="memItemRight"><a class="el" href="#a0f2e2fbc97cdee930a9750bc8273b31f">detectionState</a> () const -&gt; <a class="el" href="#a55c92fe2945c1541f2b95299089a237e">DetectionState</a>=0</td></tr>
-<tr class="memdesc:a0f2e2fbc97cdee930a9750bc8273b31f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Current detection state.  <br /></td></tr>
-<tr class="memitem:a773c6b320850d47bd95ad1aa53f64eb8" id="r_a773c6b320850d47bd95ad1aa53f64eb8"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="#a773c6b320850d47bd95ad1aa53f64eb8">processPositionUpdate</a> (const <a class="el" href="classPositioning_1_1PositionInfo.html">Positioning::PositionInfo</a> &amp;info)=0</td></tr>
-<tr class="memdesc:a773c6b320850d47bd95ad1aa53f64eb8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Process a position update.  <br /></td></tr>
-<tr class="memitem:a417e5ba6c519c5ac1eafb69aab63a831" id="r_a417e5ba6c519c5ac1eafb69aab63a831"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="#a417e5ba6c519c5ac1eafb69aab63a831">endFlight</a> ()=0</td></tr>
-<tr class="memdesc:a417e5ba6c519c5ac1eafb69aab63a831"><td class="mdescLeft">&#160;</td><td class="mdescRight">Manually end the current in-flight recording.  <br /></td></tr>
-<tr class="memitem:a552a1b80f6bd10a8361ebdb1daef4c9c" id="r_a552a1b80f6bd10a8361ebdb1daef4c9c"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="#a552a1b80f6bd10a8361ebdb1daef4c9c">resetDetection</a> ()=0</td></tr>
-<tr class="memdesc:a552a1b80f6bd10a8361ebdb1daef4c9c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reset the detection state to Idle.  <br /></td></tr>
+<tr class="memitem:a73e95ade8a61deb3bf00adc05a11d2a7" id="r_a73e95ade8a61deb3bf00adc05a11d2a7"><td class="memItemLeft">auto&#160;</td><td class="memItemRight"><a class="el" href="#a73e95ade8a61deb3bf00adc05a11d2a7">detectionState</a> () const -&gt; <a class="el" href="#a55c92fe2945c1541f2b95299089a237e">DetectionState</a></td></tr>
+<tr class="memdesc:a73e95ade8a61deb3bf00adc05a11d2a7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Current detection state.  <br /></td></tr>
+<tr class="memitem:a1fb1b6c922d0dd4867c86d26f4b313cc" id="r_a1fb1b6c922d0dd4867c86d26f4b313cc"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a1fb1b6c922d0dd4867c86d26f4b313cc">process</a> (const <a class="el" href="structFlightlog_1_1FlightDetector_1_1Input.html">Input</a> &amp;input)</td></tr>
+<tr class="memdesc:a1fb1b6c922d0dd4867c86d26f4b313cc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Process a position fix.  <br /></td></tr>
+<tr class="memitem:a460561a31ead63d0f3ef6f446d25e52a" id="r_a460561a31ead63d0f3ef6f446d25e52a"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a460561a31ead63d0f3ef6f446d25e52a">endFlight</a> (const QDateTime &amp;time, const QGeoCoordinate &amp;position)</td></tr>
+<tr class="memdesc:a460561a31ead63d0f3ef6f446d25e52a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Manually end the current in-flight recording.  <br /></td></tr>
+<tr class="memitem:ae0a29ebfcd6a3f04b3561a275c0bf9df" id="r_ae0a29ebfcd6a3f04b3561a275c0bf9df"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ae0a29ebfcd6a3f04b3561a275c0bf9df">resetDetection</a> ()</td></tr>
+<tr class="memdesc:ae0a29ebfcd6a3f04b3561a275c0bf9df"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reset the detection state to Idle.  <br /></td></tr>
+<tr class="memitem:a084231b13cb8558420fee25f14a53a4f" id="r_a084231b13cb8558420fee25f14a53a4f"><td class="memItemLeft">auto&#160;</td><td class="memItemRight"><a class="el" href="#a084231b13cb8558420fee25f14a53a4f">landingCount</a> () const -&gt; int</td></tr>
+<tr class="memdesc:a084231b13cb8558420fee25f14a53a4f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Number of landings counted so far in the flight in progress.  <br /></td></tr>
+<tr class="memitem:aebafa1a794f6eeb5ea4ac953c9fd0548" id="r_aebafa1a794f6eeb5ea4ac953c9fd0548"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#aebafa1a794f6eeb5ea4ac953c9fd0548">resumeFlight</a> (const QDateTime &amp;startTime, int landingCount)</td></tr>
+<tr class="memdesc:aebafa1a794f6eeb5ea4ac953c9fd0548"><td class="mdescLeft">&#160;</td><td class="mdescRight">Resume a flight that was in progress when the app ended.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Abstract base class for automatic flight detection strategies. </p>
-<p>This class defines the interface for automatic takeoff and landing detection. Concrete subclasses implement detection logic appropriate for different types of flying (e.g. powered aircraft, paragliders).</p>
-<p>The detection state machine has four states:</p><ul>
+<div class="textblock"><p>Automatic detection of takeoff and landing, for powered aircraft. </p>
+<p>This class implements a state machine suitable for powered aircraft (airplanes, motor gliders, etc.). It uses ground speed, altitude AGL, and proximity to ICAO airfields to detect takeoff and landing. The state machine has four states:</p><ul>
 <li><b>Idle</b>: On the ground, monitoring for takeoff.</li>
 <li><b>TakeoffPhase</b>: Takeoff indicators detected, waiting for confirmation.</li>
 <li><b>InFlight</b>: Confirmed airborne, monitoring for landing.</li>
 <li><b>LandingPhase</b>: Landing indicators detected, waiting for confirmation.</li>
 </ul>
-<p>Subclasses decide how to transition between these states based on position, speed, altitude, and other sensor data. </p>
+<p>The detector takes everything it knows about the world from the <a class="el" href="structFlightlog_1_1FlightDetector_1_1Input.html" title="One position fix, as the detector sees it.">Input</a> of <a class="el" href="#a1fb1b6c922d0dd4867c86d26f4b313cc" title="Process a position fix.">process()</a>, from the arguments of <a class="el" href="#a460561a31ead63d0f3ef6f446d25e52a" title="Manually end the current in-flight recording.">endFlight()</a> and from its <a class="el" href="#a6751d621a5df795c34c7dd031ac761a6" title="Function that finds the airfield nearest to a position.">AirfieldLookup</a>. It does not read the clock, the position provider, the maps or the settings. The same sequence of calls therefore gives the same result, so that recorded or constructed flights can be replayed in tests, see tests/tst_FlightDetector.cpp.</p>
+<p>The detector compares the ground speed with two speeds that it derives from the minimum speed of the aircraft, <a class="el" href="structFlightlog_1_1FlightDetector_1_1Input.html#af929a9ea1df6ec126971a48c4ce95386" title="Minimum speed of the aircraft.">Input::minimumSpeed</a>.</p>
+<ul>
+<li>The <b>moving speed</b> is half the minimum speed. At or above it, the aircraft is taken to be in its takeoff roll or flying; below it, to be standing or taxiing. The minimum speed is an airspeed, and the ground speed is lower by the headwind, which the detector does not know. With the factor one half, a takeoff into a headwind of up to half the minimum speed, and more for an aircraft that climbs faster than its minimum speed, is still detected.</li>
+<li>The <b>touchdown speed</b> is the minimum speed. A ground speed below it during the landing phase is taken as evidence that the aircraft has touched down. It is not lowered: at half the minimum speed, hardly any roll of a touch-and-go would count.</li>
+</ul>
+<p>For an aircraft without minimum speed, both are 50 km/h.</p>
+<p>Detection criteria:</p>
+<ul>
+<li><b>Takeoff</b>: Ground speed reaches the moving speed within 5 km of an airfield, confirmed by altitude gain of at least 200 ft above airfield elevation within 60 seconds. Where terrain elevation data is available, the confirmation also needs 200 ft above the terrain directly underneath, so that a car on a road above the airfield is not taken for an aircraft.</li>
+<li><b>Landing (near a charted airfield)</b>: Altitude below 100 ft above airfield elevation within 5 km of an airfield starts the landing phase. The landing is confirmed, and the flight ends, when the aircraft has then been below the moving speed for 60 seconds. The landing time is the start of the landing phase.</li>
+<li><b>Landing (anywhere, e.g. an outlanding)</b>: Ground speed below the moving speed, sustained for 60 seconds, while below 100 ft above the terrain directly underneath (from elevation data, not tied to any airfield). This is what lets an outlanding away from any charted airfield still be detected automatically and promptly. The landing time is the start of these 60 seconds, the landing position is the position at their end. The altitude gate matters: ground speed alone can read near zero while still fully airborne — e.g. a glider circling in a strong headwind — so low speed is only trusted close to the ground.</li>
+<li><b>Touch-and-go, go-around</b>: While in LandingPhase, altitude gain &gt; 200 ft above airfield elevation, or leaving the 5 km around the airfield, continues the same flight. Pattern work therefore gives one flight with several landings. A short slow stretch during the roll does not end the flight. The landing count goes up by one only if the ground speed was below the touchdown speed at some fix of the landing phase, which is taken as evidence of a touchdown. A go-around or a low pass is not counted. A touch-and-go whose roll stays above the touchdown speed is not counted either, because it cannot be told from a go-around.</li>
+<li><b>Abort</b>: Speed drops below half the moving speed or 60 seconds elapse in TakeoffPhase without altitude confirmation. </li>
+</ul>
 
-<p class="definition">Definition at line <a class="el" href="FlightDetector_8h_source.html#l00045">45</a> of file <a class="el" href="FlightDetector_8h_source.html">FlightDetector.h</a>.</p>
-</div><a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Member Enumeration Documentation</h2>
+<p class="definition">Definition at line <a class="el" href="FlightDetector_8h_source.html#l00106">106</a> of file <a class="el" href="FlightDetector_8h_source.html">FlightDetector.h</a>.</p>
+</div><a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Member Typedef Documentation</h2>
+<a id="a6751d621a5df795c34c7dd031ac761a6" name="a6751d621a5df795c34c7dd031ac761a6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6751d621a5df795c34c7dd031ac761a6">&#9670;&#160;</a></span>AirfieldLookup</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using <a class="el" href="#a6751d621a5df795c34c7dd031ac761a6">Flightlog::FlightDetector::AirfieldLookup</a> = std::function&lt;std::optional&lt;<a class="el" href="structFlightlog_1_1FlightDetector_1_1Airfield.html">Airfield</a>&gt;(const QGeoCoordinate&amp; position)&gt;</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Function that finds the airfield nearest to a position. </p>
+<p>The function returns the nearest airfield at any distance, or nothing if no airfield is known. The detector decides whether the airfield is close enough. The detector calls this function only when it needs the answer, because the lookup in the maps is expensive. </p>
+
+<p class="definition">Definition at line <a class="el" href="FlightDetector_8h_source.html#l00177">177</a> of file <a class="el" href="FlightDetector_8h_source.html">FlightDetector.h</a>.</p>
+
+</div>
+</div>
+<a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Member Enumeration Documentation</h2>
 <a id="a55c92fe2945c1541f2b95299089a237e" name="a55c92fe2945c1541f2b95299089a237e"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a55c92fe2945c1541f2b95299089a237e">&#9670;&#160;</a></span>DetectionState</h2>
 
@@ -144,7 +181,6 @@ Public Member Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Detection state for automatic takeoff/landing detection. </p>
-<p>This enum is shared by all detector implementations. </p>
 <table class="fieldtable">
 <tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="a55c92fe2945c1541f2b95299089a237eac42422aa8493355397d4aa4073c8060c" name="a55c92fe2945c1541f2b95299089a237eac42422aa8493355397d4aa4073c8060c"></a>Idle&#160;</td><td class="fielddoc"><p>On ground, monitoring for takeoff </p>
 </td></tr>
@@ -156,13 +192,13 @@ Public Member Functions</h2></td></tr>
 </td></tr>
 </table>
 
-<p class="definition">Definition at line <a class="el" href="FlightDetector_8h_source.html#l00056">56</a> of file <a class="el" href="FlightDetector_8h_source.html">FlightDetector.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FlightDetector_8h_source.html#l00114">114</a> of file <a class="el" href="FlightDetector_8h_source.html">FlightDetector.h</a>.</p>
 
 </div>
 </div>
 <a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
-<a id="af366395ba6ef452e16dd686b9b7e44e6" name="af366395ba6ef452e16dd686b9b7e44e6"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#af366395ba6ef452e16dd686b9b7e44e6">&#9670;&#160;</a></span>FlightDetector()</h2>
+<a id="a6ca17495aef70ecd341ce3daa3d1fb03" name="a6ca17495aef70ecd341ce3daa3d1fb03"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6ca17495aef70ecd341ce3daa3d1fb03">&#9670;&#160;</a></span>FlightDetector()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -173,13 +209,17 @@ Public Member Functions</h2></td></tr>
         <tr>
           <td class="memname">Flightlog::FlightDetector::FlightDetector </td>
           <td>(</td>
-          <td class="paramtype">QObject *</td>          <td class="paramname"><span class="paramname"><em>parent</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span></td><td>)</td>
+          <td class="paramtype"><a class="el" href="#a6751d621a5df795c34c7dd031ac761a6">AirfieldLookup</a></td>          <td class="paramname"><span class="paramname"><em>airfieldLookup</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
           <td></td>
+          <td class="paramtype">QObject *</td>          <td class="paramname"><span class="paramname"><em>parent</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>&#160;)</td>
         </tr>
       </table>
   </td>
   <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel explicit">explicit</span></span>  </td>
+<span class="mlabels"><span class="mlabel explicit">explicit</span></span>  </td>
   </tr>
 </table>
 </div><div class="memdoc">
@@ -187,18 +227,17 @@ Public Member Functions</h2></td></tr>
 <p>Standard constructor. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
+    <tr><td class="paramname">airfieldLookup</td><td>Function that finds the airfield nearest to a position </td></tr>
     <tr><td class="paramname">parent</td><td>The standard QObject parent pointer </td></tr>
   </table>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="FlightDetector_8h_source.html#l00069">69</a> of file <a class="el" href="FlightDetector_8h_source.html">FlightDetector.h</a>.</p>
-
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
-<a id="a0f2e2fbc97cdee930a9750bc8273b31f" name="a0f2e2fbc97cdee930a9750bc8273b31f"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0f2e2fbc97cdee930a9750bc8273b31f">&#9670;&#160;</a></span>detectionState()</h2>
+<a id="a73e95ade8a61deb3bf00adc05a11d2a7" name="a73e95ade8a61deb3bf00adc05a11d2a7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a73e95ade8a61deb3bf00adc05a11d2a7">&#9670;&#160;</a></span>detectionState()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -207,15 +246,15 @@ Public Member Functions</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">virtual auto Flightlog::FlightDetector::detectionState </td>
+          <td class="memname">auto Flightlog::FlightDetector::detectionState </td>
           <td>(</td>
           <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
-          <td> const -&gt;  <a class="el" href="#a55c92fe2945c1541f2b95299089a237e">DetectionState</a></td>
+          <td> const -&gt; <a class="el" href="#a55c92fe2945c1541f2b95299089a237e">DetectionState</a></td>
         </tr>
       </table>
   </td>
   <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel pure-virtual">pure virtual</span></span>  </td>
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
   </tr>
 </table>
 </div><div class="memdoc">
@@ -223,12 +262,12 @@ Public Member Functions</h2></td></tr>
 <p>Current detection state. </p>
 <dl class="section return"><dt>Returns</dt><dd>The current detection state </dd></dl>
 
-<p>Implemented in <a class="el" href="classFlightlog_1_1AirplaneFlightDetector.html#a0284c27332c47411c1882db3029ee418">Flightlog::AirplaneFlightDetector</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FlightDetector_8h_source.html#l00194">194</a> of file <a class="el" href="FlightDetector_8h_source.html">FlightDetector.h</a>.</p>
 
 </div>
 </div>
-<a id="a417e5ba6c519c5ac1eafb69aab63a831" name="a417e5ba6c519c5ac1eafb69aab63a831"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a417e5ba6c519c5ac1eafb69aab63a831">&#9670;&#160;</a></span>endFlight()</h2>
+<a id="a89598c73612b9aeaf2df72fc01e726ed" name="a89598c73612b9aeaf2df72fc01e726ed"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a89598c73612b9aeaf2df72fc01e726ed">&#9670;&#160;</a></span>detectionStateChanged</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -237,7 +276,7 @@ Public Member Functions</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">virtual void Flightlog::FlightDetector::endFlight </td>
+          <td class="memname">void Flightlog::FlightDetector::detectionStateChanged </td>
           <td>(</td>
           <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
           <td></td>
@@ -245,16 +284,76 @@ Public Member Functions</h2></td></tr>
       </table>
   </td>
   <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel pure-virtual">pure virtual</span></span>  </td>
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
   </tr>
 </table>
 </div><div class="memdoc">
 
-<p>Manually end the current in-flight recording. </p>
-<p>If the detector is in the InFlight or LandingPhase state, this creates a completed flight with the current UTC time as landing time and resolves the nearest airport if available. The accumulated landing count from LandingPhase is preserved. Resets the detection state to Idle.</p>
-<p>Does nothing if the detection state is Idle or TakeoffPhase. </p>
+<p>Emitted when the detection state changes. </p>
+<p>When a takeoff or a landing changes the state, <a class="el" href="#ab7a98ed0144a209b56c3e3dbf3369ff9" title="Emitted when a takeoff is confirmed.">takeoffDetected()</a> or <a class="el" href="#a43deb0febde973dd89c701c9ec5bbf8e" title="Emitted when a landing is confirmed.">landingDetected()</a> is emitted first. Whoever reacts to the state then finds the takeoff or landing already reported. <a class="el" href="#a73e95ade8a61deb3bf00adc05a11d2a7" title="Current detection state.">detectionState()</a> returns the new state during all of these signals. </p>
 
-<p>Implemented in <a class="el" href="classFlightlog_1_1AirplaneFlightDetector.html#a027630bcd93a5ebd6e4a4fb9b5c736bd">Flightlog::AirplaneFlightDetector</a>.</p>
+</div>
+</div>
+<a id="a460561a31ead63d0f3ef6f446d25e52a" name="a460561a31ead63d0f3ef6f446d25e52a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a460561a31ead63d0f3ef6f446d25e52a">&#9670;&#160;</a></span>endFlight()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Flightlog::FlightDetector::endFlight </td>
+          <td>(</td>
+          <td class="paramtype">const QDateTime &amp;</td>          <td class="paramname"><span class="paramname"><em>time</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const QGeoCoordinate &amp;</td>          <td class="paramname"><span class="paramname"><em>position</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Manually end the current in-flight recording. </p>
+<p>If the detector is in the InFlight or LandingPhase state, this reports a landing at the given time and position, and resolves the nearest airfield if the position is valid and an airfield is close. The accumulated landing count from LandingPhase is preserved. Resets the detection state to Idle.</p>
+<p>Does nothing if the detection state is Idle or TakeoffPhase.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">time</td><td>The landing time </td></tr>
+    <tr><td class="paramname">position</td><td>The landing position, may be invalid if unknown </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a084231b13cb8558420fee25f14a53a4f" name="a084231b13cb8558420fee25f14a53a4f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a084231b13cb8558420fee25f14a53a4f">&#9670;&#160;</a></span>landingCount()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">auto Flightlog::FlightDetector::landingCount </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const -&gt; int</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Number of landings counted so far in the flight in progress. </p>
+<p>These are the touch-and-goes of the flight. The landing that ends the flight is not included; <a class="el" href="#a43deb0febde973dd89c701c9ec5bbf8e" title="Emitted when a landing is confirmed.">landingDetected()</a> reports the total.</p>
+<dl class="section return"><dt>Returns</dt><dd>The number of landings, 0 if no flight is in progress </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="FlightDetector_8h_source.html#l00237">237</a> of file <a class="el" href="FlightDetector_8h_source.html">FlightDetector.h</a>.</p>
 
 </div>
 </div>
@@ -296,7 +395,7 @@ Public Member Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Emitted when a landing is confirmed. </p>
-<p>Emitted on LandingPhase → Idle transition, after speed drops below the confirmation threshold.</p>
+<p>Emitted when the flight ends: on the LandingPhase → Idle transition, after the aircraft has come to a full stop, and when the flight is ended in any other way. A touch-and-go does not end the flight and does not emit this signal; it adds to the landing count.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">arrivalICAO</td><td>ICAO code of the arrival airport (may be empty) </td></tr>
@@ -309,74 +408,87 @@ Public Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="a773c6b320850d47bd95ad1aa53f64eb8" name="a773c6b320850d47bd95ad1aa53f64eb8"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a773c6b320850d47bd95ad1aa53f64eb8">&#9670;&#160;</a></span>processPositionUpdate()</h2>
+<a id="a1fb1b6c922d0dd4867c86d26f4b313cc" name="a1fb1b6c922d0dd4867c86d26f4b313cc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1fb1b6c922d0dd4867c86d26f4b313cc">&#9670;&#160;</a></span>process()</h2>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">virtual void Flightlog::FlightDetector::processPositionUpdate </td>
+          <td class="memname">void Flightlog::FlightDetector::process </td>
           <td>(</td>
-          <td class="paramtype">const <a class="el" href="classPositioning_1_1PositionInfo.html">Positioning::PositionInfo</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>info</em></span></td><td>)</td>
+          <td class="paramtype">const <a class="el" href="structFlightlog_1_1FlightDetector_1_1Input.html">Input</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>input</em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel pure-virtual">pure virtual</span></span>  </td>
-  </tr>
-</table>
 </div><div class="memdoc">
 
-<p>Process a position update. </p>
-<p>Called on every position update when auto-detection is enabled. Subclasses implement the state machine transitions here.</p>
+<p>Process a position fix. </p>
+<p>Called on every position update when auto-detection is enabled. This is where the state machine moves from one state to the next.</p>
+<p>An input without valid timestamp or without valid coordinate is ignored.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">info</td><td>The current position information </td></tr>
+    <tr><td class="paramname">input</td><td>The position fix </td></tr>
   </table>
   </dd>
 </dl>
 
-<p>Implemented in <a class="el" href="classFlightlog_1_1AirplaneFlightDetector.html#a12c3483f511b62bed867866b927cd776">Flightlog::AirplaneFlightDetector</a>.</p>
-
 </div>
 </div>
-<a id="a552a1b80f6bd10a8361ebdb1daef4c9c" name="a552a1b80f6bd10a8361ebdb1daef4c9c"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a552a1b80f6bd10a8361ebdb1daef4c9c">&#9670;&#160;</a></span>resetDetection()</h2>
+<a id="ae0a29ebfcd6a3f04b3561a275c0bf9df" name="ae0a29ebfcd6a3f04b3561a275c0bf9df"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae0a29ebfcd6a3f04b3561a275c0bf9df">&#9670;&#160;</a></span>resetDetection()</h2>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">virtual void Flightlog::FlightDetector::resetDetection </td>
+          <td class="memname">void Flightlog::FlightDetector::resetDetection </td>
           <td>(</td>
           <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel pure-virtual">pure virtual</span></span>  </td>
-  </tr>
-</table>
 </div><div class="memdoc">
 
 <p>Reset the detection state to Idle. </p>
 <p>Clears all pending detection data and returns to the Idle state. Used when auto-detection is disabled while detection is in progress. </p>
 
-<p>Implemented in <a class="el" href="classFlightlog_1_1AirplaneFlightDetector.html#ad9eb7fdb00aeabe4d33d9f48849dac57">Flightlog::AirplaneFlightDetector</a>.</p>
+</div>
+</div>
+<a id="aebafa1a794f6eeb5ea4ac953c9fd0548" name="aebafa1a794f6eeb5ea4ac953c9fd0548"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aebafa1a794f6eeb5ea4ac953c9fd0548">&#9670;&#160;</a></span>resumeFlight()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Flightlog::FlightDetector::resumeFlight </td>
+          <td>(</td>
+          <td class="paramtype">const QDateTime &amp;</td>          <td class="paramname"><span class="paramname"><em>startTime</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>landingCount</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Resume a flight that was in progress when the app ended. </p>
+<p>Puts an idle detector into the InFlight state, as if it had detected the takeoff of the flight itself. It emits <a class="el" href="#a89598c73612b9aeaf2df72fc01e726ed" title="Emitted when the detection state changes.">detectionStateChanged()</a>, but not <a class="el" href="#ab7a98ed0144a209b56c3e3dbf3369ff9" title="Emitted when a takeoff is confirmed.">takeoffDetected()</a>: the takeoff has been reported before the app ended. From then on, the detector ends the flight by its usual rules.</p>
+<p>Does nothing unless the detection state is Idle and the start time is valid.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">startTime</td><td>The takeoff time of the flight </td></tr>
+    <tr><td class="paramname">landingCount</td><td>The landings counted so far, see <a class="el" href="#a084231b13cb8558420fee25f14a53a4f" title="Number of landings counted so far in the flight in progress.">landingCount()</a> </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
-<a id="ab3923149e23d20bc00c9d2c502815dd1" name="ab3923149e23d20bc00c9d2c502815dd1"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ab3923149e23d20bc00c9d2c502815dd1">&#9670;&#160;</a></span>takeoffDetected</h2>
+<a id="ab7a98ed0144a209b56c3e3dbf3369ff9" name="ab7a98ed0144a209b56c3e3dbf3369ff9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab7a98ed0144a209b56c3e3dbf3369ff9">&#9670;&#160;</a></span>takeoffDetected</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -397,12 +509,7 @@ Public Member Functions</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">const QDateTime &amp;</td>          <td class="paramname"><span class="paramname"><em>startTime</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>aircraftCallsign</em></span>&#160;)</td>
+          <td class="paramtype">const QDateTime &amp;</td>          <td class="paramname"><span class="paramname"><em>startTime</em></span>&#160;)</td>
         </tr>
       </table>
   </td>
@@ -418,7 +525,6 @@ Public Member Functions</h2></td></tr>
     <tr><td class="paramname">departureICAO</td><td>ICAO code of the departure airport (may be empty) </td></tr>
     <tr><td class="paramname">departureCoordinate</td><td>Coordinate of the departure airport </td></tr>
     <tr><td class="paramname">startTime</td><td>The takeoff time </td></tr>
-    <tr><td class="paramname">aircraftCallsign</td><td>Callsign of the aircraft </td></tr>
   </table>
   </dd>
 </dl>

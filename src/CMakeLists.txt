@@ -571,6 +571,10 @@ if (IOS)
         XCODE_GENERATE_SCHEME ON
         XCODE_SCHEME_LAUNCH_CONFIGURATION "Release"
         MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_BINARY_DIR}/ios/Info.plist"
+        # Extended virtual addressing: on devices with at most 3 GB of RAM, iOS gives an
+        # app only about 3.4 GB of address space, which the GL driver ran out of (issue
+        # #703). The entitlement raises it to about 53 GB.
+        XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS "${CMAKE_CURRENT_SOURCE_DIR}/ios/enroute.entitlements"
     )
     set_source_files_properties(
         PROPERTIES MACOSX_PACKAGE_LOCATION Resources)

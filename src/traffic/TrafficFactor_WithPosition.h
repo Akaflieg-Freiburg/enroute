@@ -108,6 +108,11 @@ public:
             // are delivered, and the app crashed in
             // Qt::endPropertyUpdateGroup() (issue #704).
             //
+            // This works around QTBUG-153365. Once every Qt version that the
+            // app is built with contains the fix, the update groups may return
+            // here and at the other places marked QTBUG-153365, which saves a
+            // few binding evaluations per record. Keep the order of the writes.
+            //
             // Without a group, every write notifies its observers at once, so
             // the order matters. Write positionInfo last: its change computes
             // the extrapolated data, which must see the new validity, and the
@@ -130,11 +135,11 @@ public:
      */
     void replaceBy(const TrafficFactorData_WithPosition& data)
     {
-        // Order matters here. There is no update group (see updateFrom()), so
-        // every write notifies its observers at once, and the GUI gates its
-        // position/heading animations on "animate". Update the scalar fields
-        // first, because TrafficFactor_Abstract::replaceBy() sets
-        // animate=false: that disables the animation gate before the
+        // Order matters here. There is no update group (QTBUG-153365, see
+        // updateFrom()), so every write notifies its observers at once, and
+        // the GUI gates its position/heading animations on "animate". Update
+        // the scalar fields first, because TrafficFactor_Abstract::replaceBy()
+        // sets animate=false: that disables the animation gate before the
         // positionInfo change (which alone drives the extrapolated coordinate)
         // is processed. Writing positionInfo first would let QML animate the
         // coordinate jump while "animate" is still stale (true), gliding the

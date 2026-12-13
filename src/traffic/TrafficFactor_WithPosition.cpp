@@ -239,7 +239,8 @@ void Traffic::TrafficFactor_WithPosition::updateExtrapolatedData()
 
     auto secondsElapsed = static_cast<double>(m_positionInfo.value().timestamp().msecsTo(QDateTime::currentDateTimeUtc()))/1000.0;
 
-    // No QScopedPropertyUpdateGroup here, see updateFrom() (issue #704).
+    // No QScopedPropertyUpdateGroup here, see updateFrom() (issue #704,
+    // QTBUG-153365).
     if (secondsElapsed < 30.0)
     {
         m_uncertaintyRadius = Units::Distance::fromM(0);

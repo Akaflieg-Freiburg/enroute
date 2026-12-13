@@ -69,8 +69,10 @@ void Ui::SideviewQuickItem::updateProperties()
     //
     // The new values are kept in local variables and assigned to the properties once, by the
     // guard below, on every return path. There is no QScopedPropertyUpdateGroup here, see
-    // TrafficFactor_WithPosition::updateFrom() (issue #704), so assigning the defaults to the
-    // properties first would notify QML twice and draw terrain and airspaces twice.
+    // TrafficFactor_WithPosition::updateFrom() (issue #704, QTBUG-153365), so assigning the
+    // defaults to the properties first would notify QML twice and draw terrain and airspaces
+    // twice. Once QTBUG-153365 is fixed, the guard may wrap its assignments in a group again;
+    // the local variables are worth keeping either way.
     //
     QPointF newFiveMinuteBar = {0, 0};
     QPointF newOwnshipPosition = {-100, -100};

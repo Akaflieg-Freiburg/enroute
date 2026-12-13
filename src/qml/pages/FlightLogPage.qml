@@ -18,8 +18,10 @@
  *   59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.             *
  ***************************************************************************/
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls.Material
 import QtQuick.Dialogs
 import QtQuick.Layouts
 
@@ -32,303 +34,400 @@ Page {
     id: page
     title: qsTr("Flight Log")
 
-    property bool isAndroid: Qt.platform.os === "android"
-    property bool isIos: Qt.platform.os === "ios"
-    property bool isAndroidOrIos: isAndroid || isIos
+    // Receives active focus when the page becomes current (see main.qml), so the
+    // list responds to Return/Enter and Home/End navigation, and Escape reaches
+    // handleBack() on the desktop.
+    property Item defaultFocusItem: flightList
 
-    // Selection state
-    property bool selectionMode: false
-    property var selectedUuids: []
+    // Selection mode, keyed by the UUIDs of the flights. The selection
+    // follows the list: a flight that leaves the list is deselected, so that
+    // the actions in selection mode only operate on flights that are on
+    // screen. A flight leaves the list when the filter hides it, or when it
+    // is removed from the flight log. Outside selection mode, export and
+    // clear operate on the whole flight log, regardless of the filter.
+    ListSelection {
+        id: rowSelection
 
-    function toggleSelection(uuid) {
-        var arr = page.selectedUuids.slice()
-        var pos = arr.indexOf(uuid)
-        if (pos >= 0) {
-            arr.splice(pos, 1)
-        } else {
-            arr.push(uuid)
+        model: flightProxy
+        keyRole: FlightLogModel.UuidRole
+    }
+
+    // True if the export and remove actions have flights to operate on: the
+    // selection in selection mode, the whole flight log otherwise.
+    readonly property bool hasActionTarget: rowSelection.active ? rowSelection.count > 0
+                                                                : FlightLog.count > 0
+
+    // True while a flight is recorded and can be ended by hand
+    readonly property bool inFlight: FlightLog.detectionState === FlightDetector.InFlight
+                                     || FlightLog.detectionState === FlightDetector.LandingPhase
+
+    function editFlight(flight) {
+        PlatformAdaptor.vibrateBrief()
+        flightEditor.edit(flight)
+    }
+
+    // True from a header "Save as…" until its result arrives. On Android,
+    // FileExchange.saveContent() returns at once and reports the result later
+    // through saveContentResult(). ImportManager shows the toast or error.
+    property bool savePending: false
+
+    Connections {
+        target: FileExchange
+
+        function onSaveContentResult(result) {
+            if (!page.savePending) {
+                return
+            }
+            page.savePending = false
+            if (result === "") {
+                rowSelection.clear()
+            }
         }
-        page.selectedUuids = arr
     }
 
-    function exitSelectionMode() {
-        page.selectionMode = false
-        page.selectedUuids = []
+    // Formats for shareData() and saveData(). Qt has no MIME type for IGC;
+    // an IGC file is plain ASCII text.
+    readonly property var exportFormats: ({
+        "csv": { mimeType: "text/csv", suffix: "csv" },
+        "json": { mimeType: "application/json", suffix: "json" },
+        "igc": { mimeType: "text/plain", suffix: "igc" }
+    })
+
+    function showError(title, text) {
+        errorDialog.title = title
+        errorDialog.text = text
+        errorDialog.open()
     }
 
-    // The flights that the filter field currently lets through. Single source of
-    // truth for both the list model and the selection: if these drifted apart,
-    // 'N selected' would stop matching what the user can see.
-    function visibleFlights() {
-        return Array.from(FlightLog.flights).filter((flight) => Librarian.matches(
-                                                        [flight.departureICAO,
-                                                         flight.arrivalICAO,
-                                                         flight.pilotName,
-                                                         flight.aircraftCallsign].join(" "),
-                                                        flightFilter.filter))
+    // Shares (Android, iOS) or exports (desktop) data in one of the
+    // exportFormats, under the file name fileName. Shows "Aborted" or the
+    // error dialog itself; emptyText if there is no data. Returns true on
+    // success.
+    function shareData(data, format, fileName, emptyText) {
+        const title = Global.isAndroidOrIos ? qsTr("Error Sharing Data") : qsTr("Error Exporting Data")
+        if (data.byteLength === 0) {
+            page.showError(title, emptyText)
+            return false
+        }
+        const errorString = FileExchange.shareContent(data, page.exportFormats[format].mimeType,
+                                                      page.exportFormats[format].suffix, fileName)
+        if (errorString === "abort") {
+            Global.toast.doToast(qsTr("Aborted"))
+            return false
+        }
+        if (errorString !== "") {
+            page.showError(title, errorString)
+            return false
+        }
+        return true
     }
 
-    // Filtering narrows the selection: a flight that the filter hides is
-    // deselected, so that the count in the header, and the flights that the
-    // export and remove actions operate on, are always the ones on screen.
-    function narrowSelection() {
-        if (page.selectedUuids.length === 0) {
+    // Saves data (Android) in one of the exportFormats. The result arrives
+    // later through saveContentResult(); ImportManager shows the toast or
+    // error. With exitSelectionOnSuccess, the page leaves selection mode
+    // once the save has succeeded, see savePending.
+    function saveData(data, format, fileName, emptyText, exitSelectionOnSuccess) {
+        if (data.byteLength === 0) {
+            page.showError(qsTr("Error Saving Data"), emptyText)
             return
         }
-        var visible = page.visibleFlights().map((flight) => flight.uuid.toString())
-        page.selectedUuids = page.selectedUuids.filter((uuid) => visible.indexOf(uuid) >= 0)
+        // Set before saveContent(): on some platforms the result arrives
+        // during the call
+        if (exitSelectionOnSuccess)
+            page.savePending = true
+        FileExchange.saveContent(data, page.exportFormats[format].mimeType,
+                                 page.exportFormats[format].suffix, fileName)
     }
 
-    header: PageHeader {
+    // The selected flights, or the whole flight log outside selection mode,
+    // as "csv" (ForeFlight) or "json" (Flight Log JSON). In selection mode
+    // without a selected flight there is no data.
+    function exportFlights(format) {
+        if (rowSelection.active)
+            return format === "csv" ? FlightLog.exportToForeFlight(rowSelection.keys)
+                                    : FlightLog.exportToJSON(rowSelection.keys)
+        return format === "csv" ? FlightLog.exportToForeFlight() : FlightLog.exportToJSON()
+    }
 
-        height: 60 + SafeInsets.top
-        leftPadding: SafeInsets.left
-        rightPadding: SafeInsets.right
-        topPadding: SafeInsets.top
-
-        ToolButton {
-            id: backButton
-
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-
-            icon.source: "/icons/material/ic_arrow_back.svg"
-
-            onClicked: {
-                PlatformAdaptor.vibrateBrief()
-                if (page.selectionMode) {
-                    page.exitSelectionMode()
-                } else {
-                    stackView.pop()
-                }
-            }
+    // Shares (Android, iOS) or exports (desktop) the selected flights, or the
+    // whole flight log outside selection mode, as "csv" (ForeFlight) or
+    // "json" (Flight Log JSON). Leaves selection mode on success.
+    function shareFlights(format) {
+        const data = page.exportFlights(format)
+        if (page.shareData(data, format, qsTr("Flight Log"), qsTr("No data to export."))) {
+            Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Flight log shared") : qsTr("Flight log exported"))
+            rowSelection.clear()
         }
+    }
 
-        Label {
-            id: lbl
+    // Saves (Android) the selected flights, or the whole flight log outside
+    // selection mode, as "csv" or "json". Leaves selection mode once the save
+    // has succeeded.
+    function saveFlights(format) {
+        const data = page.exportFlights(format)
+        page.saveData(data, format, qsTr("Flight Log"), qsTr("No data to export."), true)
+    }
 
-            anchors.verticalCenter: parent.verticalCenter
-
-            anchors.left: parent.left
-            anchors.leftMargin: 72
-            anchors.right: headerMenuToolButton.left
-
-            text: page.selectionMode
-                  ? (page.selectedUuids.length === 0
-                     ? qsTr("Select flights")
-                     : qsTr("%1 selected").arg(page.selectedUuids.length))
-                  : stackView.currentItem.title
-            elide: Label.ElideRight
-            font.pixelSize: 20
-            verticalAlignment: Qt.AlignVCenter
+    // A single flight as "csv" (ForeFlight) or "json" (Flight Log JSON), or
+    // its track as "igc"
+    function exportFlight(flight, format) {
+        switch (format) {
+        case "csv":
+            return FlightLog.exportToForeFlight([flight.uuidString])
+        case "json":
+            return FlightLog.exportToJSON([flight.uuidString])
+        case "igc":
+            return FlightLog.exportToIGC(flight.uuidString)
         }
+        return new ArrayBuffer(0)
+    }
 
-        ToolButton {
-            id: headerMenuToolButton
+    // Shares (Android, iOS) or exports (desktop) a single flight, or its
+    // track, in one of the formats of exportFlight()
+    function shareFlight(flight, format) {
+        const isTrack = (format === "igc")
+        if (page.shareData(page.exportFlight(flight, format), format, flight.suggestedFilename(),
+                           isTrack ? qsTr("Track data could not be read.") : qsTr("No data to export."))) {
+            if (isTrack)
+                Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Track shared") : qsTr("Track exported"))
+            else
+                Global.toast.doToast(Global.isAndroidOrIos ? qsTr("Flight shared") : qsTr("Flight exported"))
+        }
+    }
 
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
+    // Saves (Android) a single flight, or its track, in one of the formats
+    // of exportFlight()
+    function saveFlight(flight, format) {
+        page.saveData(page.exportFlight(flight, format), format, flight.suggestedFilename(),
+                      format === "igc" ? qsTr("Track data could not be read.") : qsTr("No data to export."), false)
+    }
 
-            icon.source: "/icons/material/ic_more_vert.svg"
-            onClicked: {
-                PlatformAdaptor.vibrateBrief()
-                headerMenuX.open()
-            }
+    // Called by main.qml for system Back (Android) and Escape (desktop) before
+    // it pops the page. In selection mode, Back leaves selection mode, like the
+    // X in the header. Returns true if the key was handled.
+    function handleBack(): bool {
+        return rowSelection.handleBack()
+    }
 
-            AutoSizingMenu {
-                id: headerMenuX
-                cascade: true
+    header: SelectionHeader {
+        selection: rowSelection
+        title: page.title
+        emptySelectionTitle: qsTr("Select flights")
 
-                MenuItem {
-                    text: qsTr("Automatic flight detection")
-                    checkable: true
-                    checked: GlobalSettings.autoFlightDetection
-                    onTriggered: {
-                        PlatformAdaptor.vibrateBrief()
-                        GlobalSettings.autoFlightDetection = checked
-                    }
+        // Outside selection mode: the ⋮ menu. Its actions operate on the
+        // whole flight log.
+        normalActions: [
+            ToolButton {
+                id: headerMenuToolButton
+
+                icon.source: "/icons/material/ic_more_vert.svg"
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    headerMenuX.open()
                 }
 
-                MenuItem {
-                    text: qsTr("Record GPS track")
-                    checkable: true
-                    enabled: GlobalSettings.autoFlightDetection
-                    checked: GlobalSettings.autoFlightDetection && FlightLog.trackRecording
-                    onTriggered: {
-                        PlatformAdaptor.vibrateBrief()
-                        FlightLog.trackRecording = checked
-                    }
-                }
+                // Menu texts: actions in Title Case ("Clear Flight Log…"), the
+                // checkable settings in sentence case ("Record GPS track"). An
+                // ellipsis marks an action that opens a dialog, a file picker or
+                // a submenu. Submenu entries continue the submenu title, as in
+                // the route editor ("Share…" → "… to GPX file"). The menu is
+                // only shown outside selection mode, so its actions operate on
+                // the whole flight log.
+                AutoSizingMenu {
+                    id: headerMenuX
+                    cascade: true
 
-                MenuItem {
-                    text: qsTr("Show live flight trace on map")
-                    checkable: true
-                    enabled: GlobalSettings.autoFlightDetection && FlightLog.trackRecording
-                    checked: GlobalSettings.autoFlightDetection && FlightLog.trackRecording && FlightLog.showCurrentFlightTrace
-                    onTriggered: {
-                        PlatformAdaptor.vibrateBrief()
-                        FlightLog.showCurrentFlightTrace = checked
-                    }
-                }
+                    // The 'Save…' submenu applies to Android only. Submenu entries
+                    // cannot be hidden declaratively, so remove it on other platforms.
+                    Component.onCompleted: if (!Global.isAndroid) headerMenuX.removeMenu(headerSaveMenu)
 
-                MenuSeparator {}
-
-                MenuItem {
-                    text: page.isAndroidOrIos ? qsTr("Share as ForeFlight CSV…") : qsTr("Export as ForeFlight CSV…")
-                    enabled: FlightLog.count > 0
-
-                    onTriggered: {
-                        PlatformAdaptor.vibrateBrief()
-                        highlighted = false
-                        var data = FlightLog.exportToForeFlight(page.selectedUuids)
-                        if (data.length === 0) { shareErrorDialog.text = qsTr("No data to export."); shareErrorDialog.open(); return }
-                        var errorString = FileExchange.shareContent(data, "text/*", "csv", qsTr("FlightLog"))
-                        if (errorString === "abort") { toast.doToast(qsTr("Aborted")); return }
-                        if (errorString !== "") { shareErrorDialog.text = errorString; shareErrorDialog.open(); return }
-                        toast.doToast(page.isAndroidOrIos ? qsTr("Flight log shared") : qsTr("Flight log exported"))
-                        page.exitSelectionMode()
-                    }
-                }
-
-                MenuItem {
-                    text: page.isAndroidOrIos ? qsTr("Share as Flightlog JSON…") : qsTr("Export as Flightlog JSON…")
-                    enabled: FlightLog.count > 0
-
-                    onTriggered: {
-                        PlatformAdaptor.vibrateBrief()
-                        highlighted = false
-                        var data = FlightLog.exportToJSON(page.selectedUuids)
-                        if (data.length === 0) { shareErrorDialog.text = qsTr("No data to export."); shareErrorDialog.open(); return }
-                        var errorString = FileExchange.shareContent(data, "text/*", "json", qsTr("FlightLog"))
-                        if (errorString === "abort") { toast.doToast(qsTr("Aborted")); return }
-                        if (errorString !== "") { shareErrorDialog.text = errorString; shareErrorDialog.open(); return }
-                        toast.doToast(page.isAndroidOrIos ? qsTr("Flight log shared") : qsTr("Flight log exported"))
-                        page.exitSelectionMode()
-                    }
-                }
-
-                MenuItem {
-                    text: qsTr("Save as ForeFlight CSV…")
-                    visible: page.isAndroid
-                    height: visible ? implicitHeight : 0
-                    enabled: FlightLog.count > 0
-
-                    onTriggered: {
-                        PlatformAdaptor.vibrateBrief()
-                        highlighted = false
-                        var data = FlightLog.exportToForeFlight(page.selectedUuids)
-                        if (data.length === 0) { shareErrorDialog.text = qsTr("No data to export."); shareErrorDialog.open(); return }
-                        FileExchange.saveContent(data, "text/*", "csv", qsTr("FlightLog"))
-                        page.exitSelectionMode()
-                    }
-                }
-
-                MenuItem {
-                    text: qsTr("Save as Flightlog JSON…")
-                    visible: page.isAndroid
-                    height: visible ? implicitHeight : 0
-                    enabled: FlightLog.count > 0
-
-                    onTriggered: {
-                        PlatformAdaptor.vibrateBrief()
-                        highlighted = false
-                        var data = FlightLog.exportToJSON(page.selectedUuids)
-                        if (data.length === 0) { shareErrorDialog.text = qsTr("No data to export."); shareErrorDialog.open(); return }
-                        FileExchange.saveContent(data, "text/*", "json", qsTr("FlightLog"))
-                        page.exitSelectionMode()
-                    }
-                }
-
-                MenuItem {
-                    text: qsTr("Import Flightlog JSON…")
-
-                    onTriggered: {
-                        PlatformAdaptor.vibrateBrief()
-                        highlighted = false
-                        if (page.isIos) {
-                            Global.dialogLoader.active = false
-                            Global.dialogLoader.setSource("../dialogs/LongTextDialog.qml", {
-                                                              title: qsTr("Import files"),
-                                                              text: qsTr("Locate your file in the browser, then select 'Open with' from the share menu, and choose Enroute"),
-                                                              standardButtons: Dialog.Ok})
-                            Global.dialogLoader.active = true
-                        } else if (page.isAndroid) {
-                            FileExchange.openFilePicker("")
-                        } else {
-                            importFlightLogDialog.open()
+                    MenuItem {
+                        text: qsTr("Automatic flight detection")
+                        checkable: true
+                        checked: GlobalSettings.autoFlightDetection
+                        onTriggered: {
+                            PlatformAdaptor.vibrateBrief()
+                            GlobalSettings.autoFlightDetection = checked
                         }
                     }
 
-                    FileDialog {
-                        id: importFlightLogDialog
-
-                        acceptLabel: qsTr("Import")
-                        rejectLabel: qsTr("Cancel")
-
-                        fileMode: FileDialog.OpenFile
-
-                        // This dialog is only ever opened on desktop (see onTriggered above),
-                        // so a name filter is always safe to set here.
-                        nameFilters: [qsTr("Flightlog JSON File (*.json)")]
-
-                        onAccepted: {
+                    MenuItem {
+                        text: qsTr("Record GPS track")
+                        checkable: true
+                        enabled: GlobalSettings.autoFlightDetection
+                        checked: GlobalSettings.autoFlightDetection && GlobalSettings.trackRecording
+                        onTriggered: {
                             PlatformAdaptor.vibrateBrief()
-                            var countBefore = FlightLog.count
-                            var errorString = FlightLog.importFromJSON(importFlightLogDialog.selectedFile)
-                            if (errorString !== "") {
-                                shareErrorDialog.text = errorString
-                                shareErrorDialog.open()
-                                return
+                            GlobalSettings.trackRecording = checked
+                        }
+                    }
+
+                    MenuItem {
+                        text: qsTr("Show live flight trace on map")
+                        checkable: true
+                        enabled: GlobalSettings.autoFlightDetection && GlobalSettings.trackRecording
+                        checked: GlobalSettings.autoFlightDetection && GlobalSettings.trackRecording && GlobalSettings.showCurrentFlightTrace
+                        onTriggered: {
+                            PlatformAdaptor.vibrateBrief()
+                            GlobalSettings.showCurrentFlightTrace = checked
+                        }
+                    }
+
+                    MenuSeparator {}
+
+                    // Formats in submenus, as in the route editor
+                    ExportFormatMenu {
+                        title: Global.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
+                        enabled: page.hasActionTarget
+
+                        onChosen: format => {
+                            headerMenuX.close()
+                            page.shareFlights(format)
+                        }
+                    }
+
+                    ExportFormatMenu {
+                        id: headerSaveMenu
+
+                        title: qsTr("Save…")
+                        enabled: page.hasActionTarget
+
+                        onChosen: format => {
+                            headerMenuX.close()
+                            page.saveFlights(format)
+                        }
+                    }
+
+                    MenuItem {
+                        text: qsTr("Import Flight Log JSON…")
+
+                        onTriggered: {
+                            PlatformAdaptor.vibrateBrief()
+                            highlighted = false
+                            if (Global.isIos) {
+                                Global.dialogLoader.active = false
+                                Global.dialogLoader.setSource("../dialogs/LongTextDialog.qml", {
+                                                                  title: qsTr("Import files"),
+                                                                  text: qsTr("Locate your file in the browser, then select 'Open with' from the share menu, and choose Enroute"),
+                                                                  standardButtons: Dialog.Ok})
+                                Global.dialogLoader.active = true
+                            } else if (Global.isAndroid) {
+                                FileExchange.openFilePicker("")
+                            } else {
+                                importFlightLogDialog.open()
                             }
-                            var imported = FlightLog.count - countBefore
-                            toast.doToast(imported > 0
-                                          ? qsTr("%1 flight(s) imported").arg(imported)
-                                          : qsTr("No new flights to import — already in the log"))
                         }
-                        onRejected: {
+
+                        FileDialog {
+                            id: importFlightLogDialog
+
+                            acceptLabel: qsTr("Import")
+                            rejectLabel: qsTr("Cancel")
+
+                            fileMode: FileDialog.OpenFile
+
+                            // This dialog is only ever opened on desktop (see onTriggered above),
+                            // so a name filter is always safe to set here.
+                            nameFilters: [qsTr("Flight Log JSON File (*.json)")]
+
+                            // The ImportManager imports the file, as it does for a file that
+                            // another app sends or that is dropped on the window.
+                            onAccepted: {
+                                PlatformAdaptor.vibrateBrief()
+                                FileExchange.processFileOpenRequest(importFlightLogDialog.selectedFile)
+                            }
+                            onRejected: {
+                                PlatformAdaptor.vibrateBrief()
+                            }
+                        }
+                    }
+
+                    MenuItem {
+                        text: qsTr("Hide Track from Map")
+                        enabled: FlightLog.displayedTrackUuid !== ""
+
+                        onTriggered: {
                             PlatformAdaptor.vibrateBrief()
+                            highlighted = false
+                            FlightLog.hideTrack()
                         }
                     }
-                }
 
-                MenuItem {
-                    text: qsTr("Hide Track from Map")
-                    enabled: FlightLog.displayedTrackUuid !== ""
+                    MenuItem {
+                        text: qsTr("Clear Flight Log…")
+                        enabled: page.hasActionTarget
 
-                    onTriggered: {
-                        PlatformAdaptor.vibrateBrief()
-                        highlighted = false
-                        FlightLog.hideTrack()
-                    }
-                }
-
-                MenuItem {
-                    text: page.selectionMode ? qsTr("Remove Selected Flights…") : qsTr("Clear Flight Log")
-                    enabled: page.selectionMode ? page.selectedUuids.length > 0 : FlightLog.count > 0
-
-                    onTriggered: {
-                        PlatformAdaptor.vibrateBrief()
-                        highlighted = false
-                        if (page.selectionMode) {
-                            removeSelectedDialog.open()
-                        } else {
+                        onTriggered: {
+                            PlatformAdaptor.vibrateBrief()
+                            highlighted = false
                             clearDialog.open()
                         }
                     }
                 }
             }
-        }
+        ]
+
+        // In selection mode: the actions on the selection, as icons. The
+        // other entries of the ⋮ menu (settings, import, hide track) do not
+        // depend on the selection.
+        selectionActions: [
+            SelectionActionButton {
+                selection: rowSelection
+                text: Global.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
+                icon.source: Global.isAndroidOrIos ? "/icons/material/ic_share.svg" : "/icons/material/ic_file_upload.svg"
+
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    shareFormatMenu.open()
+                }
+
+                ExportFormatMenu {
+                    id: shareFormatMenu
+
+                    onChosen: format => page.shareFlights(format)
+                }
+            },
+
+            SelectionActionButton {
+                selection: rowSelection
+                visible: Global.isAndroid
+                text: qsTr("Save…")
+                icon.source: "/icons/material/ic_save.svg"
+
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    saveFormatMenu.open()
+                }
+
+                ExportFormatMenu {
+                    id: saveFormatMenu
+
+                    onChosen: format => page.saveFlights(format)
+                }
+            },
+
+            SelectionActionButton {
+                selection: rowSelection
+                text: rowSelection.count === 1 ? qsTr("Remove Selected Flight…")
+                                               : qsTr("Remove Selected Flights…")
+                icon.source: "/icons/material/ic_delete.svg"
+
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    removeSelectedDialog.open()
+                }
+            }
+        ]
     }
 
     ColumnLayout {
         anchors.fill: parent
         anchors.leftMargin: SafeInsets.left
         anchors.rightMargin: SafeInsets.right
+        anchors.bottomMargin: page.footer.visible ? 0 : SafeInsets.bottom
 
         // Detection status indicator
         Label {
-            id: detectionStatusLabel
-
             Layout.fillWidth: true
             Layout.leftMargin: font.pixelSize
             Layout.rightMargin: font.pixelSize
@@ -336,56 +435,57 @@ Page {
 
             visible: FlightLog.detectionState !== FlightDetector.Idle
             horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
 
-            font.pixelSize: 14
-            opacity: 0.8
-            color: FlightLog.detectionState === FlightDetector.InFlight ? "#4CAF50"
-                 : FlightLog.detectionState === FlightDetector.LandingPhase ? "#2196F3"
-                 : "#FF9800"
+            // One colour per state, from the Material palette. The shades
+            // keep a contrast of at least 4.5:1 to the page background in
+            // either theme. Orange is too light on white in every shade, so
+            // the light theme uses Deep Orange.
+            color: {
+                const dark = Material.theme === Material.Dark
+                switch (FlightLog.detectionState) {
+                case FlightDetector.InFlight:
+                    return Material.color(Material.Green, dark ? Material.Shade300 : Material.Shade800)
+                case FlightDetector.LandingPhase:
+                    return Material.color(Material.Blue, dark ? Material.Shade300 : Material.Shade800)
+                default:
+                    return dark ? Material.color(Material.Orange, Material.Shade300)
+                                : Material.color(Material.DeepOrange, Material.Shade900)
+                }
+            }
             text: {
+                let status = ""
                 switch (FlightLog.detectionState) {
                 case FlightDetector.TakeoffPhase:
-                    return "✈ " + qsTr("Takeoff detected — confirming altitude…")
+                    status = "✈ " + qsTr("Takeoff detected — confirming altitude…")
+                    break
                 case FlightDetector.InFlight:
-                    return "✈ " + (FlightLog.trackRecording
+                    status = "✈ " + (GlobalSettings.trackRecording
                         ? qsTr("In flight — recording…")
                         : qsTr("In flight"))
+                    break
                 case FlightDetector.LandingPhase:
-                    return "✈ " + qsTr("Landing detected — confirming…")
+                    status = "✈ " + qsTr("Landing detected — confirming…")
+                    break
                 case FlightDetector.Idle:
                 default:
                     return ""
                 }
-            }
-        }
-
-        // Manual "End Flight" button, visible when in flight and auto-detection
-        // cannot detect the landing (e.g. no nearby ICAO airport, GPS issues).
-        Button {
-            Layout.alignment: Qt.AlignHCenter
-            Layout.topMargin: 4
-            Layout.bottomMargin: 4
-
-            visible: FlightLog.detectionState === FlightDetector.InFlight
-                  || FlightLog.detectionState === FlightDetector.LandingPhase
-            text: qsTr("End Flight")
-            icon.source: "/icons/material/ic_flight_land.svg"
-            highlighted: true
-
-            onClicked: {
-                PlatformAdaptor.vibrateBrief()
-                endFlightDialog.open()
+                // Why the flight in progress has no edit button
+                if (FlightLog.flightInProgressUuid !== "")
+                    status += "\n" + qsTr("The flight in progress can be edited after landing.")
+                return status
             }
         }
 
         FilterField {
             id: flightFilter
 
+            listView: flightList
+
             Layout.fillWidth: true
             Layout.leftMargin: font.pixelSize/2.0
             Layout.rightMargin: font.pixelSize/2.0
-
-            onFilterChanged: page.narrowSelection()
         }
 
         DecoratedListView {
@@ -396,13 +496,16 @@ Page {
 
             clip: true
 
-            Binding on model {
-                value: page.visibleFlights()
-                delayed: true
+            model: NameFilterProxyModel {
+                id: flightProxy
+
+                sourceModel: FlightLog.flightsModel
+                filterRoleName: "searchKey"
+                filterRoleIsSimplified: true
+                filter: flightFilter.filter
             }
 
             delegate: flightDelegate
-            ScrollIndicator.vertical: ScrollIndicator {}
         }
 
         Label {
@@ -417,9 +520,13 @@ Page {
 
             textFormat: Text.RichText
             wrapMode: Text.Wrap
-            text: (flightFilter.filter === "")
-                  ? qsTr("<h3>No flights recorded</h3><p>Flights will be automatically recorded when takeoff and landing are detected near airfields. You can also add flights manually using the button below.</p>")
-                  : qsTr("<h3>Sorry!</h3><p>No flights match your filter.</p>")
+            text: {
+                if (flightFilter.filter !== "")
+                    return qsTr("<h3>Sorry!</h3><p>No flights match your filter.</p>")
+                if (GlobalSettings.autoFlightDetection)
+                    return qsTr("<h3>No flights recorded</h3><p>Flights will be automatically recorded when takeoff and landing are detected near airfields. You can also add flights manually using the button below.</p>")
+                return qsTr("<h3>No flights recorded</h3><p>Add flights using the button below.</p><p>The app can also record flights by itself, when it detects takeoff and landing near airfields. To use this, turn on \u201CAutomatic flight detection\u201D in the menu at the top right.</p>")
+            }
         }
     }
 
@@ -427,22 +534,36 @@ Page {
         id: flightDelegate
 
         RowLayout {
+            id: flightRow
+
+            required property flight flight
+
+            // The flight in progress cannot be edited, from the confirmed
+            // takeoff to the landing. The editor writes back every field,
+            // also those that the user did not touch, so it would overwrite
+            // a landing that is detected while it is open. Other flights can
+            // be edited during a flight, as flights can be added.
+            readonly property bool inProgress: flight.uuidString === FlightLog.flightInProgressUuid
+
             width: flightList.width
             height: iDel.height
 
-            // Checkbox visible in selection mode
-            CheckBox {
-                visible: page.selectionMode
-                checked: page.selectedUuids.indexOf(modelData.uuid.toString()) >= 0
-                onClicked: {
-                    PlatformAdaptor.vibrateBrief()
-                    page.toggleSelection(modelData.uuid.toString())
-                }
+            // Return/Enter on the highlighted row triggers its primary action
+            // (the trailing buttons stay mouse-only).
+            signal clicked()
+            onClicked: iDel.clicked()
+
+            SelectionCheckBox {
+                selection: rowSelection
+                key: flightRow.flight.uuidString
             }
 
             SwipeToDeleteDelegate {
                 id: iDel
                 Layout.fillWidth: true
+
+                // No swipe to delete in selection mode
+                swipe.enabled: !rowSelection.active
 
                 // Horizontal margins must come from the delegate's padding, not
                 // from anchors on the contentItem: a SwipeDelegate moves its
@@ -461,8 +582,8 @@ Page {
                         Label {
                             Layout.fillWidth: true
                             text: {
-                                var dep = modelData.departureICAO !== "" ? modelData.departureICAO : "?"
-                                var arr = modelData.arrivalICAO !== "" ? modelData.arrivalICAO : "?"
+                                var dep = flightRow.flight.departureICAO !== "" ? flightRow.flight.departureICAO : "?"
+                                var arr = flightRow.flight.arrivalICAO !== "" ? flightRow.flight.arrivalICAO : "?"
                                 return dep + "  \u2192  " + arr
                             }
                             font.bold: true
@@ -470,28 +591,23 @@ Page {
                             elide: Text.ElideRight
                         }
 
-                        Image {
-                            visible: modelData.hasTrack
+                        // Tinted with the text colour of the theme, so it
+                        // reads in night mode as well
+                        Icon {
+                            visible: flightRow.flight.hasTrack
                             source: "/icons/material/ic_timeline.svg"
-                            sourceSize.width: iDel.font.pixelSize * 1.1
-                            sourceSize.height: iDel.font.pixelSize * 1.1
-                            opacity: 0.55
+                            Layout.preferredWidth: iDel.font.pixelSize * 1.1
+                            Layout.preferredHeight: iDel.font.pixelSize * 1.1
+                            opacity: 0.6
                         }
                     }
 
                     Label {
                         Layout.fillWidth: true
+                        // As in "2026-11-25   23:30 – 00:30⁺¹ UTC"
                         text: {
-                            if (!modelData.startTime.getTime || isNaN(modelData.startTime.getTime()))
-                                return qsTr("No time data")
-                            function pad2(n) { return n.toString().padStart(2, '0') }
-                            var st = modelData.startTime
-                            var dateStr = st.getUTCFullYear() + "-" + pad2(st.getUTCMonth()+1) + "-" + pad2(st.getUTCDate())
-                            var startStr = pad2(st.getUTCHours()) + ":" + pad2(st.getUTCMinutes())
-                            var lt = modelData.landingTime
-                            var landStr = (lt.getTime && !isNaN(lt.getTime()))
-                                ? pad2(lt.getUTCHours()) + ":" + pad2(lt.getUTCMinutes()) : "--:--"
-                            return dateStr + "   " + startStr + " – " + landStr + " UTC"
+                            const times = flightRow.flight.timeSummary()
+                            return times !== "" ? times : qsTr("No time data")
                         }
                         font.pixelSize: iDel.font.pixelSize * 0.9
                         opacity: 0.7
@@ -502,193 +618,146 @@ Page {
                         Layout.fillWidth: true
                         visible: text !== ""
                         text: {
+                            // Fields separated by " \u2022 ", as elsewhere in the
+                            // app. The short fields that the app computes do not
+                            // break: their spaces become no-break spaces
+                            // (\u00A0), so they wrap only at the space after a
+                            // "\u2022". Pilot name and comment are free text and
+                            // keep their spaces, so a long text wraps between
+                            // words. Line breaks in the free text (possible
+                            // through a JSON import) become spaces.
+                            const noBreak = function(p) { return p.replace(/ /g, "\u00A0") }
+                            const freeText = function(p) { return p.replace(/\s+/g, " ").trim() }
                             var parts = []
-                            var ft = modelData.flightTime()
-                            if (modelData.aircraftCallsign !== "")
-                                parts.push(modelData.aircraftCallsign)
-                            if (ft !== "")
-                                parts.push(qsTr("Duration: %1").arg(ft))
-                            var bt = modelData.blockTime()
-                            if (bt !== "")
-                                parts.push(qsTr("Block: %1").arg(bt))
-                            var dist = modelData.distance()
-                            if (modelData.landingCount > 1)
-                                parts.push(qsTr("Landings: %1").arg(modelData.landingCount))
-                            if (dist.isFinite() && dist.toNM() >= 0.1)
-                                parts.push(qsTr("Distance: %1").arg(Navigator.aircraft.horizontalDistanceToString(dist)))
-                            if (modelData.pilotName !== "")
-                                parts.push(modelData.pilotName)
-                            if (modelData.comments !== "")
-                                parts.push(modelData.comments)
-                            // Join fields with " | " as separator. 
-                            // We want to line break at the separator if possible. 
-                            // Spaces within each field are replaced
-                            // with non-breaking spaces (\u00A0) so the text engine cannot break inside
-                            // a field. A zero-width space (\u200B) after each "|" is the only permitted
-                            // line-break opportunity, so wrapping happens exclusively at the separators.
-                            return parts.map(function(p) { return p.replace(/ /g, "\u00A0") }).join("\u00A0\u00A0|\u200B\u00A0")
+                            if (flightRow.flight.aircraftCallsign !== "")
+                                parts.push(noBreak(flightRow.flight.aircraftCallsign))
+                            parts.push(...flightRow.flight.calculatedValues(Navigator.aircraft).map(noBreak))
+                            if (flightRow.flight.landingCount > 1)
+                                parts.push(noBreak(qsTr("Landings: %1").arg(flightRow.flight.landingCount)))
+                            if (freeText(flightRow.flight.pilotName) !== "")
+                                parts.push(freeText(flightRow.flight.pilotName))
+                            if (freeText(flightRow.flight.comments) !== "")
+                                parts.push(freeText(flightRow.flight.comments))
+                            return parts.join("\u00A0\u2022 ")
                         }
                         wrapMode: Text.Wrap
+                        // At most three lines; the comment comes last and is
+                        // cut off with "…". The editor shows the full text.
+                        maximumLineCount: 3
+                        elide: Text.ElideRight
                         font.pixelSize: iDel.font.pixelSize * 0.85
                         opacity: 0.6
                     }
                 }
 
+                // Primary action: toggle the selection in selection mode, edit
+                // the flight otherwise. The flight in progress cannot be
+                // edited; a tap says so.
                 onClicked: {
-                    PlatformAdaptor.vibrateBrief()
-                    if (page.selectionMode) {
-                        page.toggleSelection(modelData.uuid.toString())
+                    if (rowSelection.active) {
+                        PlatformAdaptor.vibrateBrief()
+                        rowSelection.toggle(flightRow.flight.uuidString)
+                    } else if (flightRow.inProgress) {
+                        Global.toast.doToast(qsTr("The flight in progress can be edited after landing."))
+                    } else {
+                        page.editFlight(flightRow.flight)
                     }
                 }
 
-                TapHandler {
-                    longPressThreshold: 0.8
-                    onLongPressed: {
-                        PlatformAdaptor.vibrateBrief()
-                        if (!page.selectionMode) {
-                            page.selectionMode = true
-                        }
-                        page.toggleSelection(modelData.uuid.toString())
-                    }
+                // Use the delegate's own signal, not a TapHandler: only a
+                // connected pressAndHold makes the delegate suppress the click
+                // that would otherwise follow on release and toggle the
+                // selection back.
+                onPressAndHold: {
+                    // Ignore a press that was cancelled, for instance by the
+                    // Android back gesture that starts on this row. Qt bug:
+                    // QQuickSwipeDelegate::mouseUngrabEvent() only resets
+                    // pressed, but does not stop the press-and-hold timer,
+                    // so pressAndHold still follows (seen in Qt 6.12.1).
+                    if (!iDel.pressed)
+                        return
+                    PlatformAdaptor.vibrateBrief()
+                    rowSelection.startWith(flightRow.flight.uuidString)
                 }
 
                 swipe.onCompleted: {
                     PlatformAdaptor.vibrateBrief()
-                    removeDialog.flightUuid = modelData.uuid.toString()
+                    removeDialog.flightUuid = flightRow.flight.uuidString
                     removeDialog.open()
+                    // The row is removed from the model if the user confirms.
+                    // Otherwise it stays, so return it to its normal position.
+                    iDel.swipe.close()
                 }
             }
 
             ToolButton {
-                id: editButton
-
-                visible: !page.selectionMode
+                visible: !rowSelection.active && !flightRow.inProgress
                 icon.source: "/icons/material/ic_mode_edit.svg"
-                onClicked: {
-                    PlatformAdaptor.vibrateBrief()
-                    flightEditor.flightUuid = modelData.uuid.toString()
-                    flightEditor.editFlight = modelData
-                    flightEditor.open()
-                }
+                onClicked: page.editFlight(flightRow.flight)
             }
 
-            ToolButton {
-                id: cptMenuButton
+            MenuToolButton {
+                visible: !rowSelection.active
 
-                visible: !page.selectionMode
-                icon.source: "/icons/material/ic_more_horiz.svg"
-                onClicked: {
-                    PlatformAdaptor.vibrateBrief()
-                    cptMenu.open()
-                }
-
-                AutoSizingMenu {
+                menu: AutoSizingMenu {
                     id: cptMenu
 
+                    // Cascade, as the header menu. A submenu that replaces its
+                    // menu does not take the Android Back key: Back would
+                    // close the page instead of the submenu.
+                    cascade: true
+
+                    // The 'Save…' submenu applies to Android only. Submenu entries
+                    // cannot be hidden declaratively, so remove it on other platforms.
+                    Component.onCompleted: if (!Global.isAndroid) cptMenu.removeMenu(rowSaveMenu)
+
                     Action {
-                        text: FlightLog.displayedTrackUuid === modelData.uuid.toString() ? qsTr("Hide from Map") : qsTr("Show on Map")
-                        enabled: modelData.hasTrack
+                        text: FlightLog.displayedTrackUuid === flightRow.flight.uuidString ? qsTr("Hide from Map") : qsTr("Show on Map")
+                        enabled: flightRow.flight.hasTrack
 
                         onTriggered: {
                             PlatformAdaptor.vibrateBrief()
-                            if (FlightLog.displayedTrackUuid === modelData.uuid.toString()) {
+                            if (FlightLog.displayedTrackUuid === flightRow.flight.uuidString) {
                                 FlightLog.hideTrack()
-                            } else {
-                                FlightLog.showTrack(modelData.uuid.toString())
+                            } else if (!FlightLog.showTrack(flightRow.flight.uuidString)) {
+                                Global.toast.doToast(qsTr("Track data could not be read."))
                             }
                         }
                     }
 
-                    Action {
-                        text: page.isAndroidOrIos ? qsTr("Share as ForeFlight CSV…") : qsTr("Export as ForeFlight CSV…")
+                    ExportFormatMenu {
+                        title: Global.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
+                        formats: ["csv", "json", "igc"]
+                        igcEnabled: flightRow.flight.hasTrack
 
-                        onTriggered: {
-                            PlatformAdaptor.vibrateBrief()
-                            var data = FlightLog.exportToForeFlight([modelData.uuid.toString()])
-                            if (data.length === 0) { shareErrorDialog.text = qsTr("No data to export."); shareErrorDialog.open(); return }
-                            var errorString = FileExchange.shareContent(data, "text/*", "csv", qsTr("FlightLog"))
-                            if (errorString === "abort") { toast.doToast(qsTr("Aborted")); return }
-                            if (errorString !== "") { shareErrorDialog.text = errorString; shareErrorDialog.open(); return }
-                            toast.doToast(page.isAndroidOrIos ? qsTr("Flight shared") : qsTr("Flight exported"))
+                        onChosen: format => {
+                            cptMenu.close()
+                            page.shareFlight(flightRow.flight, format)
                         }
                     }
 
-                    Action {
-                        text: page.isAndroidOrIos ? qsTr("Share as Flightlog JSON…") : qsTr("Export as Flightlog JSON…")
+                    ExportFormatMenu {
+                        id: rowSaveMenu
 
-                        onTriggered: {
-                            PlatformAdaptor.vibrateBrief()
-                            var data = FlightLog.exportToJSON([modelData.uuid.toString()])
-                            if (data.length === 0) { shareErrorDialog.text = qsTr("No data to export."); shareErrorDialog.open(); return }
-                            var errorString = FileExchange.shareContent(data, "text/*", "json", qsTr("FlightLog"))
-                            if (errorString === "abort") { toast.doToast(qsTr("Aborted")); return }
-                            if (errorString !== "") { shareErrorDialog.text = errorString; shareErrorDialog.open(); return }
-                            toast.doToast(page.isAndroidOrIos ? qsTr("Flight shared") : qsTr("Flight exported"))
-                        }
-                    }
+                        title: qsTr("Save…")
+                        formats: ["csv", "json", "igc"]
+                        igcEnabled: flightRow.flight.hasTrack
 
-                    Action {
-                        text: page.isAndroidOrIos ? qsTr("Share to IGC…") : qsTr("Export to IGC…")
-                        enabled: modelData.hasTrack
-
-                        onTriggered: {
-                            PlatformAdaptor.vibrateBrief()
-                            var data = FlightLog.exportToIGC(modelData.uuid.toString())
-                            if (data.length === 0) { shareErrorDialog.text = qsTr("Track data could not be read."); shareErrorDialog.open(); return }
-                            var errorString = FileExchange.shareContent(data, "text/*", "igc", qsTr("FlightLog"))
-                            if (errorString === "abort") { toast.doToast(qsTr("Aborted")); return }
-                            if (errorString !== "") { shareErrorDialog.text = errorString; shareErrorDialog.open(); return }
-                            toast.doToast(page.isAndroidOrIos ? qsTr("Track shared") : qsTr("Track exported"))
-                        }
-                    }
-
-                    MenuItem {
-                        text: qsTr("Save as ForeFlight CSV…")
-                        visible: page.isAndroid
-                        height: visible ? implicitHeight : 0
-
-                        onTriggered: {
-                            PlatformAdaptor.vibrateBrief()
-                            var data = FlightLog.exportToForeFlight([modelData.uuid.toString()])
-                            if (data.length === 0) { shareErrorDialog.text = qsTr("No data to export."); shareErrorDialog.open(); return }
-                            FileExchange.saveContent(data, "text/*", "csv", qsTr("FlightLog"))
-                        }
-                    }
-
-                    MenuItem {
-                        text: qsTr("Save as Flightlog JSON…")
-                        visible: page.isAndroid
-                        height: visible ? implicitHeight : 0
-
-                        onTriggered: {
-                            PlatformAdaptor.vibrateBrief()
-                            var data = FlightLog.exportToJSON([modelData.uuid.toString()])
-                            if (data.length === 0) { shareErrorDialog.text = qsTr("No data to export."); shareErrorDialog.open(); return }
-                            FileExchange.saveContent(data, "text/*", "json", qsTr("FlightLog"))
-                        }
-                    }
-
-                    MenuItem {
-                        text: qsTr("Save to IGC…")
-                        visible: page.isAndroid
-                        height: visible ? implicitHeight : 0
-                        enabled: modelData.hasTrack
-
-                        onTriggered: {
-                            PlatformAdaptor.vibrateBrief()
-                            var data = FlightLog.exportToIGC(modelData.uuid.toString())
-                            if (data.length === 0) { shareErrorDialog.text = qsTr("Track data could not be read."); shareErrorDialog.open(); return }
-                            FileExchange.saveContent(data, "text/*", "igc", qsTr("FlightLog"))
+                        onChosen: format => {
+                            cptMenu.close()
+                            page.saveFlight(flightRow.flight, format)
                         }
                     }
 
                     Action {
                         text: qsTr("Delete IGC Track…")
-                        enabled: modelData.hasTrack
+                        // The recorder is writing the track of the flight in
+                        // progress; FlightLog.removeTrack() refuses it
+                        enabled: flightRow.flight.hasTrack && !flightRow.inProgress
 
                         onTriggered: {
                             PlatformAdaptor.vibrateBrief()
-                            removeTrackDialog.flightUuid = modelData.uuid.toString()
+                            removeTrackDialog.flightUuid = flightRow.flight.uuidString
                             removeTrackDialog.open()
                         }
                     }
@@ -698,7 +767,7 @@ Page {
 
                         onTriggered: {
                             PlatformAdaptor.vibrateBrief()
-                            removeDialog.flightUuid = modelData.uuid.toString()
+                            removeDialog.flightUuid = flightRow.flight.uuidString
                             removeDialog.open()
                         }
                     }
@@ -707,36 +776,85 @@ Page {
         }
     }
 
+    // In selection mode, "Add Flight" is hidden: the header shows the actions
+    // on the selection. "End Flight" stays. Without a button, the footer is
+    // hidden as a whole, and the list takes the bottom safe-area inset.
     footer: Footer {
+        // Not addFlightButton.visible: a child of a hidden item reads as
+        // invisible, so the footer would never show again
+        visible: !rowSelection.active || page.inFlight
+
         ColumnLayout {
             width: parent.width
 
-            Button {
-                flat: true
-                Layout.alignment: Qt.AlignHCenter
-                text: qsTr("Add Flight")
-                icon.source: "/icons/material/ic_add_circle.svg"
+            // "End Flight" sits here, next to "Add Flight", and not above the
+            // list: there it left no room for the list on landscape phones.
+            // On narrow screens both buttons shrink and elide their text. The
+            // spacers center the buttons; they take the space left over once
+            // the buttons have their full width. The layout rounds sizes down
+            // to whole pixels, so round the maximum up: with a fractional
+            // implicitWidth as maximum, the text was elided by a fraction of
+            // a pixel.
+            RowLayout {
+                Item { Layout.fillWidth: true }
 
-                onClicked: {
-                    PlatformAdaptor.vibrateBrief()
+                Button {
+                    id: addFlightButton
 
-                    // Prefill aircraft callsign from current aircraft
-                    var acName = Navigator.aircraft.name
+                    visible: !rowSelection.active
+                    flat: true
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: Math.ceil(implicitWidth)
+                    text: qsTr("Add Flight")
+                    icon.source: "/icons/material/ic_add_circle.svg"
 
-                    // Prefill departure with last arrival of this aircraft
-                    var lastArr = FlightLog.lastArrivalICAO(acName)
+                    onClicked: {
+                        PlatformAdaptor.vibrateBrief()
 
-                    // Prefill arrival with currently nearest airfield (if not in flight and GPS available)
-                    var nearestAD = ""
-                    if (FlightLog.detectionState === FlightDetector.Idle) {
-                        var wp = FlightLog.nearestAirfield()
+                        // Prefill aircraft callsign from current aircraft
+                        var acName = Navigator.aircraft.name
+
+                        // Prefill arrival with the airfield where the device is
+                        // on the ground now: the flight is probably logged right
+                        // after landing there. currentAirfield() is invalid in
+                        // flight, also while automatic flight detection is off.
+                        var nearestAD = ""
+                        const wp = FlightLog.currentAirfield()
                         if (wp.isValid)
                             nearestAD = wp.shortName
-                    }
 
-                    addFlightEditor.editFlight = FlightLog.createFlight(lastArr, nearestAD, "", "", "", "", "", "", acName, "")
-                    addFlightEditor.open()
+                        // Prefill departure with last arrival of this aircraft.
+                        // Without one, assume a local flight from the airfield
+                        // where the device is now.
+                        var departure = FlightLog.lastArrivalICAO(acName)
+                        if (departure === "")
+                            departure = nearestAD
+
+                        flightEditor.addFlight(departure, nearestAD, acName)
+                    }
                 }
+
+                // Manual "End Flight" button, visible when in flight and
+                // auto-detection cannot detect the landing (e.g. no nearby
+                // ICAO airport, GPS issues).
+                Button {
+                    id: endFlightButton
+
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: Math.ceil(implicitWidth)
+
+                    visible: page.inFlight
+                    text: qsTr("End Flight")
+                    icon.source: "/icons/material/ic_flight_land.svg"
+                    highlighted: true
+
+                    onClicked: {
+                        PlatformAdaptor.vibrateBrief()
+                        endFlightDialog.open()
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
             }
         }
     }
@@ -746,10 +864,10 @@ Page {
     // Dialogs
     //
 
+    // Error of an export, share or save; see showError()
     LongTextDialog {
-        id: shareErrorDialog
+        id: errorDialog
 
-        title: qsTr("Error Sharing Data…")
         standardButtons: Dialog.Ok
     }
 
@@ -763,10 +881,9 @@ Page {
         standardButtons: Dialog.No | Dialog.Yes
 
         onAccepted: {
-            FlightLog.removeTrack(removeTrackDialog.flightUuid)
-            toast.doToast(qsTr("Track deleted"))
-        }
-        onRejected: {
+            if (FlightLog.removeTrack(removeTrackDialog.flightUuid)) {
+                Global.toast.doToast(qsTr("Track deleted"))
+            }
         }
     }
 
@@ -775,15 +892,19 @@ Page {
 
         property string flightUuid: ""
 
-        title: qsTr("Remove Flight?")
-        text: qsTr("Once removed, this flight record cannot be restored.")
+        // Removing the flight in progress stops its recording
+        readonly property bool inProgress: (flightUuid !== "") && (flightUuid === FlightLog.flightInProgressUuid)
+
+        title: inProgress ? qsTr("Remove Flight in Progress?") : qsTr("Remove Flight?")
+        text: inProgress ? "<p>" + qsTr("This flight is still being recorded. If you remove it, the recording stops.")
+                           + "</p><p>" + qsTr("Once removed, this flight record cannot be restored.") + "</p>"
+                         : qsTr("Once removed, this flight record cannot be restored.")
         standardButtons: Dialog.No | Dialog.Yes
 
         onAccepted: {
-            FlightLog.removeFlight(removeDialog.flightUuid)
-            toast.doToast(qsTr("Flight removed"))
-        }
-        onRejected: {
+            if (FlightLog.removeFlight(removeDialog.flightUuid)) {
+                Global.toast.doToast(qsTr("Flight removed"))
+            }
         }
     }
 
@@ -791,28 +912,46 @@ Page {
         id: clearDialog
 
         title: qsTr("Clear Flight Log?")
-        text: qsTr("Once cleared, the flight log cannot be restored.")
+        // Clearing the log also stops the recording of the flight in progress
+        text: (FlightLog.flightInProgressUuid !== "")
+              ? "<p>" + qsTr("A flight is being recorded. Clearing the flight log stops the recording.")
+                + "</p><p>" + qsTr("Once cleared, the flight log cannot be restored.") + "</p>"
+              : qsTr("Once cleared, the flight log cannot be restored.")
         standardButtons: Dialog.No | Dialog.Yes
 
         onAccepted: {
-            FlightLog.clearFlights()
-            toast.doToast(qsTr("Flight log cleared"))
+            if (FlightLog.clearFlights()) {
+                Global.toast.doToast(qsTr("Flight log cleared"))
+            }
         }
     }
 
     LongTextDialog {
         id: removeSelectedDialog
 
-        title: qsTr("Remove Selected Flights?")
-        text: qsTr("Once removed, the selected flight records cannot be restored.")
+        // Removing the flight in progress stops its recording
+        readonly property bool containsFlightInProgress: (FlightLog.flightInProgressUuid !== "")
+                                                         && rowSelection.keys.includes(FlightLog.flightInProgressUuid)
+        readonly property string irreversible: rowSelection.count === 1
+                                               ? qsTr("Once removed, the selected flight record cannot be restored.")
+                                               : qsTr("Once removed, the selected flight records cannot be restored.")
+
+        title: rowSelection.count === 1 ? qsTr("Remove Selected Flight?")
+                                        : qsTr("Remove Selected Flights?")
+        text: containsFlightInProgress
+              ? "<p>" + qsTr("The selection contains the flight in progress. If you remove it, the recording stops.")
+                + "</p><p>" + irreversible + "</p>"
+              : irreversible
         standardButtons: Dialog.No | Dialog.Yes
 
         onAccepted: {
-            FlightLog.removeFlights(page.selectedUuids)
-            toast.doToast(qsTr("Flights removed"))
-            page.exitSelectionMode()
-        }
-        onRejected: {
+            // Take the count first: the selection loses removed flights
+            const count = rowSelection.count
+            // On failure, keep the selection, so that the user can try again
+            if (FlightLog.removeFlights(rowSelection.keys)) {
+                Global.toast.doToast(count === 1 ? qsTr("Flight removed") : qsTr("Flights removed"))
+                rowSelection.clear()
+            }
         }
     }
 
@@ -826,29 +965,19 @@ Page {
         onAccepted: {
             FlightLog.endFlight()
         }
-        onRejected: {
-        }
     }
 
+    // Edits a flight of the log, or a new flight
     FlightLogEntryEditor {
         id: flightEditor
 
-        title: qsTr("Edit Flight")
+        title: flightEditor.isNewFlight ? qsTr("Add Flight") : qsTr("Edit Flight")
 
-        onAccepted: {
-            FlightLog.updateFlight(flightEditor.flightUuid, flightEditor.resultFlight())
-            toast.doToast(qsTr("Flight updated"))
-        }
-    }
-
-    FlightLogEntryEditor {
-        id: addFlightEditor
-
-        title: qsTr("Add Flight")
-
-        onAccepted: {
-            FlightLog.addFlight(addFlightEditor.resultFlight())
-            toast.doToast(qsTr("Flight added"))
+        onApplied: {
+            if (FlightLog.save(flightEditor.editedFlight)) {
+                flightEditor.accept()
+                Global.toast.doToast(flightEditor.isNewFlight ? qsTr("Flight added") : qsTr("Flight updated"))
+            }
         }
     }
 

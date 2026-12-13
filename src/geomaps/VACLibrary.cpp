@@ -207,11 +207,11 @@ QString GeoMaps::VACLibrary::importTripKit(const QString& fileName)
 
     if (successfulImports == 0)
     {
-        return tr("Error reading TripKip: No charts imported.");
+        return tr("Error reading TripKit: No charts imported.");
     }
     if (successfulImports < size)
     {
-        return tr("Error reading TripKip: Only %1 out of %2 charts were successfully imported.").arg(successfulImports).arg(size);
+        return tr("Error reading TripKit: Some charts could not be imported. Charts imported: %1 of %2.").arg(successfulImports).arg(size);
     }
 
     return {};

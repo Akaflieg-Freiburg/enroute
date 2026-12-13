@@ -66,7 +66,7 @@ jobs:
         sudo apt-get update
         sudo apt-get install -y appstream extra-cmake-modules fuse libgl1-mesa-dri libudev-dev libxcb-cursor0 libzip-dev ninja-build patchelf spirv-tools xvfb zipcmp zipmerge ziptool
     - name: ccache
-      uses: hendrikmuhs/ccache-action@v1.2.24
+      uses: hendrikmuhs/ccache-action@v1.2.26
       with:
         key: linux
     - name: Compile and Install maplibre-native-qt
@@ -96,6 +96,9 @@ jobs:
           -DQT_DEPLOY_USE_PATCHELF=ON
         cmake --build build-enroute
         cmake --build build-enroute --target install
+    - name: Unit tests
+      run: |
+        ctest --test-dir build-enroute --output-on-failure
     - name: Lint QML
       run: |
         cmake --build build-enroute --target all_qmllint

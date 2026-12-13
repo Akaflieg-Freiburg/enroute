@@ -55,6 +55,7 @@ public:
         /*! \brief Base name of the entry, a QString */
         NameRole = Qt::UserRole + 1
     };
+    Q_ENUM(Role)
 
     /*! \brief Standard constructor
      *

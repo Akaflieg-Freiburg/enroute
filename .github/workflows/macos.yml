@@ -54,7 +54,7 @@ jobs:
         version: ${{ env.QT_VERSION }}
         modules: 'qtconnectivity qthttpserver qtimageformats qtlocation qtmultimedia qtpositioning qtserialport qtshadertools qtspeech qtwebsockets qtwebview'
     - name: ccache
-      uses: hendrikmuhs/ccache-action@v1.2.24
+      uses: hendrikmuhs/ccache-action@v1.2.26
       with:
         key: macos
     - name: Compile and Install libzip

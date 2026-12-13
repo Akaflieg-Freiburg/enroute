@@ -145,7 +145,30 @@ void Platform::FileExchange::saveContent(const QByteArray& content, const QStrin
     pendingSaveContent = content;
     savePending = true;
 
-    const QJniObject jMimeType = QJniObject::fromString(mimeType);
+    // The file name suffix decides the MIME type, not the parameter mimeType.
+    // Android's document providers append the extension of the MIME type when
+    // the suffix of the suggested name does not map back to that type, so that
+    // "track.igc" saved as text/plain became "track.igc.txt". Use the type that
+    // Android itself associates with the suffix, or a generic type if Android
+    // knows none; for the generic type, the provider keeps the name as given.
+    Q_UNUSED(mimeType)
+    QString createMimeType = u"application/octet-stream"_s;
+    const QJniObject mimeTypeMap = QJniObject::callStaticObjectMethod("android/webkit/MimeTypeMap",
+                                                                      "getSingleton",
+                                                                      "()Landroid/webkit/MimeTypeMap;");
+    if (mimeTypeMap.isValid())
+    {
+        const QJniObject jSuffix = QJniObject::fromString(fileNameSuffix.toLower());
+        const QJniObject androidMimeType = mimeTypeMap.callObjectMethod("getMimeTypeFromExtension",
+                                                                        "(Ljava/lang/String;)Ljava/lang/String;",
+                                                                        jSuffix.object<jstring>());
+        if (androidMimeType.isValid())
+        {
+            createMimeType = androidMimeType.toString();
+        }
+    }
+
+    const QJniObject jMimeType = QJniObject::fromString(createMimeType);
     const QJniObject jSuggestedName = QJniObject::fromString(baseName + u"."_s + fileNameSuffix);
     activity.callMethod<void>("createFile", "(Ljava/lang/String;Ljava/lang/String;)V",
                               jMimeType.object<jstring>(), jSuggestedName.object<jstring>());

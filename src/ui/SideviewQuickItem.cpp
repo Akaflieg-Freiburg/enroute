@@ -18,6 +18,8 @@
  *   59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.             *
  ***************************************************************************/
 
+#include <QScopeGuard>
+
 #include "GeoMapProvider.h"
 #include "PositionProvider.h"
 #include "SideviewQuickItem.h"
@@ -63,14 +65,20 @@ void Ui::SideviewQuickItem::updateProperties()
     m_elapsedTimer.start();
 
     //
-    // Set all properties to default values. We update those depending on the data we have available.
+    // Set all new property values to default values. We update those depending on the data we have available.
     //
-    const QScopedPropertyUpdateGroup updateLock;
-    m_fiveMinuteBar = {0, 0};
-    m_ownshipPosition = {-100, -100};
-    m_track = QString();
-    m_error = QString();
-    m_terrain = QPolygonF();
+    // The new values are kept in local variables and assigned to the properties once, by the
+    // guard below, on every return path. There is no QScopedPropertyUpdateGroup here, see
+    // TrafficFactor_WithPosition::updateFrom() (issue #704, QTBUG-153365), so assigning the
+    // defaults to the properties first would notify QML twice and draw terrain and airspaces
+    // twice. Once QTBUG-153365 is fixed, the guard may wrap its assignments in a group again;
+    // the local variables are worth keeping either way.
+    //
+    QPointF newFiveMinuteBar = {0, 0};
+    QPointF newOwnshipPosition = {-100, -100};
+    QString newTrack;
+    QString newError;
+    QPolygonF newTerrain;
 
     QVariantMap newAirspaces;
     const QVector<QPolygonF> empty;
@@ -81,7 +89,15 @@ void Ui::SideviewQuickItem::updateProperties()
     newAirspaces[u"NRA"_s] = QVariant::fromValue(empty);
     newAirspaces[u"PJE"_s] = QVariant::fromValue(empty);
     newAirspaces[u"TMZ"_s] = QVariant::fromValue(empty);
-    m_airspaces = newAirspaces;
+
+    const auto assignProperties = qScopeGuard([&]() {
+        m_fiveMinuteBar = newFiveMinuteBar;
+        m_ownshipPosition = newOwnshipPosition;
+        m_track = newTrack;
+        m_error = newError;
+        m_terrain = newTerrain;
+        m_airspaces = newAirspaces;
+    });
 
     // If the side view is really small, safe CPU cycles by doing nothing
     if (height() < 5.0)
@@ -92,7 +108,7 @@ void Ui::SideviewQuickItem::updateProperties()
     // If zoom is totally out of range, then exit
     if (!qIsFinite(m_pixelPer10km) || (m_pixelPer10km < 5.0))
     {
-        m_error = tr("Unable to show side view: Zoom value out of range.");
+        newError = tr("Unable to show side view: Zoom value out of range.");
         return;
     }
 
@@ -102,20 +118,20 @@ void Ui::SideviewQuickItem::updateProperties()
     auto ownshipCoordinate = Positioning::PositionProvider::lastValidCoordinate();
     if (!ownshipCoordinate.isValid())
     {
-        m_error = tr("Unable to show side view: No valid position data.");
+        newError = tr("Unable to show side view: No valid position data.");
         return;
     }
     if (GlobalObject::positionProvider()->pressureAltitudeImplausible())
     {
-        m_error = tr("Unable to show side view: Pressure altitude and GNSS altitude differ by an unrealistic amount. "
-                     "This can happen when the device does not measure static pressure, "
-                     "for instance in a pressurized cabin or when a flight simulator is used.");
+        newError = tr("Unable to show side view: Pressure altitude and GNSS altitude differ by an unrealistic amount. "
+                      "This can happen when the device does not measure static pressure, "
+                      "for instance in a pressurized cabin or when a flight simulator is used.");
         return;
     }
     auto ownshipTerrainElevation = GlobalObject::geoMapProvider()->terrainElevationAMSL(ownshipCoordinate);
     if (!ownshipTerrainElevation.isFinite())
     {
-        m_error = tr("Unable to show side view: No terrain data for current position. Please install the relevant terrain maps.");
+        newError = tr("Unable to show side view: No terrain data for current position. Please install the relevant terrain maps.");
         return;
     }
     auto ownshipPositionInfo = GlobalObject::positionProvider()->positionInfo();
@@ -130,23 +146,23 @@ void Ui::SideviewQuickItem::updateProperties()
         ownshipTrack = Positioning::PositionProvider::lastValidTT();
         if (ownshipTrack.isFinite())
         {
-            m_track = u"Direction → %1°"_s.arg( qRound(ownshipTrack.toDEG()));
+            newTrack = u"Direction → %1°"_s.arg( qRound(ownshipTrack.toDEG()));
         }
         else
         {
-            m_track = QString();
+            newTrack = QString();
         }
     }
     if (!ownshipTrack.isFinite())
     {
-        m_error = tr("Unable to show side view: No valid track data.");
-        m_track = QString();
+        newError = tr("Unable to show side view: No valid track data.");
+        newTrack = QString();
         return;
     }
     auto ownshipGeometricAltitude = Units::Distance::fromM(ownshipCoordinate.altitude());
     if (!ownshipGeometricAltitude.isFinite())
     {
-        m_error = tr("Unable to show side view: No valid altitude data for own aircraft.");
+        newError = tr("Unable to show side view: No valid altitude data for own aircraft.");
         return;
     }
     auto ownshipPressureAltitude = GlobalObject::positionProvider()->pressureAltitude();
@@ -157,12 +173,12 @@ void Ui::SideviewQuickItem::updateProperties()
     if (!ownshipPressureAltitude.isFinite())
     {
         ownshipPressureAltitude = ownshipGeometricAltitude;
-        m_error = tr("Unable to compute sufficiently precise vertical airspace boundaries because barometric altitude information is not available. <a href='xx'>Click here</a> for more information.");
+        newError = tr("Unable to compute sufficiently precise vertical airspace boundaries because barometric altitude information is not available. <a href='xx'>Click here</a> for more information.");
     }
     auto QNH = GlobalObject::weatherDataProvider()->QNH();
     if (!QNH.isFinite())
     {
-        m_error = tr("Unable to compute sufficiently precise vertical airspace boundaries because the QNH is not available. Please wait while QNH information is downloaded from the internet.");
+        newError = tr("Unable to compute sufficiently precise vertical airspace boundaries because the QNH is not available. Please wait while QNH information is downloaded from the internet.");
         return;
     }
     if (ownshipTerrainElevation.isFinite())
@@ -220,7 +236,7 @@ void Ui::SideviewQuickItem::updateProperties()
         if (!elevation.isFinite())
         {
             elevation = Units::Distance::fromM(0.0);
-            m_error = tr("Incomplete terrain data. Please install the relevant terrain maps.");
+            newError = tr("Incomplete terrain data. Please install the relevant terrain maps.");
         }
         elevations << elevation;
         if (elevation < minElevation)
@@ -262,12 +278,12 @@ void Ui::SideviewQuickItem::updateProperties()
     //
 
     // Ownship position
-    m_ownshipPosition = {width()*0.2, altToYCoordinate(ownshipGeometricAltitude)};
+    newOwnshipPosition = {width()*0.2, altToYCoordinate(ownshipGeometricAltitude)};
 
     // 5-Minute-Bar
     if (ownshipVSpeed.isFinite() && ownshipHSpeed.isFinite())
     {
-        m_fiveMinuteBar = {m_pixelPer10km.value()*(ownshipHSpeed.toMPS()*5*60)/10000, -height()*ownshipVSpeed.toFPM()*5.0/((sideview_maxAlt - sideview_minAlt).toFeet())};
+        newFiveMinuteBar = {m_pixelPer10km.value()*(ownshipHSpeed.toMPS()*5*60)/10000, -height()*ownshipVSpeed.toFPM()*5.0/((sideview_maxAlt - sideview_minAlt).toFeet())};
     }
 
     // Terrain
@@ -278,7 +294,7 @@ void Ui::SideviewQuickItem::updateProperties()
         polygon << QPointF(xCoordinates[i], altToYCoordinate(elevations[i]));
     }
     polygon  << QPointF(width(), height()+2000) << QPointF(-20, height()+2000);
-    m_terrain = polygon;
+    newTerrain = polygon;
     //qWarning() << "SideviewQuickItem terrain" << m_elapsedTimer.elapsed();
 
     // Airspaces
@@ -368,7 +384,5 @@ void Ui::SideviewQuickItem::updateProperties()
     newAirspaces[u"NRA"_s] = QVariant::fromValue(airspacePolygonsNRA);
     newAirspaces[u"PJE"_s] = QVariant::fromValue(airspacePolygonsPJE);
     newAirspaces[u"TMZ"_s] = QVariant::fromValue(airspacePolygonsTMZ);
-
-    m_airspaces = newAirspaces;
     //qWarning() << "SideviewQuickItem full" << m_elapsedTimer.elapsed();
 }

@@ -18,6 +18,8 @@
  *   59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.             *
  ***************************************************************************/
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
@@ -32,6 +34,14 @@ Item {
 
     required property var model
 
+    // Selection of the list, keyed by the object names of the map sets, see
+    // ListSelection. Null where the list has no selection mode (first-run
+    // dialog, Data tab).
+    property ListSelection selection: null
+
+    // True while the list is in selection mode
+    readonly property bool selecting: element.selection !== null && element.selection.active
+
     GridLayout {
         id: gridLayout
 
@@ -44,7 +54,14 @@ Item {
         anchors.leftMargin: 0
         columns: 6
 
+        SelectionCheckBox {
+            selection: element.selection
+            key: element.model.modelData.objectName
+        }
+
         WordWrappingItemDelegate {
+            id: mapDelegate
+
             text: element.model.modelData.objectName + `<br><font color="#606060" size="2">${element.model.modelData.infoText}</font>`
             icon.source: {
                 if (element.model.modelData.updatable)
@@ -56,20 +73,40 @@ Item {
                 return "/icons/material/ic_map.svg";
             }
             Layout.fillWidth: true
-            enabled: !element.model.modelData.hasFile
+
+            // An installed map set has no action on tap and looks disabled.
+            // With a selection mode it stays enabled, so that it takes the
+            // long press that starts the selection mode.
+            enabled: !element.model.modelData.hasFile || element.selection !== null
+            dimmed: element.model.modelData.hasFile && !element.selecting
+
             onClicked: {
+                if (element.selecting) {
+                    PlatformAdaptor.vibrateBrief()
+                    element.selection.toggle(element.model.modelData.objectName)
+                    return
+                }
                 if (!element.model.modelData.downloading
                         && (!element.model.modelData.hasFile || element.model.modelData.updatable)) {
                     PlatformAdaptor.vibrateBrief()
                     element.model.modelData.startDownload()
                 }
             }
+
+            // As on the Flight Log page: the delegate's own signal, so that
+            // no click follows on release. Ignore a cancelled press.
+            onPressAndHold: {
+                if ((element.selection === null) || !mapDelegate.pressed)
+                    return
+                PlatformAdaptor.vibrateBrief()
+                element.selection.startWith(element.model.modelData.objectName)
+            }
         }
 
         ToolButton {
             id: downloadButton
             icon.source: "/icons/material/ic_file_download.svg"
-            visible: !element.model.modelData.hasFile && !element.model.modelData.downloading
+            visible: !element.selecting && (!element.model.modelData.hasFile && !element.model.modelData.downloading)
             onClicked: {
                 PlatformAdaptor.vibrateBrief()
                 element.model.modelData.startDownload()
@@ -79,7 +116,7 @@ Item {
         ToolButton {
             id: updateButton
             icon.source: "/icons/material/ic_refresh.svg"
-            visible: (!element.model.modelData.updateSize.isNull()) && !element.model.modelData.downloading
+            visible: !element.selecting && ((!element.model.modelData.updateSize.isNull()) && !element.model.modelData.downloading)
             onClicked: {
                 PlatformAdaptor.vibrateBrief()
                 element.model.modelData.update()
@@ -89,24 +126,19 @@ Item {
         ToolButton {
             id: cancelButton
             icon.source: "/icons/material/ic_cancel.svg"
-            visible: element.model.modelData.downloading
+            visible: !element.selecting && (element.model.modelData.downloading)
             onClicked: {
                 PlatformAdaptor.vibrateBrief()
                 element.model.modelData.stopDownload()
             }
         }
 
-        ToolButton {
+        MenuToolButton {
             id: mapSetMenuButton
-            icon.source: "/icons/material/ic_more_horiz.svg"
 
-            visible: element.model.modelData.hasFile & !element.model.modelData.downloading
-            onClicked: {
-                PlatformAdaptor.vibrateBrief()
-                mapSetMenu.open()
-            }
+            visible: !element.selecting && (element.model.modelData.hasFile & !element.model.modelData.downloading)
 
-            AutoSizingMenu {
+            menu: AutoSizingMenu {
                 id: mapSetMenu
 
                 Action {

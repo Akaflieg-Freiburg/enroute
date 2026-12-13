@@ -491,6 +491,9 @@ private:
     // Temporary file that holds the current style file
     QPointer<QTemporaryFile> m_styleFile;
 
+    // Directory that holds the style files. The constructor clears it.
+    QString m_styleDirectory {QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + u"/mapStyles"_s};
+
     //
     // Aviation Data Cache
     //

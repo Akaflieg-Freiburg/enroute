@@ -99,9 +99,27 @@ public:
         // keep the slot frozen until the clock has caught up.
         if (!valid() || (positionInfo().timestamp() < data.positionInfo.timestamp()))
         {
-            const QScopedPropertyUpdateGroup updateGroup;
-            setPositionInfo(data.positionInfo);
+            // Do not wrap these writes in a QScopedPropertyUpdateGroup. When a
+            // group ends, Qt notifies the observers of each property starting
+            // from the first observer that the property had when the group
+            // began; if that observer has been deleted meanwhile, Qt reads
+            // freed memory. QML deletes such observers when it collects
+            // garbage, which can happen while the notifications of the group
+            // are delivered, and the app crashed in
+            // Qt::endPropertyUpdateGroup() (issue #704).
+            //
+            // This works around QTBUG-153365. Once every Qt version that the
+            // app is built with contains the fix, the update groups may return
+            // here and at the other places marked QTBUG-153365, which saves a
+            // few binding evaluations per record. Keep the order of the writes.
+            //
+            // Without a group, every write notifies its observers at once, so
+            // the order matters. Write positionInfo last: its change computes
+            // the extrapolated data, which must see the new validity, and the
+            // GUI must see the new "animate" before the icon moves (see
+            // replaceBy()).
             TrafficFactor_Abstract::updateFrom(data.data);
+            setPositionInfo(data.positionInfo);
         }
         return true;
     }
@@ -117,15 +135,15 @@ public:
      */
     void replaceBy(const TrafficFactorData_WithPosition& data)
     {
-        const QScopedPropertyUpdateGroup updateGroup;
-        // Order matters here. The deferred change notifications fire in the order
-        // the properties are written, and the GUI gates its position/heading
-        // animations on "animate". Update the scalar fields first, because
-        // TrafficFactor_Abstract::replaceBy() sets animate=false: that disables
-        // the animation gate before the positionInfo change (which alone drives
-        // the extrapolated coordinate) is processed. Writing positionInfo first
-        // would let QML animate the coordinate jump while "animate" is still
-        // stale (true), gliding the icon across the map instead of snapping.
+        // Order matters here. There is no update group (QTBUG-153365, see
+        // updateFrom()), so every write notifies its observers at once, and
+        // the GUI gates its position/heading animations on "animate". Update
+        // the scalar fields first, because TrafficFactor_Abstract::replaceBy()
+        // sets animate=false: that disables the animation gate before the
+        // positionInfo change (which alone drives the extrapolated coordinate)
+        // is processed. Writing positionInfo first would let QML animate the
+        // coordinate jump while "animate" is still stale (true), gliding the
+        // icon across the map instead of snapping.
         TrafficFactor_Abstract::replaceBy(data.data);
         setPositionInfo(data.positionInfo);
     }

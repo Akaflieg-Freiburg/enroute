@@ -25,6 +25,7 @@
 #include <QQmlEngine>
 #include <QUuid>
 
+#include "navigation/Aircraft.h"
 #include "units/Distance.h"
 
 namespace Flightlog {
@@ -41,8 +42,15 @@ class Flight
     Q_GADGET
     QML_VALUE_TYPE(flight)
 
-    /*! \brief Unique identity of this flight entry (stable across sorting and edits) */
-    Q_PROPERTY(QUuid uuid READ uuid)
+    /*! \brief Identity of this flight entry, as a string without braces
+     *
+     *  The identity is unique and stable across sorting and edits. QML code
+     *  identifies a flight by this string, in the format of
+     *  FlightLog::displayedTrackUuid. The QUuid itself, see uuid(), is not a
+     *  property: QML has no type for it, and it would be a second form of
+     *  the same identity there.
+     */
+    Q_PROPERTY(QString uuidString READ uuidString)
 
     /*! \brief ICAO code of the departure airport */
     Q_PROPERTY(QString departureICAO READ departureICAO WRITE setDepartureICAO)
@@ -77,9 +85,6 @@ class Flight
     /*! \brief Whether this flight has a recorded track */
     Q_PROPERTY(bool hasTrack READ hasTrack)
 
-    /*! \brief Filename of the track file (relative to tracks directory) */
-    Q_PROPERTY(QString trackFile READ trackFile)
-
 public:
     /*! \brief Default constructor — generates a unique identity */
     Flight() : m_id(QUuid::createUuid()) {}
@@ -99,7 +104,17 @@ public:
     // Getters
     //
 
+    /*! \brief Identity of this flight entry
+     *
+     *  @returns The identity; see the property uuidString
+     */
     [[nodiscard]] auto uuid() const -> QUuid { return m_id; }
+
+    /*! \brief Getter function for property of the same name
+     *
+     *  @returns Property uuidString
+     */
+    [[nodiscard]] auto uuidString() const -> QString { return m_id.toString(QUuid::WithoutBraces); }
 
     /*! \brief Getter function for property of the same name
      *
@@ -191,39 +206,51 @@ public:
 
     /*! \brief Setter function for property of the same name
      *
+     *  The value is normalized, see normalizedAirfield().
+     *
      *  @param icao Property departureICAO
      */
-    void setDepartureICAO(const QString& icao) { m_departureICAO = icao; }
+    void setDepartureICAO(const QString& icao) { m_departureICAO = normalizedAirfield(icao); }
 
     /*! \brief Setter function for property of the same name
+     *
+     *  The value is normalized, see normalizedAirfield().
      *
      *  @param icao Property arrivalICAO
      */
-    void setArrivalICAO(const QString& icao) { m_arrivalICAO = icao; }
+    void setArrivalICAO(const QString& icao) { m_arrivalICAO = normalizedAirfield(icao); }
 
     /*! \brief Setter function for property of the same name
+     *
+     *  The milliseconds of @p dt are dropped, see toTheSecond().
      *
      *  @param dt Property offBlockTime
      */
-    void setOffBlockTime(const QDateTime& dt) { m_offBlockTime = dt; }
+    void setOffBlockTime(const QDateTime& dt) { m_offBlockTime = toTheSecond(dt); }
 
     /*! \brief Setter function for property of the same name
+     *
+     *  The milliseconds of @p dt are dropped, see toTheSecond().
      *
      *  @param dt Property startTime
      */
-    void setStartTime(const QDateTime& dt) { m_startTime = dt; }
+    void setStartTime(const QDateTime& dt) { m_startTime = toTheSecond(dt); }
 
     /*! \brief Setter function for property of the same name
+     *
+     *  The milliseconds of @p dt are dropped, see toTheSecond().
      *
      *  @param dt Property landingTime
      */
-    void setLandingTime(const QDateTime& dt) { m_landingTime = dt; }
+    void setLandingTime(const QDateTime& dt) { m_landingTime = toTheSecond(dt); }
 
     /*! \brief Setter function for property of the same name
      *
+     *  The milliseconds of @p dt are dropped, see toTheSecond().
+     *
      *  @param dt Property onBlockTime
      */
-    void setOnBlockTime(const QDateTime& dt) { m_onBlockTime = dt; }
+    void setOnBlockTime(const QDateTime& dt) { m_onBlockTime = toTheSecond(dt); }
 
     /*! \brief Setter function for property of the same name
      *
@@ -310,12 +337,125 @@ public:
      */
     [[nodiscard]] Q_INVOKABLE qint64 flightTimeSeconds() const;
 
+    /*! \brief Calculated values for display
+     *
+     *  @param aircraft Aircraft whose settings determine the unit of the
+     *  distance
+     *
+     *  @returns Translated strings "Duration: …", "Block: …" and
+     *  "Distance: …", each only if the value is known. The distance is
+     *  omitted below 0.1 NM, as for a local flight.
+     */
+    [[nodiscard]] Q_INVOKABLE QStringList calculatedValues(const Navigation::Aircraft& aircraft) const;
+
+    /*! \brief Date and times of the flight, for display in a list
+     *
+     *  The UTC date of the takeoff, the time of the takeoff and the time of
+     *  the landing, as in "2026-11-25   10:15 – 11:40 UTC". A flight without
+     *  landing time shows "--:--" in its place.
+     *
+     *  A landing on another UTC day than the takeoff is marked with a
+     *  superscript day count, as in "23:30 – 00:30⁺¹". An earlier day ("⁻¹")
+     *  is possible through a JSON import. The flight editor shows the same
+     *  count with the date, as in "+1 Sat 22 Nov".
+     *
+     *  The text is the same in every language. The function is defined here
+     *  and not in Flight.cpp, so that the unit tests can use it; see
+     *  tests/CMakeLists.txt.
+     *
+     *  @returns The text, or an empty string if the takeoff time is unknown
+     */
+    [[nodiscard]] Q_INVOKABLE QString timeSummary() const
+    {
+        using namespace Qt::Literals::StringLiterals;
+
+        if (!m_startTime.isValid()) {
+            return {};
+        }
+        const auto takeoff = m_startTime.toUTC();
+
+        auto landingText = u"--:--"_s;
+        if (m_landingTime.isValid()) {
+            const auto landing = m_landingTime.toUTC();
+            landingText = landing.toString(u"HH:mm"_s);
+
+            const auto days = takeoff.date().daysTo(landing.date());
+            if (days != 0) {
+                // The superscript characters "⁺", "⁻" and "⁰" … "⁹"
+                static const auto superscriptDigits = u"⁰¹²³⁴⁵⁶⁷⁸⁹"_s;
+                landingText += (days > 0) ? QChar(0x207A) : QChar(0x207B);
+                const auto digits = QString::number(qAbs(days));
+                for (const auto digit : digits) {
+                    landingText += superscriptDigits[digit.digitValue()];
+                }
+            }
+        }
+
+        // U+2013 is the en dash
+        return takeoff.toString(u"yyyy-MM-dd   HH:mm"_s) + u" – "_s + landingText + u" UTC"_s;
+    }
+
+    /*! \brief Suggests a name for exporting this flight
+     *
+     *  The UTC date of the takeoff and the airfields, as in
+     *  "2026-11-25 KGTU-KEDC", without path and file extension. Airfields
+     *  that are not known are left out, as is the date if the takeoff time
+     *  is unknown. Characters that file systems reject are removed.
+     *
+     *  @returns Suggested file name. If no useful suggestion can be made,
+     *  a translation of "Flight".
+     */
+    [[nodiscard]] Q_INVOKABLE QString suggestedFilename() const;
+
+    /*! \brief Normalized airfield code or name
+     *
+     *  An airfield is given by its ICAO code or, if it has none, by its
+     *  name. Codes are stored in upper case, so that they are found in the
+     *  maps. Anything longer than a code is a name and is kept as entered.
+     *  Leading and trailing white space is removed.
+     *
+     *  @param text Airfield code or name
+     *
+     *  @returns Normalized code or name
+     */
+    [[nodiscard]] static QString normalizedAirfield(const QString& text)
+    {
+        const auto trimmed = text.trimmed();
+        return (trimmed.size() <= 4) ? trimmed.toUpper() : trimmed;
+    }
+
     /*! \brief Comparison operator
+     *
+     *  Two flights are equal if they have the same identity and the same
+     *  content. The identity is compared on purpose: QML does not store an
+     *  assignment to a property of type flight if the new value equals the
+     *  old one. If the identity were ignored, the property would keep the old
+     *  flight, and with it the old identity, whenever a flight with the same
+     *  content is assigned.
      *
      *  @param other Flight to compare with
      *  @returns True if both flights are equal
      */
-    Q_INVOKABLE bool operator==(const Flightlog::Flight& other) const;
+    [[nodiscard]] auto operator==(const Flightlog::Flight& other) const -> bool;
+
+    /*! \brief A time without its milliseconds
+     *
+     *  The four times of a flight are kept to the second. The flight log
+     *  stores them in this precision (Qt::ISODate), and so do the exports. A
+     *  flight then equals its stored copy, before and after a restart of the
+     *  app. The automatic detection delivers times with milliseconds.
+     *
+     *  @param dt A time, in any time zone, or an invalid time
+     *  @returns @p dt without its milliseconds, in the same time zone; an
+     *  invalid @p dt is returned as it is
+     */
+    [[nodiscard]] static auto toTheSecond(const QDateTime& dt) -> QDateTime
+    {
+        if (!dt.isValid()) {
+            return dt;
+        }
+        return dt.addMSecs(-dt.time().msec());
+    }
 
 private:
     QString m_departureICAO;

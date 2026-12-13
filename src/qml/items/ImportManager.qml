@@ -39,7 +39,10 @@ Item {
     }
 
     Connections {
-        target: FileExchange
+        // False positive of the QML linter: FileExchange derives from QObject, but in
+        // full-module runs the check fails because this file is seen both as a module
+        // type and through relative 'import "../items"' directory imports.
+        target: FileExchange // qmllint disable incompatible-type
 
         function onImportError(text) {
             errLbl.text = text
@@ -537,17 +540,13 @@ Item {
         onAccepted: {
             PlatformAdaptor.vibrateBrief()
 
-            var countBefore = FlightLog.count
-            var errorString = FlightLog.importFromJSON(importManager.filePath)
-            if (errorString !== "") {
-                errLbl.text = errorString
+            const result = FlightLog.importFromJSON(importManager.filePath)
+            if (result.error !== "") {
+                errLbl.text = result.error
                 errorDialog.open()
                 return
             }
-            var imported = FlightLog.count - countBefore
-            Global.toast.doToast(imported > 0
-                                 ? qsTr("%1 flight(s) imported").arg(imported)
-                                 : qsTr("No new flights to import — already in the log"))
+            Global.toast.doToast(result.message)
         }
     }
 

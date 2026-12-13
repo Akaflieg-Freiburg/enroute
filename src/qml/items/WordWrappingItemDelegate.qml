@@ -27,10 +27,21 @@ import QtQuick.Layouts
 ItemDelegate {
     id: itemDelegate
 
+    // If true, icon and text are drawn as if the delegate were disabled,
+    // while it still takes presses, for instance a long press that starts a
+    // selection mode
+    property bool dimmed: false
+
     contentItem: RowLayout {
         Button {
             background: Item { }
             icon.source: itemDelegate.icon.source
+
+            // Only while dimmed; otherwise the colour of the style applies
+            Binding on icon.color {
+                when: itemDelegate.dimmed
+                value: itemDelegate.Material.hintTextColor
+            }
             onClicked: itemDelegate.clicked()
         }
 
@@ -42,6 +53,11 @@ ItemDelegate {
             Layout.fillWidth: true
             text: itemDelegate.text
             wrapMode: Text.Wrap
+
+            Binding on color {
+                when: itemDelegate.dimmed
+                value: itemDelegate.Material.hintTextColor
+            }
         }
     }
 

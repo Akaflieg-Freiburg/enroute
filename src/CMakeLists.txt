@@ -107,12 +107,16 @@ set(SOURCES
     navigation/FlightRoute.h
     flightlog/Flight.h
     flightlog/FlightDetector.h
-    flightlog/AirplaneFlightDetector.h
+    flightlog/FlightEdit.h
+    flightlog/FlightEditor.h
     flightlog/FlightLog.h
+    flightlog/FlightLogBackground.h
     flightlog/FlightLogExportForeFlight.h
     flightlog/FlightLogExportJSON.h
+    flightlog/FlightLogModel.h
     flightlog/FlightLogStorage.h
     flightlog/FlightRecorder.h
+    flightlog/FlightSession.h
     flightlog/FlightTrack.h
     navigation/Leg.h
     navigation/Navigator.h
@@ -220,12 +224,17 @@ set(SOURCES
     navigation/BaroCache.cpp
     navigation/Clock.cpp
     flightlog/Flight.cpp
-    flightlog/AirplaneFlightDetector.cpp
+    flightlog/FlightDetector.cpp
+    flightlog/FlightEdit.cpp
+    flightlog/FlightEditor.cpp
     flightlog/FlightLog.cpp
+    flightlog/FlightLogBackground.cpp
     flightlog/FlightLogExportForeFlight.cpp
     flightlog/FlightLogExportJSON.cpp
+    flightlog/FlightLogModel.cpp
     flightlog/FlightLogStorage.cpp
     flightlog/FlightRecorder.cpp
+    flightlog/FlightSession.cpp
     navigation/FlightRoute.cpp
     navigation/FlightRoute_FPL.cpp
     navigation/FlightRoute_GPX.cpp
@@ -562,6 +571,10 @@ if (IOS)
         XCODE_GENERATE_SCHEME ON
         XCODE_SCHEME_LAUNCH_CONFIGURATION "Release"
         MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_BINARY_DIR}/ios/Info.plist"
+        # Extended virtual addressing: on devices with at most 3 GB of RAM, iOS gives an
+        # app only about 3.4 GB of address space, which the GL driver ran out of (issue
+        # #703). The entitlement raises it to about 53 GB.
+        XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS "${CMAKE_CURRENT_SOURCE_DIR}/ios/enroute.entitlements"
     )
     set_source_files_properties(
         PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
@@ -624,10 +637,6 @@ target_include_directories(${PROJECT_NAME}
 )
 
 set_source_files_properties(qml/items/Global.qml qml/items/SafeInsets.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
-# The flight log is under active development; its QML is not linted until it is
-# done. Remove this when pages/FlightLogPage.qml and dialogs/FlightLogEntryEditor.qml
-# are clean under `cmake --build <dir> --target all_qmllint`.
-set_source_files_properties(qml/dialogs/FlightLogEntryEditor.qml qml/pages/FlightLogPage.qml PROPERTIES QT_QML_SKIP_QMLLINT TRUE)
 qt_add_qml_module(${PROJECT_NAME}
     URI akaflieg_freiburg.enroute
     VERSION 1.0
@@ -662,18 +671,22 @@ qt_add_qml_module(${PROJECT_NAME}
     qml/items/AutoSizingMenu.qml
     qml/items/DecoratedListView.qml
     qml/items/DecoratedScrollView.qml
+    qml/items/DateInput.qml
     qml/items/DegreeInput.qml
     qml/items/DialogLoader.qml
     qml/items/ElevationInput.qml
+    qml/items/ExportFormatMenu.qml
     qml/items/FilterField.qml
     qml/items/FlightMap.qml
     qml/items/FlightVector.qml
     qml/items/Footer.qml
     qml/items/Global.qml
     qml/items/Icon.qml
+    qml/items/ListSelection.qml
     qml/items/ImportManager.qml
     qml/items/MapButton.qml
     qml/items/MapSet.qml
+    qml/items/MenuToolButton.qml
     qml/items/MFM.qml
     qml/items/NavBar.qml
     qml/items/NotificationArea.qml
@@ -683,6 +696,9 @@ qt_add_qml_module(${PROJECT_NAME}
     qml/items/RemainingRouteBar.qml
     qml/items/RouteMenu.qml
     qml/items/SafeInsets.qml
+    qml/items/SelectionActionButton.qml
+    qml/items/SelectionCheckBox.qml
+    qml/items/SelectionHeader.qml
     qml/items/Sideview.qml
     qml/items/StandardHeader.qml
     qml/items/SwipeToDeleteDelegate.qml

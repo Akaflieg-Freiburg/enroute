@@ -29,7 +29,7 @@ endif()
 # Project data
 #
 
-project(enroute VERSION 3.5.16)
+project(enroute VERSION 3.5.17)
 set(APP_ID de.akaflieg_freiburg.enroute)
 set(DISPLAY_NAME "Enroute")
 math(EXPR PROJECT_VERSION_CODE 10000*${PROJECT_VERSION_MAJOR}+100*${PROJECT_VERSION_MINOR}+${PROJECT_VERSION_PATCH})
@@ -171,3 +171,10 @@ add_subdirectory(generatedSources)
 add_subdirectory(metadata)
 add_subdirectory(packaging)
 add_subdirectory(src)
+
+# Unit tests, on the desktop platforms only
+option(BUILD_TESTING "Build the unit tests" ON)
+if(BUILD_TESTING AND NOT (CMAKE_SYSTEM_NAME STREQUAL "Android" OR CMAKE_SYSTEM_NAME STREQUAL "iOS"))
+    enable_testing()
+    add_subdirectory(tests)
+endif()

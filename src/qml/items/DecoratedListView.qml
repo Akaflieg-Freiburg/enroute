@@ -33,7 +33,7 @@ ListView {
 
     // Desktop platforms get a mouse-interactive scroll bar and a focus highlight;
     // touch platforms get a thin, non-interactive scroll indicator.
-    readonly property bool isDesktop: (Qt.platform.os !== "android") && (Qt.platform.os !== "ios")
+    readonly property bool isDesktop: Global.isDesktop
 
     Control { id: fontGlean }
 

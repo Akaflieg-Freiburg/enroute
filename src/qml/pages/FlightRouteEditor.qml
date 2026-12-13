@@ -38,9 +38,6 @@ Page {
     id: flightRoutePage
     title: qsTr("Route and Wind")
 
-    property bool isIos: Qt.platform.os === "ios"
-    property bool isAndroid: Qt.platform.os === "android"
-    property bool isAndroidOrIos: isAndroid || isIos
     property angle staticAngle
     property speed staticSpeed
 
@@ -103,7 +100,7 @@ Page {
 
                 // The 'Save…' submenu applies to Android only. Submenu entries
                 // cannot be hidden declaratively, so remove it on other platforms.
-                Component.onCompleted: if (!flightRoutePage.isAndroid) headerMenuX.removeMenu(saveMenu)
+                Component.onCompleted: if (!Global.isAndroid) headerMenuX.removeMenu(saveMenu)
 
                 MenuItem {
                     text: qsTr("View Library…")
@@ -136,14 +133,14 @@ Page {
                     onTriggered: {
                         PlatformAdaptor.vibrateBrief()
                         highlighted = false
-                        if (flightRoutePage.isIos) {
+                        if (Global.isIos) {
                             Global.dialogLoader.active = false
                             Global.dialogLoader.setSource("../dialogs/LongTextDialog.qml", {
                                                               title: qsTr("Import files"),
                                                               text: qsTr("Locate your file in the browser, then select 'Open with' from the share menu, and choose Enroute"),
                                                               standardButtons: Dialog.Ok})
                             Global.dialogLoader.active = true
-                        } else if (flightRoutePage.isAndroid) {
+                        } else if (Global.isAndroid) {
                             FileExchange.openFilePicker("")
                         } else {
                             importFileDialog.open()
@@ -178,7 +175,7 @@ Page {
                 }
 
                 AutoSizingMenu {
-                    title: flightRoutePage.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
+                    title: Global.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
                     enabled: (Navigator.flightRoute.size > 0) && (sv.currentIndex === 0)
 
                     MenuItem {
@@ -187,7 +184,6 @@ Page {
                             headerMenuX.close()
                             PlatformAdaptor.vibrateBrief()
                             highlighted = false
-                            parent.highlighted = false
                             var errorString = FileExchange.shareContent(Navigator.flightRoute.toGeoJSON(), "application/geo+json", "geojson", Navigator.flightRoute.suggestedFilename())
                             if (errorString === "abort") {
                                 Global.toast.doToast(qsTr("Aborted"))
@@ -198,9 +194,9 @@ Page {
                                 shareErrorDialog.open()
                                 return
                             }
-                            if (flightRoutePage.isAndroid)
+                            if (Global.isAndroid)
                                 Global.toast.doToast(qsTr("Flight route shared"))
-                            else (!flightRoutePage.isIos)
+                            else if (!Global.isIos)
                                 Global.toast.doToast(qsTr("Flight route exported"))
                         }
                     }
@@ -211,7 +207,6 @@ Page {
                             headerMenuX.close()
                             PlatformAdaptor.vibrateBrief()
                             highlighted = false
-                            parent.highlighted = false
                             var errorString = FileExchange.shareContent(Navigator.flightRoute.toGpx(), "application/gpx+xml", "gpx", Navigator.flightRoute.suggestedFilename())
                             if (errorString === "abort") {
                                 Global.toast.doToast(qsTr("Aborted"))
@@ -222,7 +217,7 @@ Page {
                                 shareErrorDialog.open()
                                 return
                             }
-                            if (flightRoutePage.isAndroid)
+                            if (Global.isAndroid)
                                 Global.toast.doToast(qsTr("Flight route shared"))
                             else
                                 Global.toast.doToast(qsTr("Flight route exported"))
@@ -235,7 +230,6 @@ Page {
                             headerMenuX.close()
                             PlatformAdaptor.vibrateBrief()
                             highlighted = false
-                            parent.highlighted = false
                             var errorString = FileExchange.shareContent(Navigator.flightRoute.toFpl(), "application/xml", "fpl", Navigator.flightRoute.suggestedFilename())
                             if (errorString === "abort") {
                                 Global.toast.doToast(qsTr("Aborted"))
@@ -246,7 +240,7 @@ Page {
                                 shareErrorDialog.open()
                                 return
                             }
-                            if (flightRoutePage.isAndroid)
+                            if (Global.isAndroid)
                                 Global.toast.doToast(qsTr("Flight route shared"))
                             else
                                 Global.toast.doToast(qsTr("Flight route exported"))
@@ -259,7 +253,6 @@ Page {
                             headerMenuX.close()
                             PlatformAdaptor.vibrateBrief()
                             highlighted = false
-                            parent.highlighted = false
                             var errorString = FileExchange.shareContent(Navigator.flightRoute.toPln(), "application/xml", "pln", Navigator.flightRoute.suggestedFilename())
                             if (errorString === "abort") {
                                 Global.toast.doToast(qsTr("Aborted"))
@@ -270,7 +263,7 @@ Page {
                                 shareErrorDialog.open()
                                 return
                             }
-                            if (flightRoutePage.isAndroid)
+                            if (Global.isAndroid)
                                 Global.toast.doToast(qsTr("Flight route shared"))
                             else
                                 Global.toast.doToast(qsTr("Flight route exported"))
@@ -289,7 +282,6 @@ Page {
                             headerMenuX.close()
                             PlatformAdaptor.vibrateBrief()
                             highlighted = false
-                            parent.highlighted = false
                             FileExchange.saveContent(Navigator.flightRoute.toGeoJSON(), "application/geo+json", "geojson", Navigator.flightRoute.suggestedFilename())
                         }
                     }
@@ -300,7 +292,6 @@ Page {
                             headerMenuX.close()
                             PlatformAdaptor.vibrateBrief()
                             highlighted = false
-                            parent.highlighted = false
                             FileExchange.saveContent(Navigator.flightRoute.toGpx(), "application/gpx+xml", "gpx", Navigator.flightRoute.suggestedFilename())
                         }
                     }
@@ -311,7 +302,6 @@ Page {
                             headerMenuX.close()
                             PlatformAdaptor.vibrateBrief()
                             highlighted = false
-                            parent.highlighted = false
                             FileExchange.saveContent(Navigator.flightRoute.toFpl(), "application/xml", "fpl", Navigator.flightRoute.suggestedFilename())
                         }
                     }
@@ -322,7 +312,6 @@ Page {
                             headerMenuX.close()
                             PlatformAdaptor.vibrateBrief()
                             highlighted = false
-                            parent.highlighted = false
                             FileExchange.saveContent(Navigator.flightRoute.toPln(), "application/xml", "pln", Navigator.flightRoute.suggestedFilename())
                         }
                     }
@@ -338,7 +327,6 @@ Page {
                         onTriggered: {
                             PlatformAdaptor.vibrateBrief()
                             highlighted = false
-                            parent.highlighted = false
 
                             var errorString = FileExchange.viewContent(Navigator.flightRoute.toGeoJSON(), "application/geo+json", "geojson", "FlightRoute")
                             if (errorString !== "") {
@@ -355,7 +343,6 @@ Page {
                         onTriggered: {
                             PlatformAdaptor.vibrateBrief()
                             highlighted = false
-                            parent.highlighted = false
 
                             var errorString = FileExchange.viewContent(Navigator.flightRoute.toGpx(), "application/gpx+xml", "gpx", "FlightRoute")
                             if (errorString !== "") {
@@ -372,7 +359,6 @@ Page {
                         onTriggered: {
                             PlatformAdaptor.vibrateBrief()
                             highlighted = false
-                            parent.highlighted = false
 
                             var errorString = FileExchange.viewContent(Navigator.flightRoute.toFpl(), "application/xml", "fpl", "FlightRoute")
                             if (errorString !== "") {
@@ -389,7 +375,6 @@ Page {
                         onTriggered: {
                             PlatformAdaptor.vibrateBrief()
                             highlighted = false
-                            parent.highlighted = false
 
                             var errorString = FileExchange.viewContent(Navigator.flightRoute.toPln(), "application/xml", "pln", "FlightRoute")
                             if (errorString !== "") {
@@ -412,7 +397,7 @@ Page {
 
                         var flightPlanText = Navigator.flightRoute.toVfrFlightPlan()
                         if (flightPlanText !== "") {
-                            var success = PlatformAdaptor.setClipboardText(flightPlanText)
+                            const success = PlatformAdaptor.setClipboardText(flightPlanText)
                             if (success) {
                                 Global.toast.doToast(qsTr("Flight plan copied to clipboard"))
                             } else {
@@ -750,16 +735,10 @@ Page {
                                         }
                                     }
 
-                                    ToolButton {
+                                    MenuToolButton {
                                         id: wpMenuTB
 
-                                        icon.source: "/icons/material/ic_more_horiz.svg"
-                                        onClicked: {
-                                            PlatformAdaptor.vibrateBrief()
-                                            wpMenu.open()
-                                        }
-
-                                        AutoSizingMenu {
+                                        menu: AutoSizingMenu {
                                             id: wpMenu
 
                                             // The library changes while this delegate exists. The
@@ -896,6 +875,13 @@ Page {
                         Navigator.wind.directionFrom = text === "" ? myAngle.fromDEG(NaN) : myAngle.fromDEG(text)
                         windSpeed.focus = true
                     }
+                    // Qt emits editingFinished only for acceptable input, which
+                    // an empty field never is. Delete the direction as soon as
+                    // the field is cleared, by the clear button or the keyboard.
+                    onTextChanged: {
+                        if (text === "" && Navigator.wind.directionFrom.isFinite())
+                            Navigator.wind.directionFrom = myAngle.fromDEG(NaN)
+                    }
                     color: (acceptableInput ? colorGlean.color : "red")
                     KeyNavigation.tab: windSpeed
                     text: {
@@ -958,6 +944,12 @@ Page {
                             break;
                         }
                         focus = false
+                    }
+                    // See windDirection: delete the speed as soon as the field
+                    // is cleared.
+                    onTextChanged: {
+                        if (text === "" && Navigator.wind.speed.isFinite())
+                            Navigator.wind.speed = flightRoutePage.staticSpeed.fromKN(NaN)
                     }
                     color: (acceptableInput ? colorGlean.color : "red")
                     text: {

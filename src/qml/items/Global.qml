@@ -38,13 +38,17 @@ Item {
     property StackView stackView
     property Toast toast
 
-    // Open the manual page pageUrl (relative to the manual root). This uses
-    // the external browser where possible and an in-app viewer otherwise.
-    function openManual(pageUrl) {
+    // Platform flags. The platform does not change at run time.
+    readonly property bool isAndroid: Qt.platform.os === "android"
+    readonly property bool isIos: Qt.platform.os === "ios"
+    readonly property bool isAndroidOrIos: isAndroid || isIos
+    readonly property bool isDesktop: !isAndroidOrIos
 
-        if ((Qt.platform.os === "ios") ||
-                ((Qt.platform.os === "android") && (Qt.application.version < "6.7.0")))
-        {
+    // Open the manual page pageUrl (relative to the manual root). On Android
+    // and iOS this uses the in-app viewer (Manual.qml), as does "Read manual"
+    // in the main menu; the desktop platforms use the external browser.
+    function openManual(pageUrl) {
+        if (global.isAndroidOrIos) {
             stackView.push(Qt.resolvedUrl("../pages/Manual.qml"), {"fileName": pageUrl})
             return
         }
@@ -205,6 +209,13 @@ Item {
     readonly property color pageBackgroundColor: GlobalSettings.nightMode ? "black" : "white"
     readonly property color dividerColor:        GlobalSettings.nightMode ? "#e0e0e0" : "black"
 
+    // Text and placeholders of invalid input, and error messages. Plain "red"
+    // has a contrast below 4.5:1 to the dialogs of either theme (4.0:1 on
+    // white, 2.5:1 on the dark dialog surface #424242). These shades keep at
+    // least 4.5:1 to pages and dialogs: Red 800 gives 5.6:1 on white, Red 200
+    // gives 4.7:1 on #424242. Red 300 would be too dark at night (3.4:1).
+    readonly property color errorColor: Material.color(Material.Red, GlobalSettings.nightMode ? Material.Shade200 : Material.Shade800)
+
 
     //
     // Hyperlink color
@@ -228,6 +239,15 @@ Item {
     // number pad, which iPad shows as a small floating pad; ImhPreferNumbers
     // gives the regular keyboard on its number layer instead.
     readonly property int digitsInputHint: (Qt.platform.os === "ios") ? Qt.ImhPreferNumbers : Qt.ImhDigitsOnly
+
+    // Input method hint for time fields ("hh:mm"). Qt on iOS ignores ImhTime
+    // and would show the letter keyboard with word suggestions; ImhPreferNumbers
+    // gives the numbers-and-punctuation keyboard (digits, colon, Return). Not on
+    // Android: there, ImhPreferNumbers takes precedence over ImhTime and gives a
+    // number pad, often without a colon. ImhNoPredictiveText is for iOS; Android
+    // ignores it for time fields.
+    readonly property int timeInputHint: (Qt.platform.os === "ios") ? (Qt.ImhTime | Qt.ImhPreferNumbers | Qt.ImhNoPredictiveText)
+                                                                     : (Qt.ImhTime | Qt.ImhNoPredictiveText)
 
 
     //

@@ -14,6 +14,7 @@
 # You can create any custom variable you would like, and they will be accessible
 # in the templates via {{ site.myvariable }}.
 title: Enroute Flight Navigation
+copyright_url: "https://akaflieg-freiburg.github.io/enroute/"
 name: Stefan Kebekus
 email: Stefan Kebekus
 #description: >- # this means to ignore newlines until "baseurl:"
@@ -25,8 +26,8 @@ email: Stefan Kebekus
 #minimal_mistakes_skin: default
 #search: true
 
-baseurl: "enroute" # the subpath of your site, e.g. /blog
-url: "https://akaflieg-freiburg.github.io/" # the base hostname & protocol for your site, e.g. http://example.com
+baseurl: "/enroute" # the subpath of your site, e.g. /blog
+url: "https://akaflieg-freiburg.github.io" # the base hostname & protocol for your site, e.g. http://example.com
 
 
 # Build settings

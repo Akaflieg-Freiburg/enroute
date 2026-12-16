@@ -21,9 +21,9 @@ Colin P Kelly Jr St, San Francisco, CA 94107, USA.  GitHub may collect User
 Personal Information from visitors, including logs of visitor IP addresses, to
 comply with legal obligations, and to maintain the security and integrity of the
 Website and the Service.  Please consult GitHub's [Privacy
-Statement](https://help.github.com/en/github/site-policy/github-privacy-statement#github-pages)
-and [Global Privacy
-Practices](https://help.github.com/en/github/site-policy/global-privacy-practices)
+Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
+and its [notes on data collection by GitHub
+Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection)
 for details.
 
 

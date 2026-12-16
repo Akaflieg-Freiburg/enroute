@@ -8,5 +8,7 @@ main:
     url: /FAQ
   - title: "Manual"
     url: /manual
+  - title: "Participate"
+    url: /participate
   - title: "Acknowledgements"
     url: /acknowledgements

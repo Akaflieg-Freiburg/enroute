@@ -13,19 +13,29 @@ several other people helped.
 
 ## Contributions
 
-**iOS Version** The app has been ported to iOS by Simon Schneider. Simon is
-currently student pilot (PPL) and member of the Akaflieg Freiburg flight club,
-just like Stefan.
+**iOS and macOS Versions** The app has been ported to iOS and macOS by Simon
+Schneider, who also maintains both ports. Simon received his PPL license in
+2024. Like Stefan, he is a member of the Akaflieg Freiburg flight club.
 
-**Programming** Heinz Blöchinger has helped us with OpenAir support. After 15
-years of alpine gliding, Heinz has fulfilled a big dream and now flies
+**Programming** Heinz Blöchinger has helped us with file import functionality.
+After 15 years of alpine gliding, Heinz has fulfilled a big dream and now flies
 helicopters.
 
+**Programming** Christian Engelhardt implemented the OGN network connection,
+flight plan export and started the implementation of height density
+calculation. Christian is a PPL pilot in southern Germany, studied electrical
+engineering and works as an embedded software engineer.
 
-## iOS Version
+**Programming** Tom Linz completed height density calculation. He received his
+PPL license in late 2024. Tom works as a development engineer for safety
+systems.
 
-The app has been ported to iOS by Simon Schneider. Simon is currently student
-pilot (PPL) and member of the Akaflieg Freiburg flight club, just like Stefan.
+**Programming** Markus Marks helped to implement the side view. Based in
+southern Germany, Markus is an enthusiastic glider pilot and software developer
+working in embedded systems.
+
+**Programming** Simon Schneider implemented the first working version of the
+side view.
 
 
 ## Translators
@@ -36,8 +46,8 @@ pilot (PPL) and member of the Akaflieg Freiburg flight club, just like Stefan.
 * **German**: Markus Sachs. Markus flies trikes and is an enthusiastic 'Co' on
   everything else that flies.
 
-* **Italian**: Ivan Battistella and Antonio Fardella.  Antonio is a naval
-  aviator with a passion for everything challenging.
+* **Italian**: Ivan Battistella and Antonio Fardella.  Antonio is an
+  ultralight pilot with a passion for everything challenging.
 
 * **Polish**: Sławek Mikuła.
 

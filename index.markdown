@@ -21,7 +21,7 @@ feature_row:
   - image_path: /assets/images/maps.jpg
     alt: "Free maps"
     title: "Maps Included"
-    excerpt: "Our free maps receive daily updates and cover large parts of the world. [More …](https://akaflieg-freiburg.github.io/enrouteManual/08-appendix/01-dataSources.html#map-data)"
+    excerpt: "Our free maps receive daily updates and cover large parts of the world. [More …](https://akaflieg-freiburg.github.io/enrouteManual/forward.html#aeromapdata)"
   - image_path: /assets/images/simple.jpg
     alt: "placeholder image 2"
     title: "Simple by Design"
@@ -57,7 +57,13 @@ Our free aeronautical maps can be downloaded for offline use.  In addition to
 airspaces, airfields and navaids, selected maps also show traffic circuits as
 well as flight procedures for control zones.  [The maps receive daily updates
 and cover large parts of the
-world.](https://akaflieg-freiburg.github.io/enrouteManual/08-appendix/01-dataSources.html#map-data)
+world.](https://akaflieg-freiburg.github.io/enrouteManual/forward.html#aeromapdata)
+For many countries, you can also download [VFR charts and official ICAO
+charts](https://akaflieg-freiburg.github.io/enrouteManual/forward.html#rasterdata),
+including the French ICAO chart 1:500,000 and the Swiss ICAO and glider charts,
+as well as [visual approach
+charts](https://akaflieg-freiburg.github.io/enrouteManual/forward.html#vacdata)
+for France.
 
 While **Enroute Flight Navigation** is no substitute for full-featured flight
 planning software, it allows you to quickly and easily compute distances,
@@ -77,7 +83,7 @@ widely-used free software license that guarantees end users the freedom to run,
 study, share, and modify the software.
 
 [We do not collect your
-data.](https://akaflieg-freiburg.github.io/enrouteText/manual/04-appendix/privacy.html)
+data.](/enroute/privacy)
 We do not use the "Facebook API", "Crashlytics" or similar software that spies
 on you. You do not need to register for "membership". And we do not hassle you
 with e-mails. We do not even have or want your address!

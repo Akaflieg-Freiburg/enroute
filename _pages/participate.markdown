@@ -19,7 +19,7 @@ directly.
 ## Suggest features and improvements
 
 We have great plans for **Enroute Flight Navigation**. Please check our [project
-list at GitHub](https://github.com/Akaflieg-Freiburg/enroute/projects).  Please
+list at GitHub](https://github.com/orgs/Akaflieg-Freiburg/projects).  Please
 **make further suggestions** through the [GitHub issue
 tracker](https://github.com/Akaflieg-Freiburg/enroute/issues) (this might
 require opening an account with GitHub).  If you find this difficult, then
@@ -36,5 +36,5 @@ you</a>. Programming experience is not necessary, but good computer skills are
 required.
 
 If you are fluent in C++ and if you would like to **help with the programming**,
-<a href="mailto:stefan.kebekus@gmail.com">let us know.
+<a href="mailto:stefan.kebekus@gmail.com">let us know</a>.
 

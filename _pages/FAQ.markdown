@@ -12,13 +12,13 @@ Maybe.  Please understand that we program this free app in our spare time, as a
 service to the community.  Sadly, I should point us that sending us impolite
 demands is not likely to give the result that you desire.
 
-We receive our aviation data from [openAIP](openaip.net).  This is a
-not-for-profit organization where volunteers compile aviation data for many
+We receive our aviation data from [openAIP](https://www.openaip.net).  This
+is a not-for-profit organization where volunteers compile aviation data for many
 countries.  If openAIP covers your country, we might be able to generate maps
 for it.  First, however, we need to be reasonably sure that the openAIP data is
 accurate and complete.  Please have a look at the [openAIP
-maps](http://maps.openaip.net) and compare the display with an official aviation
-map of your country.  Are the airfields there? Are runway lengths/orientations
+map](https://www.openaip.net/map) and compare the display with an official
+aviation map of your country.  Are the airfields there? Are runway lengths/orientations
 and frequencies correct?  Are navaids correctly displayed, with correct codes
 and frequencies?  And what about airspaces?
 

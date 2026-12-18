@@ -62,7 +62,7 @@ Below you can see **Enroute Flight Navigation** in action.
 
 ## Screenshots from a mobile phone.
 
-{% include gallery caption="Screenshots from a mobile phone" %}
+{% include gallery class="phone-gallery" caption="Screenshots from a mobile phone" %}
 
 ## Screenshots from a tablet device.
 

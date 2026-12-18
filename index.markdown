@@ -44,7 +44,7 @@ Germany.
 # Main Features
 
 <figure style="width: 250px" class="align-right">
-  <img class="phone-frame" src="{{ '/assets/images/screenshots/phone-4.webp' | relative_url }}" alt="Moving map showing a nearby aircraft and a traffic circuit">
+  <span class="phone-frame"><img src="{{ '/assets/images/screenshots/phone-4.webp' | relative_url }}" alt="Moving map showing a nearby aircraft and a traffic circuit"></span>
   <figcaption>Moving map with nearby traffic.</figcaption>
 </figure>
 

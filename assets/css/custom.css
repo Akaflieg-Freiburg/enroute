@@ -1,42 +1,44 @@
 /* Additions to the theme "Minimal Mistakes", loaded by _includes/head/custom.html */
 
-/* Phone screenshot with a simple device frame */
-.phone-frame {
+/* Simple phone around a screenshot. The frame is drawn by the element that
+   contains the image: either an element with class "phone-frame", or every link
+   of a gallery with class "phone-gallery". */
+.phone-frame,
+.phone-gallery > a {
+  position: relative;
+  display: block;
   box-sizing: border-box;
-  border: 8px solid #222;
+  padding: 7px;
+  background: #222;
   border-radius: 24px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
 }
 
-/* Phone in the header of the home page. The lower part is cut off by the edge
-   of the header. Shown only where there is enough space next to the buttons. */
-.page__hero--overlay {
-  overflow: hidden;
+.phone-frame {
+  margin-bottom: 1em;
 }
 
-.page__hero--overlay::after {
-  display: none;
+.phone-gallery > a {
+  margin-bottom: 1.5em;
 }
 
-@media (min-width: 75em) {
-  .page__hero--overlay::after {
-    content: "";
-    display: block;
-    position: absolute;
-    top: 2.5em;
-    right: 6%;
-    box-sizing: border-box;
-    width: 250px;
-    height: 444px;
-    border: 8px solid #222;
-    border-radius: 24px;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
-    background: url("../images/screenshots/phone-1.webp") top center / cover no-repeat;
-  }
+.phone-frame img,
+.phone-gallery > a img {
+  display: block;
+  width: 100%;
+  margin: 0;
+  border-radius: 17px;
+}
 
-  /* Make room for the phone */
-  .page__hero--overlay .page__hero-caption {
-    right: auto;
-    left: 0;
-  }
+/* Power button */
+.phone-frame::after,
+.phone-gallery > a::after {
+  content: "";
+  position: absolute;
+  top: 24%;
+  right: -3px;
+  width: 3px;
+  height: 12%;
+  background: #222;
+  border-radius: 0 2px 2px 0;
 }

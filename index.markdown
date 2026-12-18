@@ -5,7 +5,7 @@
 title: ""
 layout: splash
 
-#excerpt: "Navigation for VFR pilots"
+tagline: "The free, open source navigation app for VFR pilots"
 header:
   overlay_image: /assets/images/teaser.jpg
   overlay_filter: rgba(0, 0, 0, 0.5)
@@ -18,17 +18,18 @@ header:
     - label: "Get it on Flathub"
       url: "https://flathub.org/apps/details/de.akaflieg_freiburg.enroute"
 feature_row:
-  - image_path: /assets/images/maps.jpg
-    alt: "Free maps"
+  - image_path: /assets/images/screenshots/tablet-1.webp
+    alt: "Moving map with flight route, airspaces and navigation data"
     title: "Maps Included"
     excerpt: "Our free maps receive daily updates and cover large parts of the world. [More …](https://akaflieg-freiburg.github.io/enrouteManual/forward.html#aeromapdata)"
-  - image_path: /assets/images/simple.jpg
-    alt: "placeholder image 2"
-    title: "Simple by Design"
-    excerpt: "**Enroute Flight Navigation**  is meant to be simple, functional, reliable and easy to learn."
-  - image_path: /assets/images/free.jpg
-    title: "100% Free"
-    excerpt: "**Enroute Flight Navigation** is 100% open source, and fully non-commercial. [We do not collect your data.](/enroute/privacy)"
+  - image_path: /assets/images/screenshots/tablet-2.webp
+    alt: "Moving map and side view of the airspace along the flight path"
+    title: "Airspace in Side View"
+    excerpt: "See the airspace and the terrain ahead of you, on the map and in a vertical view along your flight path."
+  - image_path: /assets/images/screenshots/tablet-5.webp
+    alt: "Airfield information with weather, NOTAMs, frequencies and runways"
+    title: "Weather and NOTAMs"
+    excerpt: "METARs, TAFs and NOTAMs are shown together with frequencies, runways and airspaces."
 ---
 
 **Enroute Flight Navigation** is an award-winning flight navigation app for
@@ -43,8 +44,8 @@ Germany.
 # Main Features
 
 <figure style="width: 250px" class="align-right">
-  <img src="{{ site.url }}{{ site.baseurl }}/assets/images/map.png" alt="">
-  <figcaption>Moving Map Display.</figcaption>
+  <img class="phone-frame" src="{{ '/assets/images/screenshots/phone-4.webp' | relative_url }}" alt="Moving map showing a nearby aircraft and a traffic circuit">
+  <figcaption>Moving map with nearby traffic.</figcaption>
 </figure>
 
 **Enroute Flight Navigation** features a moving map, similar in style to the
@@ -64,6 +65,10 @@ including the French ICAO chart 1:500,000 and the Swiss ICAO and glider charts,
 as well as [visual approach
 charts](https://akaflieg-freiburg.github.io/enrouteManual/forward.html#vacdata)
 for France.
+
+When connected to a traffic receiver, such as a FLARM or ADS-B device, the app
+shows nearby traffic on the moving map. [The manual lists compatible
+devices.](https://akaflieg-freiburg.github.io/enrouteManual/02-senseAndAvoid/06-compatibility.html)
 
 While **Enroute Flight Navigation** is no substitute for full-featured flight
 planning software, it allows you to quickly and easily compute distances,

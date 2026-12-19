@@ -1,7 +1,7 @@
 ---
 layout: single
 title: Screenshots
-permalink: /screenshots
+permalink: /screenshots/
 
 gallery:
   - url: /assets/images/screenshots/phone-1.webp

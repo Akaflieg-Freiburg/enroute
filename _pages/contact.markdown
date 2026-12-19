@@ -1,7 +1,7 @@
 ---
 layout: single
 title: Contact
-permalink: /contact
+permalink: /contact/
 ---
 
 <figure style="width: 150px" class="align-right">

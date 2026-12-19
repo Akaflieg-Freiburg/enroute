@@ -1,7 +1,7 @@
 ---
 layout: single
 title: Privacy Policies
-permalink: /privacy
+permalink: /privacy/
 toc: true
 ---
 

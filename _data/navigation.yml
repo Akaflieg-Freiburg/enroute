@@ -3,7 +3,7 @@ main:
   - title: "Download"
     url: /download
   - title: "Screenshots"
-    url: /screenshots
+    url: /screenshots/
   - title: "FAQ"
     url: /FAQ
   - title: "Manual"
@@ -11,4 +11,4 @@ main:
   - title: "Participate"
     url: /participate
   - title: "Acknowledgements"
-    url: /acknowledgements
+    url: /acknowledgements/

@@ -1,7 +1,7 @@
 ---
 layout: single
 title: Acknowledgements
-permalink: /acknowledgements
+permalink: /acknowledgements/
 ---
 
 ## Authors

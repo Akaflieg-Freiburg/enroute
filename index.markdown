@@ -88,7 +88,7 @@ widely-used free software license that guarantees end users the freedom to run,
 study, share, and modify the software.
 
 [We do not collect your
-data.](/enroute/privacy)
+data.](/enroute/privacy/)
 We do not use the "Facebook API", "Crashlytics" or similar software that spies
 on you. You do not need to register for "membership". And we do not hassle you
 with e-mails. We do not even have or want your address!

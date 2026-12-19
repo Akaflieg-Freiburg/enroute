@@ -1,0 +1,38 @@
+{%- comment -%}
+  Menu in the header, leads to the current page in the other languages. If there
+  is no translation, it leads to the home page in that language.
+{%- endcomment -%}
+{%- include language-variables.html -%}
+<details class="language-menu">
+  <summary aria-label="Language: {{ lang }}"><i class="fas fa-globe" aria-hidden="true"></i> {{ lang | upcase }}</summary>
+  <ul>
+    {%- for language in site.data.languages %}
+    {%- assign prefix = "" %}
+    {%- if language.code != "en" %}{% assign prefix = "/" | append: language.code %}{% endif %}
+    {%- assign target = prefix | append: english_url %}
+    {%- assign translation = site.pages | where: "url", target | first %}
+    {%- unless translation %}{% assign target = prefix | append: "/" %}{% endunless %}
+    {%- if target == "/" %}{% assign target = "/#en" %}{% endif %}
+    <li><a href="{{ target | relative_url }}" lang="{{ language.code }}" hreflang="{{ language.code }}"{% if language.code == lang %} aria-current="true"{% endif %}>{{ language.name }}</a></li>
+    {%- endfor %}
+  </ul>
+</details>
+<script>
+  (function () {
+    var menu = document.querySelector(".language-menu");
+    /* Remember the chosen language, for the automatic choice in _includes/head/custom.html */
+    menu.addEventListener("click", function (event) {
+      var link = event.target.closest("a");
+      if (!link) { return; }
+      try { localStorage.setItem("enroute-language", link.hreflang); } catch (e) { /* storage is blocked */ }
+      menu.open = false;
+    });
+    /* Close the menu with a click elsewhere or with the escape key */
+    document.addEventListener("click", function (event) {
+      if (!menu.contains(event.target)) { menu.open = false; }
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") { menu.open = false; }
+    });
+  })();
+</script>

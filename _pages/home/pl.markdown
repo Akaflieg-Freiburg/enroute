@@ -19,8 +19,6 @@ feature_row:
     excerpt: "Depesze METAR, TAF i NOTAM są wyświetlane razem z częstotliwościami, pasami startowymi i przestrzeniami powietrznymi."
 ---
 
-{% include languages.html %}
-
 **Enroute Flight Navigation** to nagradzana aplikacja do nawigacji lotniczej na
 Androida, iPhone'a i iPada, komputery Mac oraz Linuksa. Zaprojektowana tak, aby
 była prosta, funkcjonalna i elegancka, zmniejsza stres przed następnym lotem.

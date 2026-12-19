@@ -67,16 +67,6 @@ plugins:
 atom_feed:
   hide: true
 
-footer:
-  links:
-    - label: "Privacy Policies"
-      url: "https://akaflieg-freiburg.github.io/enroute/privacy/"
-    - label: "Contact"
-      url: "https://akaflieg-freiburg.github.io/enroute/contact/"
-    - label: "GitHub"
-      icon: "fab fa-fw fa-github"
-      url: "https://github.com/Akaflieg-Freiburg/enroute"
-
 defaults:
   # _posts
   - scope:
@@ -98,7 +88,7 @@ defaults:
       author_profile: false
   # Home page in languages other than English
   - scope:
-      path: "_pages/languages"
+      path: "_pages/home"
       type: pages
     values:
       layout: splash

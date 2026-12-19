@@ -1,0 +1,18 @@
+{%- comment -%} Copy of the file from the theme "Minimal Mistakes", version 4.28.1. Changed: links in the
+    language of the page, taken from _data/navigation.yml. {%- endcomment -%}
+{% assign locale = include.locale | default: site.locale %}
+{% assign lang = include.locale | default: "en" %}
+{% assign lang_prefix = "" %}
+{% if lang != "en" %}{% assign lang_prefix = "/" | append: lang %}{% endif %}
+<div class="page__footer-follow">
+  <ul class="social-icons">
+    {%- for link in site.data.navigation.footer %}
+    {%- assign prefix = lang_prefix %}
+    {%- if link.english_only %}{% assign prefix = "" %}{% endif %}
+    <li><a href="{{ prefix | append: link.url | relative_url }}"><i class="fas fa-link" aria-hidden="true"></i> {{ link.title[lang] }}</a></li>
+    {%- endfor %}
+    <li><a href="https://github.com/Akaflieg-Freiburg/enroute"><i class="fab fa-fw fa-github" aria-hidden="true"></i> GitHub</a></li>
+  </ul>
+</div>
+
+<div class="page__footer-copyright">&copy; {% assign site_time = site.time | date: '%Y' %}{% if site.footer.since and site_time != site.footer.since %}{{ site.footer.since }} - {% endif %}{{ site_time }} <a href="{{ site.copyright_url | default: site.url }}">{{ site.copyright | default: site.title | escape_once | strip }}</a>. {{ site.data.ui-text[locale].powered_by | default: "Powered by" }} <a href="https://jekyllrb.com" rel="nofollow">Jekyll</a> &amp; <a href="https://mademistakes.com/work/jekyll-themes/minimal-mistakes/" rel="nofollow">Minimal Mistakes</a>.</div>

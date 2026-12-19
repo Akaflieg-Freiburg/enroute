@@ -3,31 +3,34 @@
 <link rel="icon" type="image/svg+xml" href="{{ '/assets/images/logo.svg' | relative_url }}">
 <link rel="icon" type="image/png" sizes="48x48" href="{{ '/assets/images/favicon.png' | relative_url }}">
 <link rel="apple-touch-icon" href="{{ '/assets/images/apple-touch-icon.png' | relative_url }}">
-{%- comment -%} Home page only: tell search engines about the other languages {%- endcomment -%}
-{%- assign current_url = page.url | replace: "/index.html", "/" -%}
-{%- assign current_language = site.data.languages | where: "url", current_url | first -%}
-{%- if current_language %}
+{%- comment -%} Tell search engines about the translations of this page {%- endcomment -%}
+{%- include language-variables.html -%}
 {%- for language in site.data.languages %}
-<link rel="alternate" hreflang="{{ language.code }}" href="{{ language.url | absolute_url }}">
-{%- endfor %}
-<link rel="alternate" hreflang="x-default" href="{{ '/' | absolute_url }}">
+{%- assign target = english_url %}
+{%- if language.code != "en" %}{% assign target = "/" | append: language.code | append: english_url %}{% endif %}
+{%- assign translation = site.pages | where: "url", target | first %}
+{%- if translation %}
+<link rel="alternate" hreflang="{{ language.code }}" href="{{ target | absolute_url }}">
 {%- endif %}
-{%- if current_url == "/" %}
+{%- endfor %}
+<link rel="alternate" hreflang="x-default" href="{{ english_url | absolute_url }}">
+{%- if lang == "en" and english_url == "/" %}
 <script>
   /* Automatic choice of the language, for visitors of the home page only. A
-     language that was chosen by a click (see _includes/languages.html) takes
+     language that was chosen by a click (see _includes/language-menu.html) takes
      precedence over the settings of the browser. An address with a fragment,
      such as the link "#en" to the English page, never leads elsewhere. */
   (function () {
-    var pages = { {%- for language in site.data.languages %}"{{ language.code }}": "{{ language.url | relative_url }}"{% unless forloop.last %}, {% endunless %}{% endfor -%} };
+    var home = "{{ '/' | relative_url }}";
+    var codes = [{% for language in site.data.languages %}"{{ language.code }}"{% unless forloop.last %}, {% endunless %}{% endfor %}];
     if (location.hash) { return; }
     var wanted = [];
     try { wanted.push(localStorage.getItem("enroute-language")); } catch (e) { /* storage is blocked */ }
     wanted = wanted.concat(navigator.languages || navigator.language || []);
     for (var i = 0; i < wanted.length; i++) {
       var code = String(wanted[i]).slice(0, 2).toLowerCase();
-      if (pages.hasOwnProperty(code)) {
-        if (code !== "en") { location.replace(pages[code]); }
+      if (codes.indexOf(code) !== -1) {
+        if (code !== "en") { location.replace(home + code + "/"); }
         return;
       }
     }

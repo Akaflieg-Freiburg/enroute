@@ -19,8 +19,6 @@ feature_row:
     excerpt: "Zprávy METAR, TAF a NOTAM se zobrazují společně s frekvencemi, drahami a vzdušnými prostory."
 ---
 
-{% include languages.html %}
-
 **Enroute Flight Navigation** je oceňovaná letecká navigační aplikace pro
 Android, iPhone a iPad, Mac a Linux. Je navržena tak, aby byla jednoduchá,
 funkční a elegantní, a zbaví vás stresu z příštího letu. Program je zdarma.

@@ -1,12 +1,21 @@
-
+# Links in the header and in the footer of every page, with titles in all
+# languages. The language code is added to the address automatically, unless the
+# page exists in English only.
 main:
-  - title: "Download"
-    url: /download
-  - title: "Screenshots"
-    url: /screenshots/
-  - title: "FAQ"
-    url: /FAQ
-  - title: "Manual"
-    url: /manual
-  - title: "Participate"
-    url: /participate
+  - url: /download/
+    title: {en: "Download", cs: "Stažení", de: "Download", es: "Descarga", fr: "Téléchargement", it: "Download", pl: "Pobieranie"}
+  - url: /screenshots/
+    title: {en: "Screenshots", cs: "Snímky", de: "Screenshots", es: "Capturas", fr: "Captures", it: "Screenshot", pl: "Zrzuty ekranu"}
+  - url: /FAQ/
+    title: {en: "FAQ", cs: "FAQ", de: "FAQ", es: "FAQ", fr: "FAQ", it: "FAQ", pl: "FAQ"}
+  - url: /manual/
+    title: {en: "Manual", cs: "Návod", de: "Handbuch", es: "Manual", fr: "Manuel", it: "Manuale", pl: "Instrukcja"}
+  - url: /participate/
+    title: {en: "Participate", cs: "Zapojte se", de: "Mitmachen", es: "Participar", fr: "Contribuer", it: "Partecipa", pl: "Uczestnicz"}
+
+footer:
+  - url: /privacy/
+    english_only: true
+    title: {en: "Privacy Policies", cs: "Ochrana osobních údajů (anglicky)", de: "Datenschutz (englisch)", es: "Política de privacidad (en inglés)", fr: "Politique de confidentialité (en anglais)", it: "Norme sulla privacy (in inglese)", pl: "Polityka prywatności (po angielsku)"}
+  - url: /contact/
+    title: {en: "Contact", cs: "Kontakt", de: "Kontakt", es: "Contacto", fr: "Contact", it: "Contatti", pl: "Kontakt"}

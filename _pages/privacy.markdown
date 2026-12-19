@@ -15,8 +15,8 @@ Privacy Policies for the App **Enroute Flight Navigation** are found
 
 The website **Enroute Flight Navigation** is a static site that does not track,
 collect, store any information, or set any cookies. If you
-choose a language on the home page, your browser remembers that choice. It is
-stored on your device only and is never sent to us.
+choose a language in the menu, your browser remembers that choice. It is stored
+on your device only and is never sent to us.
 
 The website is, however, provided by [GitHub Inc.](https://github.com/), 88
 Colin P Kelly Jr St, San Francisco, CA 94107, USA.  GitHub may collect User

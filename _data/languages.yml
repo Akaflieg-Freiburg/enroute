@@ -1,24 +1,17 @@
-# Languages of the home page. Used by _includes/languages.html (links between the
-# languages) and by _includes/head/custom.html (hints for search engines). The
-# pages of the languages other than English are found in _pages/languages.
+# Languages of the web site. The pages in a language other than English are found
+# under an address that begins with the code, such as /de/ or /de/download/. Their
+# files are _pages/home/<code>.markdown and _pages/<code>/*.markdown.
 - code: en
   name: "English"
-  url: /
 - code: cs
   name: "Čeština"
-  url: /cs/
 - code: de
   name: "Deutsch"
-  url: /de/
 - code: es
   name: "Español"
-  url: /es/
 - code: fr
   name: "Français"
-  url: /fr/
 - code: it
   name: "Italiano"
-  url: /it/
 - code: pl
   name: "Polski"
-  url: /pl/

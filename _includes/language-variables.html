@@ -1,0 +1,13 @@
+{%- comment -%}
+  Sets the following variables for the current page, for example /de/download/
+    lang           code of the language: "de"
+    lang_prefix    beginning of the address, empty for English: "/de"
+    english_url    address of the page in English: "/download/"
+{%- endcomment -%}
+{%- assign lang = page.locale | default: "en" -%}
+{%- assign lang_prefix = "" -%}
+{%- assign english_url = page.url | replace: "/index.html", "/" -%}
+{%- if lang != "en" -%}
+  {%- assign lang_prefix = "/" | append: lang -%}
+  {%- assign english_url = english_url | remove_first: lang_prefix -%}
+{%- endif -%}

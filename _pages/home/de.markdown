@@ -19,8 +19,6 @@ feature_row:
     excerpt: "METARs, TAFs und NOTAMs werden zusammen mit Frequenzen, Pisten und Lufträumen angezeigt."
 ---
 
-{% include languages.html %}
-
 **Enroute Flight Navigation** ist eine preisgekrönte Flugnavigations-App für
 Android, iPhone und iPad, Mac und Linux. Sie ist einfach, funktionell und
 elegant und macht jeden Flug ein wenig leichter. Das Programm ist kostenlos. Es

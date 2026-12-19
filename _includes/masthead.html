@@ -20,7 +20,7 @@
           {%- for link in site.data.navigation.main -%}
             <li class="masthead__menu-item">
               <a
-                href="{% unless link.english_only %}{{ lang_prefix | append: link.url | relative_url }}{% else %}{{ link.url | relative_url }}{% endunless %}"
+                href="{{ lang_prefix | append: link.url | relative_url }}"
                 {% if link.description %} title="{{ link.description }}"{% endif %}
                 {% if link.target %} target="{{ link.target }}"{% endif %}
               >{{ link.title[lang] }}</a>

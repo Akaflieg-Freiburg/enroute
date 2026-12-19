@@ -76,7 +76,7 @@ License](https://it.wikipedia.org/wiki/GNU_General_Public_License), una licenza
 per software libero molto diffusa che garantisce agli utenti finali la libertà
 di eseguire, studiare, condividere e modificare il software.
 
-[Non raccogliamo i tuoi dati.](/enroute/privacy/) Non usiamo «Facebook API»,
+[Non raccogliamo i tuoi dati.](/enroute/it/privacy/) Non usiamo «Facebook API»,
 «Crashlytics» o software simili che ti spiano. Non devi registrarti per
 diventare «membro». E non ti assilliamo con le e-mail. Non abbiamo e non
 vogliamo nemmeno il tuo indirizzo!

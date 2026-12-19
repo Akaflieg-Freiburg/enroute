@@ -5,13 +5,13 @@ permalink: /privacy/
 toc: true
 ---
 
-# Privacy Policies for the **Enroute Flight Navigation** App
+## The App
 
 Privacy Policies for the App **Enroute Flight Navigation** are found 
 [here](https://github.com/Akaflieg-Freiburg/enroute/blob/main/PRIVACY.md).
 
 
-# Privacy Policies for This Website
+## This Website
 
 The website **Enroute Flight Navigation** is a static site that does not track,
 collect, store any information, or set any cookies. If you
@@ -29,14 +29,14 @@ Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-i
 for details.
 
 
-## About Links to Other Sites
+## Links to Other Sites
 
 This site contains links to other sites. We do not control the information
 collection of sites that can be reached through links. If you have questions
 about the data collection procedures of linked sites, please contact these sites
 directly.
 
-## Responsible person
+## Responsible Person
 
 ```
 Stefan Kebekus

@@ -80,7 +80,7 @@ GNU](https://fr.wikipedia.org/wiki/Licence_publique_g%C3%A9n%C3%A9rale_GNU), une
 licence de logiciel libre très répandue qui garantit aux utilisateurs finaux la
 liberté d'exécuter, d'étudier, de partager et de modifier le logiciel.
 
-[Nous ne collectons pas vos données.](/enroute/privacy/) Nous n'utilisons ni
+[Nous ne collectons pas vos données.](/enroute/fr/privacy/) Nous n'utilisons ni
 «&nbsp;Facebook API&nbsp;», ni «&nbsp;Crashlytics&nbsp;», ni de logiciels
 similaires qui vous espionnent. Vous n'avez pas besoin de vous inscrire pour
 devenir «&nbsp;membre&nbsp;». Et nous ne vous importunons pas avec des e-mails.

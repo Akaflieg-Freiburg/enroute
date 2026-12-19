@@ -7,9 +7,7 @@
 <div class="page__footer-follow">
   <ul class="social-icons">
     {%- for link in site.data.navigation.footer %}
-    {%- assign prefix = lang_prefix %}
-    {%- if link.english_only %}{% assign prefix = "" %}{% endif %}
-    <li><a href="{{ prefix | append: link.url | relative_url }}"><i class="fas fa-link" aria-hidden="true"></i> {{ link.title[lang] }}</a></li>
+    <li><a href="{{ lang_prefix | append: link.url | relative_url }}"><i class="fas fa-link" aria-hidden="true"></i> {{ link.title[lang] }}</a></li>
     {%- endfor %}
     <li><a href="https://github.com/Akaflieg-Freiburg/enroute"><i class="fab fa-fw fa-github" aria-hidden="true"></i> GitHub</a></li>
   </ul>

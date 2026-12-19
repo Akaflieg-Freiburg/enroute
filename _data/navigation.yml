@@ -1,6 +1,5 @@
 # Links in the header and in the footer of every page, with titles in all
-# languages. The language code is added to the address automatically, unless the
-# page exists in English only.
+# languages. The language code is added to the address automatically.
 main:
   - url: /download/
     title: {en: "Download", cs: "Stažení", de: "Download", es: "Descarga", fr: "Téléchargement", it: "Download", pl: "Pobieranie"}
@@ -15,7 +14,6 @@ main:
 
 footer:
   - url: /privacy/
-    english_only: true
-    title: {en: "Privacy Policies", cs: "Ochrana osobních údajů (anglicky)", de: "Datenschutz (englisch)", es: "Política de privacidad (en inglés)", fr: "Politique de confidentialité (en anglais)", it: "Norme sulla privacy (in inglese)", pl: "Polityka prywatności (po angielsku)"}
+    title: {en: "Privacy Policies", cs: "Ochrana osobních údajů", de: "Datenschutz", es: "Política de privacidad", fr: "Politique de confidentialité", it: "Norme sulla privacy", pl: "Polityka prywatności"}
   - url: /contact/
     title: {en: "Contact", cs: "Kontakt", de: "Kontakt", es: "Contacto", fr: "Contact", it: "Contatti", pl: "Kontakt"}

@@ -76,7 +76,7 @@ stosowanej licencji wolnego oprogramowania, która gwarantuje użytkownikom
 końcowym swobodę uruchamiania, analizowania, udostępniania i modyfikowania
 oprogramowania.
 
-[Nie zbieramy Twoich danych.](/enroute/privacy/) Nie używamy „Facebook API”,
+[Nie zbieramy Twoich danych.](/enroute/pl/privacy/) Nie używamy „Facebook API”,
 „Crashlytics” ani podobnego oprogramowania, które Cię szpieguje. Nie musisz
 zapisywać się do „członkostwa”. A my nie będziemy Cię nękać e-mailami. Nawet nie
 mamy ani nie chcemy Twojego adresu!

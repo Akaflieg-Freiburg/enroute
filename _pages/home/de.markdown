@@ -76,7 +76,7 @@ veröffentlicht, einer weit verbreiteten Lizenz für freie Software, die allen
 Nutzern die Freiheit garantiert, die Software auszuführen, zu untersuchen,
 weiterzugeben und zu verändern.
 
-[Wir sammeln Ihre Daten nicht.](/enroute/privacy/) Wir verwenden weder „Facebook
+[Wir sammeln Ihre Daten nicht.](/enroute/de/privacy/) Wir verwenden weder „Facebook
 API“ noch „Crashlytics“ oder ähnliche Software, die Sie ausspioniert. Sie müssen
 sich nicht für eine „Mitgliedschaft“ anmelden. Und wir belästigen Sie nicht mit
 E-Mails. Wir kennen Ihre Adresse nicht und wollen sie auch gar nicht haben!

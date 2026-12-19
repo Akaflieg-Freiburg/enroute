@@ -72,7 +72,7 @@ License](https://cs.wikipedia.org/wiki/GNU_General_Public_License), široce
 používanou licencí pro svobodný software, která koncovým uživatelům zaručuje
 svobodu software spouštět, studovat, sdílet a upravovat.
 
-[Neshromažďujeme vaše data.](/enroute/privacy/) Nepoužíváme „Facebook API“,
+[Neshromažďujeme vaše data.](/enroute/cs/privacy/) Nepoužíváme „Facebook API“,
 „Crashlytics“ ani podobný software, který by vás špehoval. Nemusíte se
 registrovat k žádnému „členství“. A neobtěžujeme vás e-maily. Vaši adresu nemáme
 a ani ji nechceme!

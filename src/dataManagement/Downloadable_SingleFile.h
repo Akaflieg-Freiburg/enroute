@@ -240,6 +240,23 @@ public:
      */
     Q_INVOKABLE void deleteFiles() override;
 
+    /*! \brief Replace the local file
+     *
+     * This method commits the given QSaveFile, which must have been opened for
+     * the path fileName(). The signals aboutToChangeFile() and
+     * fileContentChanged() are emitted, and a QLockFile is used at
+     * fileName()+".lock". If the method fails, the previous version of the
+     * local file is left untouched.
+     *
+     * @param newFile File with the new content
+     *
+     * @param errorString If non-null, receives a human-readable error message
+     * on failure
+     *
+     * @returns True on success
+     */
+    [[nodiscard]] bool replaceFile(QSaveFile& newFile, QString* errorString = nullptr);
+
     /*! \brief Initiate a download
      *
      * Initiate an asynchronous download of the remote file. If a download is

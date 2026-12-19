@@ -13,6 +13,13 @@
   again. (#708)
 - When importing a vector map, the app no longer claims that all raster
   maps will be uninstalled. (#708)
+- The app asks before a map or airspace data that you import replaces an
+  earlier import with the same name.
+- If the import of a map fails, an earlier import with the same name is no
+  longer lost.
+- When you import airspace data again under the same name, the moving map
+  now shows the new data right away.
+- The names of imported maps can contain special characters such as "/".
 
 
 ## [3.5.17] - 2026-12-13

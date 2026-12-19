@@ -38,6 +38,19 @@ Item {
         FileExchange.onGUISetupCompleted()
     }
 
+    // Import the file under the given name. Ask first if that would replace a map
+    // that was imported earlier. The argument 'nameDialog' is the dialog where the
+    // user entered the name.
+    function importMap(nameDialog: Dialog, name: string, contentType: int) {
+        overwriteMapDialog.nameDialog = nameDialog
+        overwriteMapDialog.name = name
+        overwriteMapDialog.contentType = contentType
+        if (DataManager.importExists(name, contentType))
+            overwriteMapDialog.open()
+        else
+            overwriteMapDialog.doImport()
+    }
+
     Connections {
         // False positive of the QML linter: FileExchange derives from QObject, but in
         // full-module runs the check fails because this file is seen both as a module
@@ -84,10 +97,12 @@ Item {
                 return
             }
             if (fileFunction === FileExchange.VectorMap) {
+                mapNameVector.text = ""
                 importVectorMapDialog.open()
                 return
             }
             if (fileFunction === FileExchange.RasterMap) {
+                mapNameRaster.text = ""
                 importRasterMapDialog.open()
                 return
             }
@@ -109,6 +124,7 @@ Item {
             }
             if (fileFunction === FileExchange.OpenAir || fileFunction === FileExchange.Cub) {
                 openAirInfoLabel.text = info;
+                mapNameOpenAir.text = ""
                 importOpenAirDialog.open()
                 return
             }
@@ -252,22 +268,9 @@ Item {
             }
         }
 
-        onAboutToShow: {
-            mapNameOpenAir.text = ""
-            importOpenAirDialog.standardButton(DialogButtonBox.Ok).enabled = false
-        }
+        onAboutToShow: importOpenAirDialog.standardButton(DialogButtonBox.Ok).enabled = (mapNameOpenAir.text !== "")
 
-        onAccepted: {
-            var errorString = importManager.fileFunction === FileExchange.Cub
-                            ? DataManager.importCub(importManager.filePath, mapNameOpenAir.text)
-                            : DataManager.importOpenAir(importManager.filePath, mapNameOpenAir.text)
-            if (errorString !== "") {
-                errLbl.text = errorString
-                errorDialog.open()
-                return
-            }
-            Global.toast.doToast( qsTr("Airspace data imported") )
-        }
+        onAccepted: importManager.importMap(importOpenAirDialog, mapNameOpenAir.text, Downloadable_Abstract.AviationMap)
     }
 
     CenteringDialog {
@@ -358,20 +361,9 @@ Item {
             }
         }
 
-        onAboutToShow: {
-            mapNameRaster.text = ""
-            importRasterMapDialog.standardButton(DialogButtonBox.Ok).enabled = false
-        }
+        onAboutToShow: importRasterMapDialog.standardButton(DialogButtonBox.Ok).enabled = (mapNameRaster.text !== "")
 
-        onAccepted: {
-            var errorString = DataManager.import(importManager.filePath, mapNameRaster.text)
-            if (errorString !== "") {
-                errLbl.text = errorString
-                errorDialog.open()
-                return
-            }
-            Global.toast.doToast( qsTr("Raster map imported") )
-        }
+        onAccepted: importManager.importMap(importRasterMapDialog, mapNameRaster.text, Downloadable_Abstract.BaseMapRaster)
     }
 
     CenteringDialog {
@@ -409,22 +401,59 @@ Item {
             }
         }
 
-        onAboutToShow: {
-            mapNameVector.text = ""
-            importVectorMapDialog.standardButton(DialogButtonBox.Ok).enabled = false
-        }
+        onAboutToShow: importVectorMapDialog.standardButton(DialogButtonBox.Ok).enabled = (mapNameVector.text !== "")
 
 
-        onAccepted: {
-            var errorString = DataManager.import(importManager.filePath, mapNameVector.text)
+        onAccepted: importManager.importMap(importVectorMapDialog, mapNameVector.text, Downloadable_Abstract.BaseMapVector)
+
+    }
+
+    LongTextDialog {
+        id: overwriteMapDialog
+
+        property Dialog nameDialog
+        property string name
+        property int contentType
+
+        title: qsTr("Overwrite Map?")
+        standardButtons: Dialog.No | Dialog.Yes
+        modal: true
+
+        text: qsTr("The map <strong>%1</strong> already exists in the library. Do you wish to overwrite it?").arg(overwriteMapDialog.name)
+
+        // Also called directly when there is no map to overwrite, in which case
+        // the dialog is not shown.
+        function doImport() {
+            var errorString = ""
+            if (importManager.fileFunction === FileExchange.OpenAir)
+                errorString = DataManager.importOpenAir(importManager.filePath, overwriteMapDialog.name)
+            else if (importManager.fileFunction === FileExchange.Cub)
+                errorString = DataManager.importCub(importManager.filePath, overwriteMapDialog.name)
+            else
+                errorString = DataManager.import(importManager.filePath, overwriteMapDialog.name)
+
             if (errorString !== "") {
                 errLbl.text = errorString
                 errorDialog.open()
                 return
             }
-            Global.toast.doToast( qsTr("Vector map imported") )
+
+            switch (overwriteMapDialog.contentType) {
+            case Downloadable_Abstract.BaseMapRaster:
+                Global.toast.doToast( qsTr("Raster map imported") )
+                break
+            case Downloadable_Abstract.BaseMapVector:
+                Global.toast.doToast( qsTr("Vector map imported") )
+                break
+            default:
+                Global.toast.doToast( qsTr("Airspace data imported") )
+            }
         }
 
+        onAccepted: doImport()
+
+        // Let the user choose another name
+        onRejected: overwriteMapDialog.nameDialog.open()
     }
 
     CenteringDialog {

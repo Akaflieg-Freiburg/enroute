@@ -14,6 +14,8 @@
 - Desktop: During flight, the app asks before it exits when you press
   Ctrl+Q or Ctrl+W, or close the window.
 - Ctrl+A no longer adds a waypoint to the route. Use Ctrl+N instead.
+- If no minimum speed is set for the aircraft, the app now assumes that you
+  are flying when the ground speed exceeds 30 kn.
 
 ### Fixed
 
@@ -33,6 +35,10 @@
 - When you import airspace data again under the same name, the moving map
   now shows the new data right away.
 - The names of imported maps can contain special characters such as "/".
+- The speeds and the fuel consumption of an aircraft can now be removed on
+  the page "Aircraft".
+- Esc and the Back key of Android now close dialogs that were opened from
+  the main menu.
 - Multiple errors in translations.
 
 

@@ -253,7 +253,17 @@ AppWindow {
         // Closing the drawer restores active focus to the page that was showing
         // when it opened, stealing it back from a freshly-pushed page. Re-assert
         // the current page's preferred focus once the drawer has fully closed.
-        onClosed: stackView.focusCurrentPage()
+        // A dialog that was opened from the drawer loses its focus in the same
+        // way. It needs the focus back, or else Escape and the Back key of
+        // Android do not close it.
+        onClosed: {
+            const dialogs = [exitDialog, dialogLoader.item as T.Popup, Global.dialogLoader.item as T.Popup]
+            const openDialog = dialogs.find(dialog => dialog && dialog.visible)
+            if (openDialog)
+                openDialog.forceActiveFocus()
+            else
+                stackView.focusCurrentPage()
+        }
 
         // The submenus are non-modal popups stacked above the modal drawer. A
         // tap outside is grabbed by the drawer on press, so the release never

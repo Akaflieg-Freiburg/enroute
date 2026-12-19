@@ -379,6 +379,13 @@ Page {
                     notation: DoubleValidator.StandardNotation
                 }
                 inputMethodHints: Global.digitsInputHint | Qt.ImhNoPredictiveText
+                // TextField does not emit editingFinished for an empty text, because
+                // the validator rejects it. Remove the stored value right away.
+                onDisplayTextChanged: {
+                    if ((displayText === "") && Navigator.aircraft.cruiseSpeed.isFinite()) {
+                        Navigator.aircraft.cruiseSpeed = aircraftPage.staticSpeed.fromKN(NaN)
+                    }
+                }
                 onEditingFinished: {
                     switch(Navigator.aircraft.horizontalDistanceUnit) {
                     case Aircraft.NauticalMile:
@@ -459,6 +466,11 @@ Page {
 
                 }
                 inputMethodHints: Global.digitsInputHint | Qt.ImhNoPredictiveText
+                onDisplayTextChanged: {
+                    if ((displayText === "") && Navigator.aircraft.descentSpeed.isFinite()) {
+                        Navigator.aircraft.descentSpeed = aircraftPage.staticSpeed.fromKN(NaN)
+                    }
+                }
                 onEditingFinished: {
                     switch(Navigator.aircraft.horizontalDistanceUnit) {
                     case Aircraft.NauticalMile:
@@ -537,6 +549,11 @@ Page {
                     notation: DoubleValidator.StandardNotation
                 }
                 inputMethodHints: Global.digitsInputHint | Qt.ImhNoPredictiveText
+                onDisplayTextChanged: {
+                    if ((displayText === "") && Navigator.aircraft.minimumSpeed.isFinite()) {
+                        Navigator.aircraft.minimumSpeed = aircraftPage.staticSpeed.fromKN(NaN)
+                    }
+                }
                 onEditingFinished: {
                     switch(Navigator.aircraft.horizontalDistanceUnit) {
                     case Aircraft.NauticalMile:
@@ -623,6 +640,11 @@ Page {
                 // Not Global.digitsInputHint: on Android, ImhDigitsOnly gives a
                 // keypad without decimal separator, but values like 7.5 are common
                 inputMethodHints: ((Qt.platform.os === "ios") ? Qt.ImhPreferNumbers : Qt.ImhFormattedNumbersOnly) | Qt.ImhNoPredictiveText
+                onDisplayTextChanged: {
+                    if ((displayText === "") && Navigator.aircraft.fuelConsumption.isFinite()) {
+                        Navigator.aircraft.fuelConsumption = aircraftPage.staticVolumeFlow.fromLPH(NaN)
+                    }
+                }
                 onEditingFinished: {
                     switch(Navigator.aircraft.fuelConsumptionUnit) {
                     case Aircraft.LiterPerHour:

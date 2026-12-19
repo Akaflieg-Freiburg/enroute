@@ -1,5 +1,6 @@
 <!-- This file is the hook that the theme "Minimal Mistakes" offers for additions to the page head. -->
-<link rel="stylesheet" href="{{ '/assets/css/custom.css' | relative_url }}">
+{%- comment -%} The address changes with every build. Otherwise, browsers might show a new page with an old style sheet. {%- endcomment %}
+<link rel="stylesheet" href="{{ '/assets/css/custom.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 <link rel="icon" type="image/svg+xml" href="{{ '/assets/images/logo.svg' | relative_url }}">
 <link rel="icon" type="image/png" sizes="48x48" href="{{ '/assets/images/favicon.png' | relative_url }}">
 <link rel="apple-touch-icon" href="{{ '/assets/images/apple-touch-icon.png' | relative_url }}">

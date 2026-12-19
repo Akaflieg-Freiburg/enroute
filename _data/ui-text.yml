@@ -1,0 +1,44 @@
+# Words that the theme "Minimal Mistakes" adds to the pages. The theme comes with
+# translations, but GitHub Pages does not read them. English is built in.
+cs:
+  skip_primary_nav: "Přejít na hlavní navigaci"
+  skip_content: "Přejít na obsah"
+  skip_footer: "Přejít na zápatí"
+  menu_label: "Přepnout zobrazení menu"
+  toc_label: "Na této stránce"
+  powered_by: "Používáme"
+de:
+  skip_primary_nav: "Zur Navigation springen"
+  skip_content: "Zum Inhalt springen"
+  skip_footer: "Zur Fußzeile springen"
+  menu_label: "Menü ein-/ausschalten"
+  toc_label: "Auf dieser Seite"
+  powered_by: "Möglich durch"
+es:
+  skip_primary_nav: "Saltar a navegación principal"
+  skip_content: "Saltar a contenido"
+  skip_footer: "Saltar a pie"
+  menu_label: "Alternar menú"
+  toc_label: "En esta página"
+  powered_by: "Funciona con"
+fr:
+  skip_primary_nav: "Aller à la navigation"
+  skip_content: "Aller au contenu"
+  skip_footer: "Aller au pied de page"
+  menu_label: "Menu"
+  toc_label: "Sur cette page"
+  powered_by: "Propulsé par"
+it:
+  skip_primary_nav: "Vai alla navigazione"
+  skip_content: "Vai al contenuto"
+  skip_footer: "Vai al piè di pagina"
+  menu_label: "Apri o chiudi il menu"
+  toc_label: "In questa pagina"
+  powered_by: "Powered by"
+pl:
+  skip_primary_nav: "Przejdź do nawigacji"
+  skip_content: "Przejdź do treści"
+  skip_footer: "Przejdź do stopki"
+  menu_label: "Przełącz menu"
+  toc_label: "Na tej stronie"
+  powered_by: "Powstało dzięki"

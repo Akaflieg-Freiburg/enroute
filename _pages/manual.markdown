@@ -16,12 +16,12 @@ manual in several formats.
 ## Translations
 
 Google provides machine translations of the manual via its "Google Translate"
-service. While not perfect, the translations are definitively good enough for
+service. While not perfect, the translations are definitely good enough for
 everyday use.
 
 - [Czech Translation](https://translate.google.com/translate?sl=auto&tl=cs&u=https://akaflieg-freiburg.github.io/enrouteManual)
 - [French Translation](https://translate.google.com/translate?sl=auto&tl=fr&u=https://akaflieg-freiburg.github.io/enrouteManual)
 - [German Translation](https://translate.google.com/translate?sl=auto&tl=de&u=https://akaflieg-freiburg.github.io/enrouteManual)
 - [Italian Translation](https://translate.google.com/translate?sl=auto&tl=it&u=https://akaflieg-freiburg.github.io/enrouteManual)
-- [Spanish Translation](https://translate.google.com/translate?sl=auto&tl=es&u=https://akaflieg-freiburg.github.io/enrouteManual)
 - [Polish Translation](https://translate.google.com/translate?sl=auto&tl=pl&u=https://akaflieg-freiburg.github.io/enrouteManual)
+- [Spanish Translation](https://translate.google.com/translate?sl=auto&tl=es&u=https://akaflieg-freiburg.github.io/enrouteManual)

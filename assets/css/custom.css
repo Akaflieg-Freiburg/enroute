@@ -49,3 +49,29 @@
   margin-left: 0.7rem;
   margin-right: 0.7rem;
 }
+
+/* Download page: store badges. All have the same width, next to the text of
+   their section or, on small screens, above it. */
+.download-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  margin-bottom: 1em;
+}
+
+.download-badges a {
+  width: 160px;
+}
+
+.download-badges img {
+  display: block;
+  width: 100%;
+}
+
+@media (min-width: 37.5em) {
+  .download-badges {
+    float: right;
+    flex-direction: column;
+    margin: 0.3em 0 1em 1.5em;
+  }
+}

@@ -42,3 +42,10 @@
   background: #222;
   border-radius: 0 2px 2px 0;
 }
+
+/* Navigation bar: entries slightly closer together than in the theme, so that
+   all of them fit next to the logo on common screen sizes */
+.greedy-nav .visible-links a {
+  margin-left: 0.7rem;
+  margin-right: 0.7rem;
+}

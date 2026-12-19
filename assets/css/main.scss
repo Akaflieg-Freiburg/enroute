@@ -1,0 +1,14 @@
+---
+# Replaces the file of the same name in the theme "Minimal Mistakes". Differs from
+# the original only in the colors set below.
+search: false
+---
+
+@charset "utf-8";
+
+// Teal, as used in the app
+$primary-color: #008080;
+$link-color: #008080;
+
+@import "minimal-mistakes/skins/{{ site.minimal_mistakes_skin | default: 'default' }}"; // skin
+@import "minimal-mistakes"; // main partials

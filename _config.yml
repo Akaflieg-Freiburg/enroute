@@ -14,6 +14,7 @@
 # You can create any custom variable you would like, and they will be accessible
 # in the templates via {{ site.myvariable }}.
 title: Enroute Flight Navigation
+logo: "/assets/images/logo.svg"
 copyright_url: "https://akaflieg-freiburg.github.io/enroute/"
 name: Stefan Kebekus
 email: Stefan Kebekus

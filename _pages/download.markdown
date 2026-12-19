@@ -4,26 +4,37 @@ title: Download
 permalink: /download/
 ---
 
-### Mobile App
+### Android
 
 <div class="download-badges">
   <a href="https://play.google.com/store/apps/details?id=de.akaflieg_freiburg.enroute&amp;pcampaignid=pcampaignidMKT-Other-global-all-co-prtnr-py-PartBadge-Mar2515-1"><img alt="Get it on Google Play" src="{{ '/assets/images/google-play-badge.png' | relative_url }}"></a>
-  <a href="https://apps.apple.com/app/enroute-flight-navigation/id6448892176"><img alt="Download on the App Store" src="{{ '/assets/images/download-on-the-app-store.svg' | relative_url }}"></a>
 </div>
 
 **Enroute Flight Navigation** is available for free download on [Google
-Play](https://play.google.com/store/apps/details?id=de.akaflieg_freiburg.enroute)
-and on the Apple [App
-Store](https://apps.apple.com/app/enroute-flight-navigation/id6448892176). 
+Play](https://play.google.com/store/apps/details?id=de.akaflieg_freiburg.enroute).
 
-- Binaries for Android are available for sideloading 
+- Binaries are available for sideloading
 [here](https://github.com/Akaflieg-Freiburg/enroute/releases/latest).
 
 - Users who wish to try the latest, experimental versions of the app are welcome
 to join our public beta-testing program.  Please have a look at the [Google
-beta-test program](https://support.google.com/googleplay/answer/7003180?hl=en)
-and [Apple TestFlight](https://testflight.apple.com/join/jqPSdGNX).  Apple's
-beta-test program covers iPhone, iPad and Mac.
+beta-test program](https://support.google.com/googleplay/answer/7003180?hl=en).
+
+
+### iOS / iPadOS
+
+<div class="download-badges">
+  <a href="https://apps.apple.com/app/enroute-flight-navigation/id6448892176"><img alt="Download on the App Store" src="{{ '/assets/images/download-on-the-app-store.svg' | relative_url }}"></a>
+</div>
+
+**Enroute Flight Navigation** is available for free download on the Apple [App
+Store](https://apps.apple.com/app/enroute-flight-navigation/id6448892176).
+
+- Users who wish to try the latest, experimental versions of the app are welcome
+to join our public beta-testing program.  Please have a look at [Apple
+TestFlight](https://testflight.apple.com/join/jqPSdGNX).  Apple's beta-test
+program covers iPhone, iPad and Mac.
+
 
 ### Mac Desktop
 

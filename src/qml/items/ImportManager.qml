@@ -407,15 +407,6 @@ Item {
                     importVectorMapDialog.accept()
                 }
             }
-
-            Label {
-                Layout.fillWidth: true
-                visible: DataManager.baseMapsRaster.hasFile
-                text: qsTr("To avoid conflicts between raster and vector maps, all raster maps will be uninstalled.")
-
-                wrapMode: Text.Wrap
-                textFormat: Text.StyledText
-            }
         }
 
         onAboutToShow: {

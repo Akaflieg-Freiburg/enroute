@@ -1224,12 +1224,9 @@ Page {
     }
 
     Shortcut {
+        enabled: addWPButton.visible
         sequence: "Ctrl+a"
-        onActivated: {
-            dlgLoader.active = false
-            dlgLoader.source = "../dialogs/FlightRouteAddWPDialog.qml"
-            dlgLoader.active = true
-        }
+        onActivated: flightRouteAddWPDialog.open()
     }
 
     WaypointEditor {

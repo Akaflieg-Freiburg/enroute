@@ -9,6 +9,10 @@
 - A damaged waypoint library no longer appears empty without notice. The
   app loads the waypoints that can be read, keeps a copy of the damaged
   file and shows a message.
+- The keyboard shortcut Ctrl+A opens the dialog "Add Waypoint to Route"
+  again. (#708)
+- When importing a vector map, the app no longer claims that all raster
+  maps will be uninstalled. (#708)
 
 
 ## [3.5.17] - 2026-12-13

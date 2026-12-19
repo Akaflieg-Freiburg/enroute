@@ -1,6 +1,6 @@
 Enroute ist eine nichtkommerzielle Flugnavigations-App, die von Flugbegeisterten für VFR-Piloten geschrieben wurde. Sie ist einfach, funktionell und elegant und macht jeden Flug ein wenig leichter.
 
-Enroute zeigt eine Karte im Stil der offiziellen ICAO-Karten. Ihre aktuelle Position und Ihre Flugstrecke für die nächsten fünf Minuten sind markiert, ebenso wie Ihre geplante Flugroute. Durch einfaches Antippen erhalten Sie alle Informationen über Lufträume, Flugplätze und Navigationshilfen – komplett mit Frequenzen, Codes, Höhenangaben und Landebahninformationen.
+Enroute zeigt eine Karte im Stil der offiziellen ICAO-Karten. Ihre aktuelle Position und Ihre Flugstrecke für die nächsten fünf Minuten sind markiert, ebenso wie Ihre geplante Flugroute. Durch doppeltes Antippen erhalten Sie alle Informationen über Lufträume, Flugplätze und Navigationshilfen – komplett mit Frequenzen, Codes, Höhenangaben und Landebahninformationen.
 
 Unsere Luftfahrtkarten sind kostenlos, werden täglich aktualisiert und decken große Teile der Welt ab. Ausgewählte Karten zeigen Platzrunden und Flugverfahren durch Kontrollzonen.
 

@@ -1,6 +1,6 @@
 Enroute je nekomerční navigační aplikace, kterou napsali nadšenci létání pro piloty VFR. Je navržena tak, aby byla jednoduchá, funkční a elegantní, a zbaví vás stresu z příštího letu.
 
-Enroute nabízí pohyblivou mapu ve stylu oficiálních map ICAO. Vyznačena je vaše aktuální poloha i dráha letu na příštích pět minut, stejně jako vaše plánovaná trať. Jednoduchým klepnutím získáte všechny informace o vzdušných prostorech, letištích a navigačních zařízeních – včetně frekvencí, kódů, nadmořských výšek a údajů o drahách.
+Enroute nabízí pohyblivou mapu ve stylu oficiálních map ICAO. Vyznačena je vaše aktuální poloha i dráha letu na příštích pět minut, stejně jako vaše plánovaná trať. Dvojitým klepnutím získáte všechny informace o vzdušných prostorech, letištích a navigačních zařízeních – včetně frekvencí, kódů, nadmořských výšek a údajů o drahách.
 
 Naše letecké mapy jsou zdarma, aktualizují se každý den a pokrývají velkou část světa. Vybrané mapy zobrazují letištní okruhy a letové postupy pro řízené okrsky.
 

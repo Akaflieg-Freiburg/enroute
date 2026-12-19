@@ -1,6 +1,6 @@
 Enroute to niekomercyjna aplikacja do nawigacji lotniczej napisana przez entuzjastów lotów dla pilotów VFR. Zaprojektowana tak, aby była prosta, funkcjonalna i elegancka. Zmniejsza stres przed następnym lotem.
 
-Enroute posiada ruchomą mapę stylizowaną na oficjalne mapy ICAO. Zaznaczona jest Twoja aktualna pozycja oraz trasa lotu na najbliższe pięć minut, a także planowana trasa lotu. Proste dotknięcie ekranu daje Ci dostęp do wszystkich informacji o przestrzeniach powietrznych, lotniskach i pomocach nawigacyjnych – łącznie z częstotliwościami, kodami, wysokościami i informacjami o pasach startowych.
+Enroute posiada ruchomą mapę stylizowaną na oficjalne mapy ICAO. Zaznaczona jest Twoja aktualna pozycja oraz trasa lotu na najbliższe pięć minut, a także planowana trasa lotu. Dwukrotne dotknięcie ekranu daje Ci dostęp do wszystkich informacji o przestrzeniach powietrznych, lotniskach i pomocach nawigacyjnych – łącznie z częstotliwościami, kodami, wysokościami i informacjami o pasach startowych.
 
 Nasze mapy lotnicze są bezpłatne, aktualizowane codziennie i obejmują dużą część świata. Wybrane mapy pokazują kręgi nadlotniskowe i procedury lotu dla stref kontrolowanych.
 

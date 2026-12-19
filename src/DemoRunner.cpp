@@ -23,6 +23,7 @@
 #include <QDir>
 #include <QEventLoop>
 #include <QGuiApplication>
+#include <QMouseEvent>
 #include <QQmlError>
 #include <QQuickItem>
 #include <QQuickWindow>
@@ -45,6 +46,7 @@
 #include "ios/ObjCAdapter.h"
 #include "navigation/Navigator.h"
 #include "notam/NOTAMList.h"
+#include "notam/NOTAMProvider.h"
 #include "platform/PlatformAdaptor.h"
 #include "traffic/TrafficDataProvider.h"
 #include "traffic/TrafficDataSource_Simulate.h"
@@ -90,6 +92,49 @@ static QObject* findQQuickItem(const QString &objectName, QQmlApplicationEngine*
 
 
 #if defined(Q_OS_LINUX) || defined(Q_OS_MACOS) || defined(Q_OS_IOS)
+// Returns the list row (more precisely: the visible item delegate) that shows the
+// given text, or a nullptr if there is none.
+static QQuickItem* findListRow(QQuickItem* parent, const QString& text)
+{
+    if ((parent == nullptr) || !parent->isVisible())
+    {
+        return nullptr;
+    }
+    if ((parent->metaObject()->indexOfSignal("pressAndHold()") >= 0) && (parent->property("text").toString() == text))
+    {
+        return parent;
+    }
+    const auto children = parent->childItems();
+    for (auto* child : children)
+    {
+        if (auto* result = findListRow(child, text))
+        {
+            return result;
+        }
+    }
+    return nullptr;
+}
+
+
+// Simulates a tap on the list row that shows the given text. Hold the row for
+// about a second in order to simulate tap-and-hold.
+static void tapListRow(QQuickWindow* window, const QString& text, std::chrono::milliseconds holdTime)
+{
+    auto* row = findListRow(window->contentItem(), text);
+    if (row == nullptr)
+    {
+        qWarning() << "List row not found:" << text;
+        return;
+    }
+    const auto pos = row->mapToScene(row->boundingRect().center());
+    QMouseEvent press(QEvent::MouseButtonPress, pos, window->mapToGlobal(pos), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(window, &press);
+    delay(holdTime);
+    QMouseEvent release(QEvent::MouseButtonRelease, pos, window->mapToGlobal(pos), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(window, &release);
+}
+
+
 // Check that all data required for the screenshots is available. Aviation data is
 // loaded asynchronously at startup, so allow some time before giving up. Returns
 // an empty string on success and a description of the missing items otherwise.
@@ -546,6 +591,79 @@ void DemoRunner::generateManualScreenshots()
         delay(2s);
         applicationWindow->grabWindow().save(QStringLiteral("02-02-01-Nearby.png"));
         emit requestClosePages();
+    }
+
+    // Main menu
+    {
+        qWarning() << "… Main Menu";
+        emit requestOpenDrawer(true);
+        delay(2s);
+        applicationWindow->grabWindow().save(QStringLiteral("05-01-02-MainMenu.png"));
+        emit requestOpenDrawer(false);
+        delay(1s);
+    }
+
+    // Pages that show a simple list or form. The library pages show the content
+    // of the user's libraries. The script generateManualAssets.sh in the
+    // repository enrouteManual therefore runs the app with demo libraries.
+    {
+        const QList<std::pair<QString, QString>> pages = {
+            {u"SettingsPage.qml"_s, u"05-03-01-Settings.png"_s},
+            {u"VAC.qml"_s, u"05-10-01-ApproachCharts.png"_s},
+            {u"FlightRouteLibrary.qml"_s, u"05-14-01-RouteLibrary.png"_s},
+            {u"DataManagerPage.qml"_s, u"05-15-01-MapsAndData.png"_s},
+            {u"WaypointLibraryPage.qml"_s, u"05-16-01-WaypointLibrary.png"_s}};
+        for (const auto& [page, fileName] : pages)
+        {
+            qWarning() << "…" << page;
+            emit requestOpenPage(u"pages/%1"_s.arg(page));
+            delay(3s);
+            applicationWindow->grabWindow().save(fileName);
+        }
+
+        // The waypoint library is still open. Select two waypoints.
+        qWarning() << "… Selection Mode";
+        tapListRow(applicationWindow, u"Feldberg Summit"_s, 1500ms);
+        tapListRow(applicationWindow, u"Hohenzollern Castle"_s, 50ms);
+        delay(1s);
+        applicationWindow->grabWindow().save(QStringLiteral("07-02-01-SelectionMode.png"));
+        emit requestClosePages();
+        delay(1s);
+    }
+
+    // Waypoint editor
+    {
+        qWarning() << "… Waypoint Editor";
+        GeoMaps::Waypoint const waypoint(QGeoCoordinate(48.3231, 8.9676, 855), u"Hohenzollern Castle"_s);
+        emit requestOpenDialog(u"dialogs/WaypointEditor.qml"_s, {{u"waypoint"_s, QVariant::fromValue(waypoint)}});
+        delay(2s);
+        applicationWindow->grabWindow().save(QStringLiteral("06-04-01-WaypointEditor.png"));
+        emit requestClosePages();
+        delay(1s);
+    }
+
+    // NOTAM list. The data comes from the internet and might take a moment.
+    {
+        qWarning() << "… NOTAM List";
+        const auto waypoint = GlobalObject::geoMapProvider()->findByID(QStringLiteral("EDFE"));
+        auto notamList = GlobalObject::notamProvider()->notams(waypoint);
+        for (int attempt = 0; (attempt < 30) && (!notamList.isValid() || notamList.isEmpty()); ++attempt)
+        {
+            delay(1s);
+            notamList = GlobalObject::notamProvider()->notams(waypoint);
+        }
+        if (notamList.isEmpty())
+        {
+            qWarning() << "No NOTAMs available for EDFE. Skipping the screenshot of the NOTAM list.";
+        }
+        else
+        {
+            emit requestOpenDialog(u"dialogs/NotamListDialog.qml"_s, {{u"notamList"_s, QVariant::fromValue(notamList)}, {u"waypoint"_s, QVariant::fromValue(waypoint)}});
+            delay(2s);
+            applicationWindow->grabWindow().save(QStringLiteral("06-05-01-NotamList.png"));
+            emit requestClosePages();
+            delay(1s);
+        }
     }
 
     // Weather

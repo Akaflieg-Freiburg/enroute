@@ -151,7 +151,9 @@ public:
                                        Traffic::ConnectionInfo::NoFlowControl,
                                        parent)
     {
-        setConnectivityStatus(tr("Connected."));
+        // Use the translation of the base class. This class has no Q_OBJECT macro
+        // and therefore no translation context of its own.
+        setConnectivityStatus(Traffic::TrafficDataSource_SerialPort::tr("Connected."));
     }
 
     void connectToTrafficReceiver() override {}

@@ -43,6 +43,37 @@
   border-radius: 0 2px 2px 0;
 }
 
+/* Simple tablet in landscape format around a screenshot: every link of a gallery
+   with class "tablet-gallery", and the images in the feature row of the home
+   page. */
+.tablet-gallery > a,
+.feature__item .archive__item-teaser {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  padding: 9px;
+  overflow: visible;
+  background: #222;
+  border-radius: 16px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+.tablet-gallery > a {
+  margin-bottom: 1.5em;
+}
+
+.feature__item .archive__item-teaser {
+  margin-bottom: 1em;
+}
+
+.tablet-gallery > a img,
+.feature__item .archive__item-teaser img {
+  display: block;
+  width: 100%;
+  margin: 0;
+  border-radius: 7px;
+}
+
 /* Navigation bar: entries slightly closer together than in the theme, so that
    all of them fit next to the logo on common screen sizes */
 .greedy-nav .visible-links a {

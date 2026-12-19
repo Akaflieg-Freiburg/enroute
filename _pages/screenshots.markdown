@@ -66,7 +66,7 @@ Below you can see **Enroute Flight Navigation** in action.
 
 ## Screenshots from a tablet device.
 
-{% include gallery layout="half" id="gallery2" caption="Screenshots from a tablet device" %}
+{% include gallery layout="half" id="gallery2" class="tablet-gallery" caption="Screenshots from a tablet device" %}
 
 ## Screenshots from the Linux desktop.
 

@@ -9,12 +9,14 @@ permalink: /FAQ/
 ## There are no maps for my country. Can you please add them?
 
 Maybe.  Please understand that we program this free app in our spare time, as a
-service to the community.  Sadly, I should point us that sending us impolite
+service to the community.  Sadly, I should point out that sending us impolite
 demands is not likely to give the result that you desire.
 
-We receive our aviation data from [openAIP](https://www.openaip.net).  This
-is a not-for-profit organization where volunteers compile aviation data for many
-countries.  If openAIP covers your country, we might be able to generate maps
+We receive most of our aviation data from [openAIP](https://www.openaip.net).
+This is a community project where volunteers compile aviation data for many
+countries.  For some countries, [open flightmaps](https://www.openflightmaps.org)
+provides additional data, such as traffic circuits and flight procedures for
+control zones.  If openAIP covers your country, we might be able to generate maps
 for it.  First, however, we need to be reasonably sure that the openAIP data is
 accurate and complete.  Please have a look at the [openAIP
 map](https://www.openaip.net/map) and compare the display with an official
@@ -36,6 +38,11 @@ data.
 At present **Enroute Flight Navigation** requires Android 9.0 or later.  We ask
 for your understanding that we cannot support older devices, as this would
 require manpower that we simply do not have.
+
+
+## Which iPhones and iPads are supported?
+
+**Enroute Flight Navigation** requires iOS 18 or iPadOS 18, or later.
 
 
 ## Which Macs are supported?

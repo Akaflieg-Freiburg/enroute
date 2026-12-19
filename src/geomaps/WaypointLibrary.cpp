@@ -471,17 +471,20 @@ bool GeoMaps::WaypointLibrary::loadStandardFile()
     }
     qWarning() << "WaypointLibrary:" << error << "- damaged file copied to" << backup;
 
-    const auto backupName = QDir::toNativeSeparators(backup).toHtmlEscaped();
     if (newWaypoints.isEmpty())
     {
-        m_loadError = tr("The file with your waypoint library could not be read. The waypoint library is now empty. "
-                         "A copy of the file has been kept as '%1'.").arg(backupName);
+        m_loadError = tr("The file with your waypoint library could not be read. The waypoint library is now empty.");
     }
     else
     {
-        m_loadError = tr("Some entries of your waypoint library could not be read and have been left out. "
-                         "A copy of the original file has been kept as '%1'.").arg(backupName);
+        m_loadError = tr("Some entries of your waypoint library could not be read and have been left out.");
     }
+#if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
+    // The user has no access to the directory, so do not show the long path
+    m_loadError += u" "_s + tr("A copy of the original file has been kept.");
+#else
+    m_loadError += u" "_s + tr("A copy of the original file has been kept as '%1'.").arg(QDir::toNativeSeparators(backup).toHtmlEscaped());
+#endif
 
     // Replace the damaged file, so that the next start finds an intact one
     (void)save();

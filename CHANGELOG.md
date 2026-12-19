@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- GeoJSON files whose points include an elevation as third coordinate can
+  now be imported as waypoints and flight routes.
+- A damaged waypoint library no longer appears empty without notice. The
+  app loads the waypoints that can be read, keeps a copy of the damaged
+  file and shows a message.
+
+
 ## [3.5.17] - 2026-12-13
 
 ### Added

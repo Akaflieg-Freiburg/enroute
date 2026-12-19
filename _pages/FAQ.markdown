@@ -1,10 +1,8 @@
 ---
 layout: single
-title: FAQ
+title: Frequently asked questions
 permalink: /FAQ/
 ---
-
-# Frequently asked questions
 
 ## There are no maps for my country. Can you please add them?
 

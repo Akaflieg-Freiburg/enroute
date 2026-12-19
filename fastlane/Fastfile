@@ -284,6 +284,10 @@ end
 
 desc "Create GitHub Release, using SSH authentication"
 lane :gitHubRelease do
+  # Updating the screenshots on the web site is the last step of this lane. Check
+  # here, before the build, that it is going to work.
+  websiteScreenshots(dry_run: true)
+
   # Build Android APK and AAB
   sh("fastlane android build")
 
@@ -316,6 +320,19 @@ lane :gitHubRelease do
   
   UI.success("Successfully created GitHub release for #{latest_version}")
   UI.success("Release URL: https://github.com/Akaflieg-Freiburg/enroute/releases/tag/#{current_tag}")
+
+  # The release is complete at this point. If this step fails, do not repeat the
+  # whole lane, but only "fastlane websiteScreenshots".
+  websiteScreenshots
+end
+
+desc "Update the screenshots on the web site, if they have changed (dry_run:true to only check)"
+lane :websiteScreenshots do |options|
+  # The script replaces only those images whose original in metadata/android has
+  # changed since the last update, and pushes to the branch gh-pages only if
+  # there are any.
+  UI.message('Updating the screenshots on the web site...')
+  sh("python3 ../packaging/website/update_screenshots.py#{' --dry-run' if options[:dry_run]}")
 end
 
 desc "Create Flathub test build for release"

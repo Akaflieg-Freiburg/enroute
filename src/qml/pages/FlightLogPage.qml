@@ -967,6 +967,14 @@ Page {
         }
     }
 
+    // The standard shortcut for "New" (Ctrl+N, ⌘N on macOS). The button is
+    // invisible, and the shortcut disabled, while another page covers this one.
+    Shortcut {
+        enabled: addFlightButton.visible
+        sequences: [StandardKey.New]
+        onActivated: addFlightButton.click()
+    }
+
     // Edits a flight of the log, or a new flight
     FlightLogEntryEditor {
         id: flightEditor

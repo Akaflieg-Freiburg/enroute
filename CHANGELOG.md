@@ -6,11 +6,14 @@
 
 - New keyboard shortcuts: Esc or Alt+Left (macOS: ⌘[) goes back one page,
   Ctrl+F jumps to the field "Filter by Name", and F1 opens the manual.
+- Ctrl+N adds a new entry: a waypoint to the route or to the waypoint library,
+  or a data connection.
 
 ### Changed
 
 - Desktop: During flight, the app asks before it exits when you press
   Ctrl+Q or Ctrl+W, or close the window.
+- Ctrl+A no longer adds a waypoint to the route. Use Ctrl+N instead.
 
 ### Fixed
 

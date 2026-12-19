@@ -222,6 +222,8 @@ Page {
             }
 
             Button {
+                id: newConnectionButton
+
                 flat: true
 
                 Layout.alignment: Qt.AlignHCenter
@@ -289,6 +291,14 @@ Page {
                 }
             }
         }
+    }
+
+    // The standard shortcut for "New" (Ctrl+N, ⌘N on macOS). The button is
+    // invisible, and the shortcut disabled, while another page covers this one.
+    Shortcut {
+        enabled: newConnectionButton.visible
+        sequences: [StandardKey.New]
+        onActivated: newConnectionButton.click()
     }
 
     LongTextDialog {

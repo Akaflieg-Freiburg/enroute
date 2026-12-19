@@ -45,6 +45,34 @@ AppWindow {
         }
     }
 
+    // Exits the app, but asks first during flight. Qt.quit() does not ask: it
+    // ends the app even if onClosing (see below) keeps the window open.
+    function requestExit() {
+        if (Navigator.flightStatus === Navigator.Flight) {
+            exitDialog.open()
+        } else {
+            Qt.quit()
+        }
+    }
+
+    // Opens the manual in an external web browser, with a privacy warning first
+    // unless the user has turned these warnings off.
+    function openManualInBrowser() {
+        const manualUrl = "https://akaflieg-freiburg.github.io/enrouteManual"
+        if (GlobalSettings.alwaysOpenExternalWebsites) {
+            Qt.openUrlExternally(manualUrl)
+            return
+        }
+        Global.dialogLoader.active = false
+        Global.dialogLoader.setSource("dialogs/PrivacyWarning.qml",
+                                      {
+                                          openExternally: true,
+                                          text: qsTr("In order to show the manual, <strong>Enroute Flight Navigation</strong> will ask your system to open an external web site hosted by GitHub."),
+                                          url: manualUrl
+                                      })
+        Global.dialogLoader.active = true
+    }
+
     // Android only: the moving map draws under the status bar whenever the
     // route bar at the top of the map is empty (see RemainingRouteBar). Choose
     // the status-bar icon color for what lies underneath: dark icons on the
@@ -704,19 +732,7 @@ AppWindow {
                                 manualMenu.close()
                                 aboutMenu.close()
                                 drawer.close()
-                                if (GlobalSettings.alwaysOpenExternalWebsites)
-                                {
-                                    Qt.openUrlExternally("https://akaflieg-freiburg.github.io/enrouteManual")
-                                    return
-                                }
-                                Global.dialogLoader.active = false
-                                Global.dialogLoader.setSource("dialogs/PrivacyWarning.qml",
-                                                              {
-                                                                  openExternally: true,
-                                                                  text: qsTr("In order to show the manual, <strong>Enroute Flight Navigation</strong> will ask your system to open an external web site hosted by GitHub."),
-                                                                  url: "https://akaflieg-freiburg.github.io/enrouteManual"
-                                                              })
-                                Global.dialogLoader.active = true
+                                view.openManualInBrowser()
                             }
 
                         }
@@ -813,10 +829,7 @@ AppWindow {
                     onClicked: {
                         PlatformAdaptor.vibrateBrief()
                         drawer.close()
-                        if (Navigator.flightStatus === Navigator.Flight)
-                            exitDialog.open()
-                        else
-                            Qt.quit()
+                        view.requestExit()
                     }
                 }
 
@@ -851,13 +864,21 @@ AppWindow {
         }
         onCurrentItemChanged: focusCurrentPage()
 
-        // Let the current page handle Back (and Escape) first, e.g. to leave a
-        // mode. Pages that want this define "function handleBack(): bool" and
-        // return true if they handled the key. A Keys handler on the page
-        // itself is not reliable: a page opened from the drawer does not have
-        // active focus, because the closing drawer restores focus to the map.
+        // Let the current page handle Back first, e.g. to leave a mode. Pages that
+        // want this define "function handleBack(): bool" and return true if they
+        // handled the key. A Keys handler on the page itself is not reliable: a
+        // page opened from the drawer does not have active focus, because the
+        // closing drawer restores focus to the map.
         function currentPageHandlesBack() {
             return (currentItem !== null) && (typeof currentItem.handleBack === "function") && currentItem.handleBack() // qmllint disable missing-property
+        }
+
+        // Go back one step: leave the mode of the current page, or else the
+        // page. Does nothing on the moving map.
+        function goBack() {
+            if (!currentPageHandlesBack() && (depth > 1)) {
+                pop()
+            }
         }
 
         // Fill the window. This formerly used SafeInsets.wHeight/wWidth to work
@@ -924,19 +945,19 @@ AppWindow {
         }
 
         Keys.onReleased: function (event) {
-            if ((event.key === Qt.Key_Back || event.key === Qt.Key_Escape) && stackView.currentPageHandlesBack()) {
-                event.accepted = true
-                return
-            }
+            // This is the Back key of Android. See the shortcuts below for
+            // Escape, which must not be handled on release: when Escape closes
+            // a menu or dialog, the release arrives here.
             if (event.key === Qt.Key_Back) {
+                if (stackView.currentPageHandlesBack()) {
+                    event.accepted = true
+                    return
+                }
+
                 if (stackView.depth > 1)
                     stackView.pop()
-                else {
-                    if (Navigator.flightStatus === Navigator.Flight)
-                        exitDialog.open()
-                    else
-                        Qt.quit()
-                }
+                else
+                    view.requestExit()
 
                 event.accepted = true
             }
@@ -1071,18 +1092,42 @@ AppWindow {
         title: qsTr("Exit…?")
         text: qsTr("Do you wish to exit <strong>Enroute Flight Navigation</strong>?")
 
-        onAccepted: Qt.quit()
+        // Set once the user has confirmed. Qt.quit() also closes the window, and
+        // onClosing (see below) must not ask again.
+        property bool confirmed: false
+
+        onAccepted: {
+            exitDialog.confirmed = true
+            Qt.quit()
+        }
         onRejected: exitDialog.close()
     }
 
     Shortcut {
         sequences: [StandardKey.Quit]
-        onActivated: Qt.quit()
+        onActivated: view.requestExit()
     }
 
     Shortcut {
         sequences: [StandardKey.Close]
-        onActivated: Qt.quit()
+        onActivated: view.requestExit()
+    }
+
+    // While a menu or a dialog is open, Qt does not activate this shortcut, and
+    // Escape closes the menu or the dialog. StandardKey.Back is not used here:
+    // it includes the Back key of Android, which is handled in the StackView,
+    // and keys that edit text, such as Backspace.
+    Shortcut {
+        sequences: (Qt.platform.os === "osx") || (Qt.platform.os === "ios") ? ["Escape", "Ctrl+["] : ["Escape", "Alt+Left"]
+        autoRepeat: false
+        onActivated: stackView.goBack()
+    }
+
+    Shortcut {
+        enabled: Global.isDesktop
+        sequences: [StandardKey.HelpContents]
+        autoRepeat: false
+        onActivated: view.openManualInBrowser()
     }
 
     Shortcut {
@@ -1240,6 +1285,13 @@ AppWindow {
     // see https://stackoverflow.com/questions/25968661/android-back-button-press-doesnt-trigger-keys-onreleased-qml
     //
     onClosing: (close) => {
+        // On the desktop, this is the close button of the window
+        if (Global.isDesktop && (Navigator.flightStatus === Navigator.Flight) && !exitDialog.confirmed) {
+            close.accepted = false
+            exitDialog.open()
+            return
+        }
+
         // Use this hack only on the Android platform
         if (Qt.platform.os !== "android")
             return

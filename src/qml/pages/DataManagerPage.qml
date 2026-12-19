@@ -427,6 +427,8 @@ Page {
             FilterField {
                 id: mapsFilter
 
+                findShortcutEnabled: mapsTab.SwipeView.isCurrentItem
+
                 Layout.fillWidth: true
                 Layout.leftMargin: font.pixelSize/2.0
                 Layout.rightMargin: font.pixelSize/2.0
@@ -491,6 +493,8 @@ Page {
 
             FilterField {
                 id: vacFilter
+
+                findShortcutEnabled: vacTab.SwipeView.isCurrentItem
 
                 Layout.fillWidth: true
                 Layout.leftMargin: font.pixelSize/2.0

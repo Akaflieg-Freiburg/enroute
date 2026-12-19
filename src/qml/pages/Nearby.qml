@@ -169,6 +169,9 @@ Page {
 
                 // Search tab focuses the filter field, not its result list.
                 focus: searchTab.SwipeView.isCurrentItem
+
+                // Find works on all tabs, and switches to this one.
+                onAboutToFind: sv.setCurrentIndex(searchTab.SwipeView.index)
             }
 
             DecoratedListView {

@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- New keyboard shortcuts: Esc or Alt+Left (macOS: ⌘[) goes back one page,
+  Ctrl+F jumps to the field "Filter by Name", and F1 opens the manual.
+
+### Changed
+
+- Desktop: During flight, the app asks before it exits when you press
+  Ctrl+Q or Ctrl+W, or close the window.
+
 ### Fixed
 
 - GeoJSON files whose points include an elevation as third coordinate can
@@ -20,6 +30,7 @@
 - When you import airspace data again under the same name, the moving map
   now shows the new data right away.
 - The names of imported maps can contain special characters such as "/".
+- Multiple errors in translations.
 
 
 ## [3.5.17] - 2026-12-13

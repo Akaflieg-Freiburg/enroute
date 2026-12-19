@@ -22,11 +22,14 @@
 #include <QDebug>
 #include <QDir>
 #include <QEventLoop>
+#include <QFile>
 #include <QGuiApplication>
+#include <QKeyEvent>
 #include <QMouseEvent>
 #include <QQmlError>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QTemporaryDir>
 #include <QTimeZone>
 #include <QTimer>
 #include <QTranslator>
@@ -47,8 +50,10 @@
 #include "navigation/Navigator.h"
 #include "notam/NOTAMList.h"
 #include "notam/NOTAMProvider.h"
+#include "platform/FileExchange.h"
 #include "platform/PlatformAdaptor.h"
 #include "traffic/TrafficDataProvider.h"
+#include "traffic/TrafficDataSource_SerialPort.h"
 #include "traffic/TrafficDataSource_Simulate.h"
 #include "traffic/TrafficFactor_WithPosition.h"
 
@@ -133,6 +138,24 @@ static void tapListRow(QQuickWindow* window, const QString& text, std::chrono::m
     QMouseEvent release(QEvent::MouseButtonRelease, pos, window->mapToGlobal(pos), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
     QCoreApplication::sendEvent(window, &release);
 }
+
+
+// A serial port connection that looks alive, but does not need any hardware.
+class DemoSerialPort : public Traffic::TrafficDataSource_SerialPort
+{
+public:
+    explicit DemoSerialPort(QObject* parent)
+        : TrafficDataSource_SerialPort(false, u"FT232R USB UART"_s,
+                                       Traffic::ConnectionInfo::Baud19200,
+                                       Traffic::ConnectionInfo::OneStop,
+                                       Traffic::ConnectionInfo::NoFlowControl,
+                                       parent)
+    {
+        setConnectivityStatus(tr("Connected."));
+    }
+
+    void connectToTrafficReceiver() override {}
+};
 
 
 // Check that all data required for the screenshots is available. Aviation data is
@@ -631,6 +654,26 @@ void DemoRunner::generateManualScreenshots()
         delay(1s);
     }
 
+    // Connection info
+    {
+        qWarning() << "… Connection Info";
+        DemoSerialPort connection(this);
+        emit requestOpenDialog(u"dialogs/ConnectionInfoDialog.qml"_s, {{u"connection"_s, QVariant::fromValue<QObject*>(&connection)}});
+        delay(1s);
+        for (const auto* sentence : {"$PFLAU,2,1,2,1,0,,0,,,*4E",
+                                     "$GPGGA,101530,4801.33,N,00749.95,E,1,08,1.1,1000,M,48,M,,*7A",
+                                     "$PGRMZ,3281,F,2*02",
+                                     "$PFLAA,0,1850,-640,120,2,DD8451,215,,52,0.4,8*7F",
+                                     "$PFLAA,0,-2400,910,-85,2,DDA3F2,40,,31,1.8,1*51"})
+        {
+            emit connection.dataReceived(QString::fromLatin1(sentence));
+        }
+        delay(2s);
+        applicationWindow->grabWindow().save(QStringLiteral("06-01-01-ConnectionInfo.png"));
+        emit requestClosePages();
+        delay(1s);
+    }
+
     // Waypoint editor
     {
         qWarning() << "… Waypoint Editor";
@@ -664,6 +707,28 @@ void DemoRunner::generateManualScreenshots()
             emit requestClosePages();
             delay(1s);
         }
+    }
+
+    // Import dialog. The file does not say if it contains a flight route or a
+    // waypoint library, so that the app has to ask.
+    {
+        qWarning() << "… Import Dialog";
+        QTemporaryDir const dir;
+        const QString fileName = dir.filePath(u"waypoints.geojson"_s);
+        QFile file(fileName);
+        if (file.open(QIODevice::WriteOnly))
+        {
+            file.write(R"({"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {"name": "Feldberg Summit"}, "geometry": {"type": "Point", "coordinates": [8.0041, 47.8739]}}]})");
+            file.close();
+        }
+        GlobalObject::fileExchange()->processFileOpenRequest(fileName);
+        delay(2s);
+        applicationWindow->grabWindow().save(QStringLiteral("06-06-01-Import.png"));
+        QKeyEvent press(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+        QCoreApplication::sendEvent(applicationWindow, &press);
+        QKeyEvent release(QEvent::KeyRelease, Qt::Key_Escape, Qt::NoModifier);
+        QCoreApplication::sendEvent(applicationWindow, &release);
+        delay(1s);
     }
 
     // Weather

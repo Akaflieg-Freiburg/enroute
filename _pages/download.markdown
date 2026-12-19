@@ -47,6 +47,11 @@ Store](https://apps.apple.com/app/enroute-flight-navigation/id6448892176?platfor
 The app runs natively on Macs with Apple silicon and on Intel-based Macs, and
 requires macOS 14 (Sonoma) or later.
 
+- Users who wish to try the latest, experimental versions of the app are welcome
+to join our public beta-testing program.  Please have a look at [Apple
+TestFlight](https://testflight.apple.com/join/jqPSdGNX).  Apple's beta-test
+program covers iPhone, iPad and Mac.
+
 ### Linux Desktop
 
 <div class="download-badges">

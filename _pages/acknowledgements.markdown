@@ -2,6 +2,7 @@
 layout: single
 title: Acknowledgements
 permalink: /acknowledgements/
+toc: true
 ---
 
 ## Authors

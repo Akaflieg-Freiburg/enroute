@@ -2,6 +2,7 @@
 layout: single
 title: Download
 permalink: /download/
+toc: true
 ---
 
 ### Android

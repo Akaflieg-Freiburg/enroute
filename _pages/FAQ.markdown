@@ -2,6 +2,7 @@
 layout: single
 title: Frequently asked questions
 permalink: /FAQ/
+toc: true
 ---
 
 ## There are no maps for my country. Can you please add them?

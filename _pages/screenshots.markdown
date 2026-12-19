@@ -2,6 +2,7 @@
 layout: single
 title: Screenshots
 permalink: /screenshots/
+toc: true
 
 gallery:
   - url: /assets/images/screenshots/phone-1.webp

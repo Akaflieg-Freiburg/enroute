@@ -12,3 +12,25 @@
 {%- endfor %}
 <link rel="alternate" hreflang="x-default" href="{{ '/' | absolute_url }}">
 {%- endif %}
+{%- if current_url == "/" %}
+<script>
+  /* Automatic choice of the language, for visitors of the home page only. A
+     language that was chosen by a click (see _includes/languages.html) takes
+     precedence over the settings of the browser. An address with a fragment,
+     such as the link "#en" to the English page, never leads elsewhere. */
+  (function () {
+    var pages = { {%- for language in site.data.languages %}"{{ language.code }}": "{{ language.url | relative_url }}"{% unless forloop.last %}, {% endunless %}{% endfor -%} };
+    if (location.hash) { return; }
+    var wanted = [];
+    try { wanted.push(localStorage.getItem("enroute-language")); } catch (e) { /* storage is blocked */ }
+    wanted = wanted.concat(navigator.languages || navigator.language || []);
+    for (var i = 0; i < wanted.length; i++) {
+      var code = String(wanted[i]).slice(0, 2).toLowerCase();
+      if (pages.hasOwnProperty(code)) {
+        if (code !== "en") { location.replace(pages[code]); }
+        return;
+      }
+    }
+  })();
+</script>
+{%- endif %}

@@ -106,3 +106,24 @@
     margin: 0.3em 0 1em 1.5em;
   }
 }
+
+/* Home page: links to the other languages */
+.languages ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3em 1.3em;
+  margin: 0 0 1.5em;
+  padding: 0;
+  list-style: none;
+}
+
+.languages li {
+  margin: 0;
+}
+
+.languages a[aria-current] {
+  color: inherit;
+  font-weight: bold;
+  text-decoration: none;
+}

@@ -96,6 +96,23 @@ defaults:
     values:
       layout: single
       author_profile: false
+  # Home page in languages other than English
+  - scope:
+      path: "_pages/languages"
+      type: pages
+    values:
+      layout: splash
+      header:
+        overlay_image: /assets/images/teaser.jpg
+        overlay_filter: rgba(0, 0, 0, 0.5)
+        caption: "Photo by Shaun Darwood on Unsplash"
+        actions:
+          - label: "Google Play"
+            url: "https://play.google.com/store/apps/details?id=de.akaflieg_freiburg.enroute"
+          - label: "App Store"
+            url: "https://apps.apple.com/app/enroute-flight-navigation/id6448892176"
+          - label: "Flathub"
+            url: "https://flathub.org/apps/details/de.akaflieg_freiburg.enroute"
 
 category_archive:
   type: liquid

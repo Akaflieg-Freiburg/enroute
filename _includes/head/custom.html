@@ -3,3 +3,12 @@
 <link rel="icon" type="image/svg+xml" href="{{ '/assets/images/logo.svg' | relative_url }}">
 <link rel="icon" type="image/png" sizes="48x48" href="{{ '/assets/images/favicon.png' | relative_url }}">
 <link rel="apple-touch-icon" href="{{ '/assets/images/apple-touch-icon.png' | relative_url }}">
+{%- comment -%} Home page only: tell search engines about the other languages {%- endcomment -%}
+{%- assign current_url = page.url | replace: "/index.html", "/" -%}
+{%- assign current_language = site.data.languages | where: "url", current_url | first -%}
+{%- if current_language %}
+{%- for language in site.data.languages %}
+<link rel="alternate" hreflang="{{ language.code }}" href="{{ language.url | absolute_url }}">
+{%- endfor %}
+<link rel="alternate" hreflang="x-default" href="{{ '/' | absolute_url }}">
+{%- endif %}

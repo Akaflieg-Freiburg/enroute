@@ -8,13 +8,13 @@ permalink: /download/
 
 <div class="download-badges">
   <a href="https://play.google.com/store/apps/details?id=de.akaflieg_freiburg.enroute&amp;pcampaignid=pcampaignidMKT-Other-global-all-co-prtnr-py-PartBadge-Mar2515-1"><img alt="Get it on Google Play" src="{{ '/assets/images/google-play-badge.png' | relative_url }}"></a>
-  <a href="https://apps.apple.com/de/app/enroute-flight-navigation/id6448892176"><img alt="Download on the App Store" src="{{ '/assets/images/download-on-the-app-store.svg' | relative_url }}"></a>
+  <a href="https://apps.apple.com/app/enroute-flight-navigation/id6448892176"><img alt="Download on the App Store" src="{{ '/assets/images/download-on-the-app-store.svg' | relative_url }}"></a>
 </div>
 
 **Enroute Flight Navigation** is available for free download on [Google
 Play](https://play.google.com/store/apps/details?id=de.akaflieg_freiburg.enroute)
 and on the Apple [App
-Store](https://apps.apple.com/de/app/enroute-flight-navigation/id6448892176). 
+Store](https://apps.apple.com/app/enroute-flight-navigation/id6448892176). 
 
 - Binaries for Android are available for sideloading 
 [here](https://github.com/Akaflieg-Freiburg/enroute/releases/latest).
@@ -28,11 +28,11 @@ beta-test program covers iPhone, iPad and Mac.
 ### Mac Desktop
 
 <div class="download-badges">
-  <a href="https://apps.apple.com/de/app/enroute-flight-navigation/id6448892176?platform=mac"><img alt="Download on the App Store" src="{{ '/assets/images/download-on-the-app-store.svg' | relative_url }}"></a>
+  <a href="https://apps.apple.com/app/enroute-flight-navigation/id6448892176?platform=mac"><img alt="Download on the App Store" src="{{ '/assets/images/download-on-the-app-store.svg' | relative_url }}"></a>
 </div>
 
 **Enroute Flight Navigation** is available for free download on the Apple [App
-Store](https://apps.apple.com/de/app/enroute-flight-navigation/id6448892176?platform=mac).
+Store](https://apps.apple.com/app/enroute-flight-navigation/id6448892176?platform=mac).
 The app runs natively on Macs with Apple silicon and on Intel-based Macs, and
 requires macOS 14 (Sonoma) or later.
 

@@ -14,7 +14,7 @@ header:
     - label: "Get it on Google Play"
       url: "https://play.google.com/store/apps/details?id=de.akaflieg_freiburg.enroute"
     - label: "Download on the App Store"
-      url: "https://apps.apple.com/de/app/enroute-flight-navigation/id6448892176"
+      url: "https://apps.apple.com/app/enroute-flight-navigation/id6448892176"
     - label: "Get it on Flathub"
       url: "https://flathub.org/apps/details/de.akaflieg_freiburg.enroute"
 feature_row:

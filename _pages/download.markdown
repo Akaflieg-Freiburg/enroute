@@ -28,11 +28,11 @@ beta-test program covers iPhone, iPad and Mac.
 ### Mac Desktop
 
 <div class="download-badges">
-  <a href="https://apps.apple.com/de/app/enroute-flight-navigation/id6448892176"><img alt="Download on the App Store" src="{{ '/assets/images/download-on-the-app-store.svg' | relative_url }}"></a>
+  <a href="https://apps.apple.com/de/app/enroute-flight-navigation/id6448892176?platform=mac"><img alt="Download on the App Store" src="{{ '/assets/images/download-on-the-app-store.svg' | relative_url }}"></a>
 </div>
 
 **Enroute Flight Navigation** is available for free download on the Apple [App
-Store](https://apps.apple.com/de/app/enroute-flight-navigation/id6448892176).
+Store](https://apps.apple.com/de/app/enroute-flight-navigation/id6448892176?platform=mac).
 The app runs natively on Macs with Apple silicon and on Intel-based Macs, and
 requires macOS 14 (Sonoma) or later.
 

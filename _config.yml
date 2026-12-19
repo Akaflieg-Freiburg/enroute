@@ -60,9 +60,12 @@ plugins:
   - jekyll-paginate
   - jekyll-sitemap
   - jekyll-gist
-  - jekyll-feed
   - jemoji
   - jekyll-include-cache
+
+# The site has no blog posts and therefore no feed
+atom_feed:
+  hide: true
 
 footer:
   links:

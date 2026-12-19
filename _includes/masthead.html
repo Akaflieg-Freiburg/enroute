@@ -1,11 +1,12 @@
 {%- comment -%} Copy of the file from the theme "Minimal Mistakes", version 4.28.1. Changed: links in the
-    language of the page, and the language menu. {%- endcomment -%}
+    language of the page, the language menu, and the id, which is the target of the link "/#en" in the
+    language menu. {%- endcomment -%}
 {% assign locale = include.locale | default: site.locale %}
 {% include language-variables.html %}
 {% capture home_url %}{{ lang_prefix }}/{% endcapture %}
 {% capture logo_path %}{{ site.logo }}{% endcapture %}
 
-<div class="masthead">
+<div class="masthead" id="{{ lang }}">
   <div class="masthead__inner-wrap">
     <div class="masthead__menu">
       <nav id="site-nav" class="greedy-nav" aria-label="Primary navigation">

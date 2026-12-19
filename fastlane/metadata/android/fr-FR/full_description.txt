@@ -2,7 +2,7 @@ Enroute est une application de navigation aérienne non commerciale écrite par 
 
 Enroute présente une carte mobile dont le style est similaire à celui des cartes officielles de l'OACI. Votre position actuelle et votre trajectoire de vol pour les cinq prochaines minutes sont indiquées, ainsi que votre itinéraire de vol prévu. Une simple pression vous donne toutes les informations sur les espaces aériens, les aérodromes et les aides à la navigation – avec les fréquences, les codes, les altitudes et les informations sur les pistes.
 
-Nos cartes aéronautiques sont gratuites, font l'objet de mises à jour hebdomadaires et couvrent une grande partie du monde. Certaines cartes montrent également les circuits d'aérodrome et les procédures de vol pour les zones de contrôle.
+Nos cartes aéronautiques sont gratuites, font l'objet de mises à jour quotidiennes et couvrent une grande partie du monde. Certaines cartes montrent également les circuits d'aérodrome et les procédures de vol pour les zones de contrôle.
 
 Enroute prend en charge la planification essentielle des vols. L'application vous permet de calculer rapidement et facilement les distances, les routes et les caps. Elle vous donne une estimation du temps de vol et de la consommation de carburant. Si le temps se gâte, l'application vous indique les aérodromes les plus proches pour l'atterrissage, avec les distances, les directions, les informations sur les pistes et les fréquences.
 

@@ -2,7 +2,7 @@ Enroute is a non-commercial flight navigation app written by flight enthusiasts 
 
 Enroute features a moving map similar in style to the official ICAO maps. Your current position and your flight path for the next five minutes are marked, and so is your intended flight route. A simple tap gives you all the information about airspaces, airfields, and navaids – complete with frequencies, codes, elevations, and runway information.
 
-Our aeronautical maps are free, receive weekly updates, and cover large parts of the world. Selected maps show traffic circuits and flight procedures for control zones.
+Our aeronautical maps are free, receive daily updates, and cover large parts of the world. Selected maps show traffic circuits and flight procedures for control zones.
 
 Enroute supports essential flight planning. It allows you to quickly and easily compute distances, courses, and headings. It gives you an estimate for flight time and fuel consumption. If the weather turns bad, the app will show you the closest airfields for landing, complete with distances, directions, runway information, and frequencies.
 

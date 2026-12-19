@@ -17,6 +17,13 @@ Stefan has been a flight enthusiast since 1986. He flies the glider
 DA20](https://www.akaflieg-freiburg.de/flugzeug/diamond-katana-da20-deumm/) as a
 motor plane.
 
+Several other people helped.  [The manual lists the
+contributors.](https://akaflieg-freiburg.github.io/enrouteManual/11-appendix/05-authors.html)
+We gratefully acknowledge support by our academic sponsor, the [University of
+Freiburg](https://www.uni-freiburg.de).  The university kindly provides the
+infrastructure used to generate our maps, and the bandwidth required to serve
+them.
+
 
 ## Mail Address
 

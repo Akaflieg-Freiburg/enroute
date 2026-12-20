@@ -16,6 +16,10 @@
 - Ctrl+A no longer adds a waypoint to the route. Use Ctrl+N instead.
 - If no minimum speed is set for the aircraft, the app now assumes that you
   are flying when the ground speed exceeds 30 kn.
+- The privacy policy now covers connections to the Open Glider Network. The
+  app will ask you to accept the updated policy.
+- The app now always asks before it opens an external web site or your
+  e-mail app. You can switch these questions off in the dialog that appears.
 
 ### Fixed
 
@@ -39,6 +43,14 @@
   the page "Aircraft".
 - Esc and the Back key of Android now close dialogs that were opened from
   the main menu.
+- Linux and macOS: Text that you drag into the window, such as a Google Maps
+  link, is now imported in the same way as text that you paste.
+- Android: "Import…" on the page "Flight Route Library" now adds the route
+  to the library. Before, it replaced the current route.
+- Android: A file that you choose for import is no longer lost if Android
+  closes the app while the file picker is open.
+- Traffic more than 1,500 m below your aircraft is no longer shown. Before,
+  the limit applied only to traffic above you.
 - Multiple errors in translations.
 
 

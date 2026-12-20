@@ -994,7 +994,7 @@ void DemoRunner::runSmokeTest()
         {u"NotamListDialog.qml"_s, {{u"notamList"_s, QVariant::fromValue(NOTAM::NOTAMList())}, {u"waypoint"_s, QVariant::fromValue(waypointA)}}},
         {u"PasswordDialog.qml"_s, {}},
         {u"PasswordStorageDialog.qml"_s, {}},
-        {u"PrivacyWarning.qml"_s, {{u"openExternally"_s, false}, {u"text"_s, u"Smoke test"_s}, {u"url"_s, u"https://akaflieg-freiburg.github.io/enroute/"_s}}},
+        {u"PrivacyWarning.qml"_s, {{u"text"_s, u"Smoke test"_s}, {u"url"_s, u"https://akaflieg-freiburg.github.io/enroute/"_s}}},
         {u"RenameVACDialog.qml"_s, {{u"oldName"_s, u"Smoke test"_s}}},
         {u"WaypointDescription.qml"_s, {{u"waypoint"_s, QVariant::fromValue(waypointA)}}},
         {u"WaypointEditor.qml"_s, {{u"waypoint"_s, QVariant::fromValue(waypointA)}}},

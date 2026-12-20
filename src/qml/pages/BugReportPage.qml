@@ -186,7 +186,7 @@ GitHub by e-mail.</p>
                     wrapMode: Text.Wrap
                     onLinkActivated: (link) => {
                         PlatformAdaptor.vibrateBrief()
-                        Qt.openUrlExternally(link)
+                        Global.openExternally(link)
                     }
                 }
                 Button {
@@ -195,7 +195,7 @@ GitHub by e-mail.</p>
                     icon.source: "/icons/material/ic_bug_report.svg"
                     onClicked: {
                         PlatformAdaptor.vibrateBrief()
-                        Qt.openUrlExternally("https://github.com/Akaflieg-Freiburg/enroute/issues")
+                        Global.openExternally("https://github.com/Akaflieg-Freiburg/enroute/issues")
                     }
                 }
                 Button {
@@ -204,7 +204,7 @@ GitHub by e-mail.</p>
                     icon.source: "/icons/material/ic_bug_report.svg"
                     onClicked: {
                         PlatformAdaptor.vibrateBrief()
-                        Qt.openUrlExternally(qsTr("mailto:?subject=Enroute Flight Navigation, Issue Report &body=Link to GitHub: https://github.com/Akaflieg-Freiburg/enroute/issues"))
+                        Global.openExternally(qsTr("mailto:?subject=Enroute Flight Navigation, Issue Report &body=Link to GitHub: https://github.com/Akaflieg-Freiburg/enroute/issues"))
                     }
                 }
                 Label {
@@ -230,7 +230,7 @@ comes first!</p>
                     wrapMode: Text.Wrap
                     onLinkActivated: (link) => {
                         PlatformAdaptor.vibrateBrief()
-                        Qt.openUrlExternally(link)
+                        Global.openExternally(link)
                     }
                 }
             }
@@ -288,7 +288,7 @@ comes first!</p>
                     wrapMode: Text.Wrap
                     onLinkActivated: (link) => {
                         PlatformAdaptor.vibrateBrief()
-                        Qt.openUrlExternally(link)
+                        Global.openExternally(link)
                     }
                 }
                 Button {
@@ -297,7 +297,7 @@ comes first!</p>
                     icon.source: "/icons/material/ic_bug_report.svg"
                     onClicked: {
                         PlatformAdaptor.vibrateBrief()
-                        Qt.openUrlExternally("mailto:peter.kemme@openflightmaps.org?subject=Enroute Flight Navigation, Issue Report")
+                        Global.openExternally("mailto:peter.kemme@openflightmaps.org?subject=Enroute Flight Navigation, Issue Report")
                     }
                 }
                 Label {
@@ -307,7 +307,7 @@ comes first!</p>
                     wrapMode: Text.Wrap
                     onLinkActivated: (link) => {
                         PlatformAdaptor.vibrateBrief()
-                        Qt.openUrlExternally(link)
+                        Global.openExternally(link)
                     }
                 }
             }

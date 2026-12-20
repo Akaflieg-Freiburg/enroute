@@ -226,6 +226,16 @@ void Platform::FileExchange::openFilePicker(const QString& mime)
 }
 
 
+void Platform::FileExchange::openRouteFilePicker()
+{
+    const QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    if (activity.isValid())
+    {
+        activity.callMethod<void>("openRouteFilePicker", "()V");
+    }
+}
+
+
 //
 // Private Methods
 //
@@ -287,6 +297,15 @@ JNIEXPORT void JNICALL Java_de_akaflieg_1freiburg_enroute_MobileAdaptor_setFileR
     const QString unmingled = QJniObject(junmingled).toString();
     GlobalObject::runOnMainThread([fname, unmingled]() {
         GlobalObject::fileExchange()->processFileOpenRequest(fname, unmingled);
+    });
+}
+
+JNIEXPORT void JNICALL Java_de_akaflieg_1freiburg_enroute_MobileAdaptor_setRouteForLibraryReceived(JNIEnv* /*unused*/, jobject /*unused*/, jstring jfname, jstring junmingled)
+{
+    const QString fname = QJniObject(jfname).toString();
+    const QString unmingled = QJniObject(junmingled).toString();
+    GlobalObject::runOnMainThread([fname, unmingled]() {
+        emit GlobalObject::fileExchange()->importRouteToLibraryRequest(fname, unmingled);
     });
 }
 

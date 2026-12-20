@@ -143,6 +143,16 @@ Item {
             return
         }
 
+        function onImportRouteToLibraryRequest(fileName, unmingledFilename) {
+            const errorString = Librarian.import(Librarian.Routes, fileName, unmingledFilename)
+            if (errorString !== "") {
+                errLbl.text = errorString
+                errorDialog.open()
+                return
+            }
+            Global.toast.doToast(qsTr("Flight route imported"))
+        }
+
         function onOpenVACRequest(vac) {
             Global.appWindow.raise()
             Global.appWindow.requestActivate()

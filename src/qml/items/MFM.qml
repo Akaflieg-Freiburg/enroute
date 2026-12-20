@@ -40,6 +40,10 @@ Item {
     // Dragging below this collapses it, and the open/close buttons toggle here.
     readonly property int sideViewMinUsableHeight: 100
 
+    // True while a dialog in one of the global loaders is open above the map
+    readonly property bool dialogOpened: ((Global.dialogLoader.item) && (Global.dialogLoader.item as T.Popup).opened)
+                                         || ((Global.privacyWarningLoader.item) && (Global.privacyWarningLoader.item as T.Popup).opened)
+
     enum MapBearingPolicies { NUp=0, TTUp=1, UserDefinedBearingUp=2 }
 
 
@@ -246,7 +250,7 @@ Item {
                         target: null
 
                         // Work around https://bugreports.qt.io/browse/QTBUG-87815
-                        enabled: !waypointDescription.visible && !Global.drawer.opened && !((Global.dialogLoader.item) && (Global.dialogLoader.item as T.Popup).opened)
+                        enabled: !waypointDescription.visible && !Global.drawer.opened && !root.dialogOpened
 
                         // When one finger of a pinch is lifted, the drag takes over the remaining
                         // finger. Qt measures its translation from where that finger first touched
@@ -917,7 +921,7 @@ Item {
                     target: null
 
                     // Work around https://bugreports.qt.io/browse/QTBUG-87815
-                    enabled: !waypointDescription.visible && !Global.drawer.opened && !((Global.dialogLoader.item) && (Global.dialogLoader.item as T.Popup).opened)
+                    enabled: !waypointDescription.visible && !Global.drawer.opened && !root.dialogOpened
 
                     onActiveTranslationChanged: (delta) => Global.sideViewHeight -= delta.y
 

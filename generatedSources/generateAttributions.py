@@ -15,6 +15,13 @@ def get_name(employee):
     return employee['Name'].upper()
 
 
+# Outdated links in the attribution files of Qt, and their replacements. Links that
+# merely redirect to the right place are not listed here.
+homepageReplacements = {
+    "http://www.bluez.org/": "https://git.kernel.org/pub/scm/bluetooth/bluez.git/",
+    "https://131002.net/siphash/": "https://www.aumasson.jp/siphash/",
+}
+
 # Acquire data
 data = []
 
@@ -52,6 +59,10 @@ for root,directors,files in os.walk("3rdParty"):
                     data += x
                 else:
                     data.append(x)
+
+# Replace outdated links
+for entry in data:
+    entry["Homepage"] = homepageReplacements.get(entry["Homepage"], entry["Homepage"])
 
 # Sort data
 data.sort(key=get_name)

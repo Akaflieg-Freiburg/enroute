@@ -90,7 +90,7 @@ Page {
                                                                   standardButtons: Dialog.Ok})
                                 Global.dialogLoader.active = true
                             } else if (Global.isAndroid) {
-                                FileExchange.openFilePicker("")
+                                FileExchange.openRouteFilePicker()
                             } else {
                                 importFileDialog.open()
                             }

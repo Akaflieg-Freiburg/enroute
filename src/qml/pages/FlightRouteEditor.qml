@@ -1142,7 +1142,7 @@ Page {
                           : qsTr("<h3>Sorry!</h3><p>No waypoints match your filter criteria.</p>")
                     onLinkActivated: (link) => {
                         PlatformAdaptor.vibrateBrief()
-                        Qt.openUrlExternally(link)
+                        Global.openExternally(link)
                     }
                 }
 

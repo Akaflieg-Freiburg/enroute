@@ -55,22 +55,10 @@ AppWindow {
         }
     }
 
-    // Opens the manual in an external web browser, with a privacy warning first
-    // unless the user has turned these warnings off.
+    // Opens the manual in an external web browser
     function openManualInBrowser() {
-        const manualUrl = "https://akaflieg-freiburg.github.io/enrouteManual"
-        if (GlobalSettings.alwaysOpenExternalWebsites) {
-            Qt.openUrlExternally(manualUrl)
-            return
-        }
-        Global.dialogLoader.active = false
-        Global.dialogLoader.setSource("dialogs/PrivacyWarning.qml",
-                                      {
-                                          openExternally: true,
-                                          text: qsTr("In order to show the manual, <strong>Enroute Flight Navigation</strong> will ask your system to open an external web site hosted by GitHub."),
-                                          url: manualUrl
-                                      })
-        Global.dialogLoader.active = true
+        Global.openExternally("https://akaflieg-freiburg.github.io/enrouteManual",
+                              qsTr("In order to show the manual, <strong>Enroute Flight Navigation</strong> will ask your system to open an external web site hosted by GitHub."))
     }
 
     // Android only: the moving map draws under the status bar whenever the
@@ -257,7 +245,7 @@ AppWindow {
         // way. It needs the focus back, or else Escape and the Back key of
         // Android do not close it.
         onClosed: {
-            const dialogs = [exitDialog, dialogLoader.item as T.Popup, Global.dialogLoader.item as T.Popup]
+            const dialogs = [exitDialog, dialogLoader.item as T.Popup, Global.dialogLoader.item as T.Popup, Global.privacyWarningLoader.item as T.Popup]
             const openDialog = dialogs.find(dialog => dialog && dialog.visible)
             if (openDialog)
                 openDialog.forceActiveFocus()
@@ -674,7 +662,10 @@ AppWindow {
 
                             onClicked: {
                                 if (Qt.platform.os === "ios") {
-                                    Qt.openUrlExternally("https://akaflieg-freiburg.github.io/enrouteManual/forward.html#donate")
+                                    PlatformAdaptor.vibrateBrief()
+                                    aboutMenu.close()
+                                    drawer.close()
+                                    Global.openExternally("https://akaflieg-freiburg.github.io/enrouteManual/forward.html#donate")
                                 } else {
                                     PlatformAdaptor.vibrateBrief()
                                     stackView.pop()
@@ -757,19 +748,8 @@ AppWindow {
                                 manualMenu.close()
                                 aboutMenu.close()
                                 drawer.close()
-                                if (GlobalSettings.alwaysOpenExternalWebsites)
-                                {
-                                    Qt.openUrlExternally("https://akaflieg-freiburg.github.io/enrouteManual/manual.epub")
-                                    return
-                                }
-                                Global.dialogLoader.active = false
-                                Global.dialogLoader.setSource("dialogs/PrivacyWarning.qml",
-                                                              {
-                                                                  openExternally: true,
-                                                                  text: qsTr("In order to download the manual, <strong>Enroute Flight Navigation</strong> will ask your system to open an external web site hosted by GitHub."),
-                                                                  url: "https://akaflieg-freiburg.github.io/enrouteManual/manual.epub"
-                                                              })
-                                Global.dialogLoader.active = true
+                                Global.openExternally("https://akaflieg-freiburg.github.io/enrouteManual/manual.epub",
+                                                      qsTr("In order to download the manual, <strong>Enroute Flight Navigation</strong> will ask your system to open an external web site hosted by GitHub."))
                             }
                         }
 
@@ -783,19 +763,8 @@ AppWindow {
                                 manualMenu.close()
                                 aboutMenu.close()
                                 drawer.close()
-                                if (GlobalSettings.alwaysOpenExternalWebsites)
-                                {
-                                    Qt.openUrlExternally("https://akaflieg-freiburg.github.io/enrouteManual/manual.pdf")
-                                    return
-                                }
-                                Global.dialogLoader.active = false
-                                Global.dialogLoader.setSource("dialogs/PrivacyWarning.qml",
-                                                              {
-                                                                  openExternally: true,
-                                                                  text: qsTr("In order to download the manual, <strong>Enroute Flight Navigation</strong> will ask your system to open an external web site hosted by GitHub."),
-                                                                  url: "https://akaflieg-freiburg.github.io/enrouteManual/manual.pdf"
-                                                              })
-                                Global.dialogLoader.active = true
+                                Global.openExternally("https://akaflieg-freiburg.github.io/enrouteManual/manual.pdf",
+                                                      qsTr("In order to download the manual, <strong>Enroute Flight Navigation</strong> will ask your system to open an external web site hosted by GitHub."))
                             }
                         }
 
@@ -1041,6 +1010,12 @@ AppWindow {
                            FileExchange.processFileOpenRequest(drop.text)
                            return
                        }
+                       if (drop.urls.length === 0) {
+                           // Plain text: do the same as when pasting it
+                           if (drop.hasText)
+                               FileExchange.processText(drop.text)
+                           return
+                       }
                        dialogLoader.active = false
                        dialogLoader.setSource("dialogs/LongTextDialog.qml",
                                               {
@@ -1089,6 +1064,11 @@ AppWindow {
     Loader {
         onLoaded: (item as T.Popup).open()
         Component.onCompleted: Global.dialogLoader = this
+    }
+
+    Loader { // Used only by Global.openExternally()
+        onLoaded: (item as T.Popup).open()
+        Component.onCompleted: Global.privacyWarningLoader = this
     }
 
     ImportManager {

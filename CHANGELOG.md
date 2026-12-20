@@ -47,6 +47,8 @@
   link, is now imported in the same way as text that you paste.
 - Android: "Import…" on the page "Flight Route Library" now adds the route
   to the library. Before, it replaced the current route.
+- iOS: The hint shown by "Import…" now describes the correct way to open a
+  file with the app "Files".
 - Android: A file that you choose for import is no longer lost if Android
   closes the app while the file picker is open.
 - Traffic more than 1,500 m below your aircraft is no longer shown. Before,

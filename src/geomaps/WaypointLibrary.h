@@ -55,7 +55,9 @@ namespace GeoMaps
          *
          * This constructor creates a new WaypointLibrary instance. The library
          * is loaded from a GeoJSON file whose name is found in the private
-         * member stdFileName.
+         * member stdFileName. If that file is damaged, the library contains
+         * the waypoints that could be read, a copy of the file is kept, and
+         * loadError() describes the problem.
          *
          * @param parent The standard QObject parent
          */
@@ -210,6 +212,14 @@ namespace GeoMaps
          */
         [[nodiscard]] Q_INVOKABLE QString import(const QString& fileName, bool skip);
 
+        /*! \brief Problem found when the library was loaded on construction
+         *
+         * @returns Human-readable, translated description of the problem, or
+         * an empty string if there was none. The string may contain HTML
+         * entities.
+         */
+        [[nodiscard]] QString loadError() const { return m_loadError; }
+
         /*! \brief Read from file
          *
          * Reads the library from a file in GeoJSON format. On sucess, the
@@ -309,6 +319,20 @@ namespace GeoMaps
     private:
         Q_DISABLE_COPY_MOVE(WaypointLibrary)
 
+        // Reads waypoints from a GeoJSON file. Returns an empty string on
+        // success and a human-readable, translated error message otherwise. On
+        // error, the list contains those waypoints that could be read.
+        [[nodiscard]] static QString readGeoJSON(const QString& fileName, QList<GeoMaps::Waypoint>& waypoints);
+
+        // Loads the library from stdFileName. If the file is damaged, loads
+        // what can be read, keeps a copy of the file and sets m_loadError.
+        // Returns false if the file must not be overwritten, because it is
+        // damaged and could not be copied.
+        [[nodiscard]] bool loadStandardFile();
+
+        // Replaces the content of the library. The list need not be sorted.
+        void setWaypoints(QList<GeoMaps::Waypoint> waypoints);
+
         // Row at which a waypoint with the given name is to be inserted, so
         // that m_waypoints stays sorted by name
         [[nodiscard]] int insertionRow(const QString& name) const;
@@ -329,6 +353,9 @@ namespace GeoMaps
 
         // Standard file name for save() and loadFromGeoJGON() methods
         QString stdFileName{QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/waypoint library.geojson"};
+
+        // See loadError()
+        QString m_loadError;
 
         // Acutual list of waypoints, sorted by name
         QList<GeoMaps::Waypoint> m_waypoints;

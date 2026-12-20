@@ -187,13 +187,19 @@ void Navigation::Navigator::updateFlightStatus()
         return;
     }
 
-    // Get ground speed and aircraft minimum speed
+    // Get ground speed
     auto GS = info.groundSpeed();
-    auto aircraftMinSpeed = m_aircraft.value().minimumSpeed();
-    if (!GS.isFinite() || !aircraftMinSpeed.isFinite())
+    if (!GS.isFinite())
     {
         setFlightStatus(Unknown);
         return;
+    }
+
+    // Get aircraft minimum speed. Many users never set it.
+    auto aircraftMinSpeed = m_aircraft.value().minimumSpeed();
+    if (!aircraftMinSpeed.isFinite())
+    {
+        aircraftMinSpeed = defaultMinimumSpeed;
     }
 
     // Go to ground mode if ground speed is less then aircraftMinSpeed-flightSpeedHysteresis

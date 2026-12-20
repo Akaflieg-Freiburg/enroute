@@ -53,6 +53,26 @@ TextInputField {
     // onAccepted, which replaces the handler below.
     property DecoratedListView listView: null
 
+    // The standard shortcut for "Find" (Ctrl+F, ⌘F on macOS) jumps to this field.
+    // The tabs of a page exist at the same time, and Qt activates none of several
+    // identical shortcuts. If more than one tab has a filter field, set this to
+    // true for the field of the current tab only.
+    property bool findShortcutEnabled: true
+
+    // Emitted before the field gets the focus. If the field is on a tab, use this
+    // to switch to the tab.
+    signal aboutToFind()
+
+    Shortcut {
+        enabled: filterField.findShortcutEnabled && filterField.visible
+        sequences: [StandardKey.Find]
+        onActivated: {
+            filterField.aboutToFind()
+            filterField.forceActiveFocus(Qt.ShortcutFocusReason)
+            filterField.selectAll()
+        }
+    }
+
     // On Android, Qt turns the Enter key of a field with the default Enter key
     // type into "Next" (that is: Tab) whenever a focusable item follows below
     // (QTBUG-61652), so accepted() never fires. Set the type explicitly: "Go"

@@ -117,7 +117,8 @@ public:
     /*! \brief Estimate whether the device is flying or on the ground
      *
      *  This property holds an estimate, as to whether the device is flying or
-     *  on the ground.
+     *  on the ground. The estimate compares the ground speed with the minimum
+     *  speed of the aircraft, or with 30 knots if no minimum speed is set.
      */
     Q_PROPERTY(FlightStatus flightStatus READ flightStatus NOTIFY flightStatusChanged)
     [[nodiscard]] FlightStatus flightStatus() const { return m_flightStatus; }
@@ -177,6 +178,9 @@ private:
     // map re-evaluates the binding; the map list itself is not bindable.
     QProperty<int> m_aviationMapsGeneration {0};
 
+
+    // Minimum speed used to estimate the flight status if the aircraft has none
+    static constexpr auto defaultMinimumSpeed = Units::Speed::fromKN(30.0);
 
     // Hysteresis for flight speed
     static constexpr auto flightSpeedHysteresis = Units::Speed::fromKN(5.0);

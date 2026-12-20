@@ -95,6 +95,15 @@ public:
      */
     Q_INVOKABLE virtual void openFilePicker(const QString& mimeType) { Q_UNUSED(mimeType) }
 
+    /*! \brief Open the system file picker to add a flight route to the library
+     *
+     *  On platforms that provide a system file picker (Android), this opens the
+     *  picker. Once the user has chosen a file, the signal
+     *  importRouteToLibraryRequest() is emitted. The default implementation
+     *  does nothing.
+     */
+    Q_INVOKABLE virtual void openRouteFilePicker() {}
+
     /*! \brief Share content
      *
      * On desktop systems, this method is supposed to show a file dialog to save
@@ -225,6 +234,17 @@ signals:
      * @param fileFunction Function and file type.
      */
     void openFileRequest(QString fileName, QString info, Platform::FileExchange_Abstract::FileFunction fileFunction);
+
+    /*! \brief Emitted when the user has chosen a file in openRouteFilePicker()
+     *
+     * The file has not been inspected and need not contain a flight route.
+     *
+     * @param fileName Path or URL of the file
+     *
+     * @param unmingledFilename Original name of the file, which need not be
+     * part of fileName. Empty if the name is not known.
+     */
+    void importRouteToLibraryRequest(QString fileName, QString unmingledFilename);
 
     /*! \brief Emitted when platform asks this app to open a VAC
      *

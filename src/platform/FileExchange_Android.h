@@ -116,6 +116,9 @@ public:
      */
     void openFilePicker(const QString& mimeType) override;
 
+    /*! \brief Implements virtual method from FileExchange_Abstract */
+    void openRouteFilePicker() override;
+
 public slots:
     /*! \brief Implements pure virtual method from FileExchange_Abstract */
     void onGUISetupCompleted() override;

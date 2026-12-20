@@ -88,7 +88,7 @@ GeoMaps::Waypoint::Waypoint(const QJsonObject &geoJSONObject)
         return;
     }
     auto coordinateArray = geometry[QStringLiteral("coordinates")].toArray();
-    if (coordinateArray.size() != 2) {
+    if (coordinateArray.size() < 2) {
         return;
     }
 
@@ -96,6 +96,14 @@ GeoMaps::Waypoint::Waypoint(const QJsonObject &geoJSONObject)
     if (m_properties.contains(QStringLiteral("ELE")))
     {
         m_coordinate.setAltitude(properties[QStringLiteral("ELE")].toDouble());
+    }
+    else if ((coordinateArray.size() > 2) && coordinateArray[2].isDouble())
+    {
+        // RFC 7946 allows the elevation as an optional third element. Store it
+        // as a property, because toJSON() writes the elevation only there.
+        const auto elevation = coordinateArray[2].toDouble();
+        m_coordinate.setAltitude(elevation);
+        m_properties.insert(QStringLiteral("ELE"), elevation);
     }
 
     // If the file was not created by Enroute, then the property array will not

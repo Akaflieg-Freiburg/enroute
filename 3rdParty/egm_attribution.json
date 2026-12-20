@@ -2,7 +2,7 @@
     "Id": "egm",
     "Name": "Earth Gravitational Model",
     "Description": "Earth Gravitational Model",
-    "Homepage": "https://earth-info.nga.mil",
+    "Homepage": "https://cddis.nasa.gov/926/egm96/egm96.html",
     "License": "Public Domain",
     "LicenseId": "Public Domain",
     "LicenseFile": "Public Domain",

@@ -360,6 +360,28 @@ void DataManagement::Downloadable_SingleFile::deleteFiles()
 }
 
 
+bool DataManagement::Downloadable_SingleFile::replaceFile(QSaveFile& newFile, QString* errorString)
+{
+    // Users release their handles on aboutToChangeFile(); Windows refuses to
+    // replace an open file. The signal fileContentChanged() is emitted in any
+    // case, since it tells users that the file can be used again.
+    emit aboutToChangeFile(m_fileName);
+    QLockFile lockFile(m_fileName + u".lock"_s);
+    lockFile.lock();
+    auto committed = newFile.commit();
+    auto reason = newFile.errorString();
+    lockFile.unlock();
+    m_hasFile = QFile::exists(m_fileName);
+    emit fileContentChanged();
+
+    if (!committed && (errorString != nullptr))
+    {
+        *errorString = reason;
+    }
+    return committed;
+}
+
+
 void DataManagement::Downloadable_SingleFile::startDownload()
 {
 
@@ -688,19 +710,9 @@ void DataManagement::Downloadable_SingleFile::downloadFileFinished()
     // Save old value to see if anything changed
     auto oldUpdateSize = updateSize();
 
-    // Replace the local file with the downloaded data. Users release their
-    // handles on aboutToChangeFile(); Windows refuses to replace an open
-    // file. The signal fileContentChanged() is emitted in any case, since it
-    // tells users that the file can be used again.
-    emit aboutToChangeFile(m_fileName);
-    QLockFile lockFile(m_fileName + u".lock"_s);
-    lockFile.lock();
-    auto committed = m_saveFile->commit();
-    auto reason = m_saveFile->errorString();
-    lockFile.unlock();
-    m_hasFile = QFile::exists(m_fileName);
-    emit fileContentChanged();
-    if (!committed)
+    // Replace the local file with the downloaded data.
+    QString reason;
+    if (!replaceFile(*m_saveFile, &reason))
     {
         emit error(objectName(), tr("unable to replace the file '%1' with the downloaded data (%2)").arg(m_fileName, reason));
     }

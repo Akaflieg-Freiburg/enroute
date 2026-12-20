@@ -28,6 +28,7 @@
 #include "GlobalSettings.h"
 #include "dataManagement/DataManager.h"
 #include "geomaps/GeoMapProvider.h"
+#include "geomaps/WaypointLibrary.h"
 #include "navigation/Navigator.h"
 #include "notification/NotificationManager.h"
 #include "notification/Notification_DataUpdateAvailable.h"
@@ -95,6 +96,9 @@ void Notifications::NotificationManager::deferredInitialization()
     connect(GlobalObject::geoMapProvider(), &GeoMaps::GeoMapProvider::oversizedMapsChanged,
             this, &Notifications::NotificationManager::onOversizedMapsChanged);
     onOversizedMapsChanged();
+
+    // Waypoint library. It is loaded only once, so there is nothing to watch.
+    notifyWaypointLibraryLoadError();
 }
 
 
@@ -393,6 +397,18 @@ void Notifications::NotificationManager::onOversizedMapsChanged()
     // Notify!
     m_oversizedMapNotification = new Notifications::Notification_OversizedMap(this);
     addNotification(m_oversizedMapNotification);
+}
+
+void Notifications::NotificationManager::notifyWaypointLibraryLoadError()
+{
+    const auto error = GlobalObject::waypointLibrary()->loadError();
+    if (error.isEmpty())
+    {
+        return;
+    }
+    auto* notification = new Notifications::Notification(tr("Waypoint library damaged"), Notifications::Notification::Warning);
+    notification->setText(error);
+    addNotification(notification);
 }
 
 void Notifications::NotificationManager::onTrafficReceiverRuntimeError()

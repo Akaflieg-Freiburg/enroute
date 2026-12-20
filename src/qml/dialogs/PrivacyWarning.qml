@@ -30,9 +30,14 @@ import "../pages"
 CenteringDialog {
     id: privacyWarning
 
-    required property bool openExternally
-    required property string text
+    // Address of a web site, or a "mailto:" link
     required property string url
+
+    // Explains why the web site is opened. If empty, a generic text is shown.
+    property string text: ""
+
+    readonly property bool isEMail: url.startsWith("mailto:")
+    readonly property string host: url.replace(/^https?:\/\//i, "").replace(/[\/?#].*$/, "")
 
     modal: true
 
@@ -51,15 +56,23 @@ CenteringDialog {
 
             Label {
                 id: lbl
-                text: "<p>"
-                      + privacyWarning.text
-                      + " " + qsTr("The authors of <strong>Enroute Flight Navigation</strong> do not control the external website.")
-                      + " " + qsTr("They do not know what data it collects or how that data is processed.")
-                      + "</p>"
-                      + "<p>"
-                      + " " + qsTr("With the click on OK, you consent to Enroute accessing the external site from your device.")
-                      + " " + qsTr("Click OK only if you agree with the terms and privacy policies of that site.")
-                      + "</p>"
+                text: privacyWarning.isEMail
+                      ? "<p>"
+                        + qsTr("<strong>Enroute Flight Navigation</strong> will ask your system to open an external e-mail app.")
+                        + " " + qsTr("The authors of <strong>Enroute Flight Navigation</strong> do not control that app, and do not know what data it collects or how that data is processed.")
+                        + "</p>"
+                        + "<p>"
+                        + qsTr("With the click on OK, you consent to opening the e-mail app on your device.")
+                        + "</p>"
+                      : "<p>"
+                        + (privacyWarning.text !== "" ? privacyWarning.text : qsTr("<strong>Enroute Flight Navigation</strong> will ask your system to open an external web site at <strong>%1</strong>.").arg(privacyWarning.host))
+                        + " " + qsTr("The authors of <strong>Enroute Flight Navigation</strong> do not control the external website.")
+                        + " " + qsTr("They do not know what data it collects or how that data is processed.")
+                        + "</p>"
+                        + "<p>"
+                        + " " + qsTr("With the click on OK, you consent to Enroute accessing the external site from your device.")
+                        + " " + qsTr("Click OK only if you agree with the terms and privacy policies of that site.")
+                        + "</p>"
 
                 width: privacyWarning.availableWidth
                 textFormat: Text.RichText
@@ -76,7 +89,7 @@ CenteringDialog {
 
             Layout.fillWidth: true
 
-            text: qsTr("Always open external web sites, do not ask again")
+            text: qsTr("Always open external web sites and apps, do not ask again")
             checked: GlobalSettings.alwaysOpenExternalWebsites
         }
     }
@@ -85,9 +98,6 @@ CenteringDialog {
 
     onAccepted: {
         GlobalSettings.alwaysOpenExternalWebsites = alwaysOpen.checked
-        if (openExternally)
-            Qt.openUrlExternally(url)
-        else
-            Global.stackView.push("../pages/URLResolver.qml", {mapURL: url})
+        Qt.openUrlExternally(url)
     }
 }

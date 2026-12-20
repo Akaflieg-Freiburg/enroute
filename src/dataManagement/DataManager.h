@@ -206,9 +206,8 @@ public:
      * maps
      *
      * This method imports a raster or vector map in MBTILES format into the
-     * library of locally installed maps. To avoid clashes and inconsistencies,
-     * the map will delete all locally install vector maps when importing a
-     * raster map, and all raster maps when importing a vector map.
+     * library of locally installed maps. If the import fails, an existing
+     * library entry of the same name is left untouched.
      *
      * @param fileName File name of locally raster or vector map, in MBTILES
      * format.
@@ -220,6 +219,20 @@ public:
      * success
      */
     Q_INVOKABLE QString import(const QString& fileName, const QString& newName);
+
+    /*! \brief Check if an import would replace a library entry
+     *
+     * Library entries of different type can have the same name.
+     *
+     * @param name Name under which the user would like to import a map
+     *
+     * @param contentType Type of the map. Must be one of AviationMap,
+     * BaseMapRaster or BaseMapVector.
+     *
+     * @returns True if a manually imported map of the given type and name
+     * exists in the library
+     */
+    [[nodiscard]] Q_INVOKABLE bool importExists(const QString& name, DataManagement::Downloadable_Abstract::ContentType contentType) const;
 
     /*! \brief Import airspace data into the library of locally installed
      * maps
@@ -285,6 +298,16 @@ private:
     // an HTML string, or writes the GeoJSON document to the directory of
     // manually imported maps. Returns an empty string on success.
     QString saveAirspaceJson(const QJsonDocument& json, const QStringList& errors, const QString& newName);
+
+    // Full path of the file that holds a manually imported map of the given
+    // name and type
+    [[nodiscard]] QString importFileName(const QString& name, DataManagement::Downloadable_Abstract::ContentType contentType) const;
+
+    // Shared backend for all imports: writes the content to the given file in
+    // the directory of manually imported maps. An existing file is either
+    // replaced completely or left untouched. Returns an empty string on
+    // success and a human-readable error message otherwise.
+    QString saveImportedFile(const QString& fileName, QIODevice& content);
 
     // Clean the data directory.
     //

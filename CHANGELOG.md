@@ -4,56 +4,21 @@
 
 ### Added
 
-- New keyboard shortcuts: Esc or Alt+Left (macOS: ⌘[) goes back one page,
-  Ctrl+F jumps to the field "Filter by Name", and F1 opens the manual.
-- Ctrl+N adds a new entry: a waypoint to the route or to the waypoint library,
-  or a data connection.
+- Keyboard shortcuts: Esc goes back, Ctrl+F filters, Ctrl+N adds an entry
+  (replaces Ctrl+A), F1 opens the manual.
 
 ### Changed
 
-- Desktop: During flight, the app asks before it exits when you press
-  Ctrl+Q or Ctrl+W, or close the window.
-- Ctrl+A no longer adds a waypoint to the route. Use Ctrl+N instead.
-- If no minimum speed is set for the aircraft, the app now assumes that you
-  are flying when the ground speed exceeds 30 kn.
-- The privacy policy now covers connections to the Open Glider Network. The
-  app will ask you to accept the updated policy.
-- The app now always asks before it opens an external web site or your
-  e-mail app. You can switch these questions off in the dialog that appears.
+- The updated privacy policy covers the Open Glider Network.
+- The app asks before it opens web sites or e-mail.
+- Traffic more than 1,500 m below you is no longer shown.
 
 ### Fixed
 
-- GeoJSON files whose points include an elevation as third coordinate can
-  now be imported as waypoints and flight routes.
-- A damaged waypoint library no longer appears empty without notice. The
-  app loads the waypoints that can be read, keeps a copy of the damaged
-  file and shows a message.
-- The keyboard shortcut Ctrl+A opens the dialog "Add Waypoint to Route"
-  again. (#708)
-- When importing a vector map, the app no longer claims that all raster
-  maps will be uninstalled. (#708)
-- The app asks before a map or airspace data that you import replaces an
-  earlier import with the same name.
-- If the import of a map fails, an earlier import with the same name is no
-  longer lost.
-- When you import airspace data again under the same name, the moving map
-  now shows the new data right away.
-- The names of imported maps can contain special characters such as "/".
-- The speeds and the fuel consumption of an aircraft can now be removed on
-  the page "Aircraft".
-- Esc and the Back key of Android now close dialogs that were opened from
-  the main menu.
-- Linux and macOS: Text that you drag into the window, such as a Google Maps
-  link, is now imported in the same way as text that you paste.
-- Android: "Import…" on the page "Flight Route Library" now adds the route
-  to the library. Before, it replaced the current route.
-- iOS: The hint shown by "Import…" now describes the correct way to open a
-  file with the app "Files".
-- Android: A file that you choose for import is no longer lost if Android
-  closes the app while the file picker is open.
-- Traffic more than 1,500 m below your aircraft is no longer shown. Before,
-  the limit applied only to traffic above you.
-- Multiple errors in translations.
+- GeoJSON points with elevation can be imported.
+- Damaged waypoint libraries are reported.
+- Imports no longer replace maps without asking.
+- Many smaller fixes. (#708)
 
 
 ## [3.5.17] - 2026-12-13

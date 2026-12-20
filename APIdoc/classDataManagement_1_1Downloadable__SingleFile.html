@@ -164,6 +164,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a86f4334efc9833d6394d26cb745548b4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Setter function for the property with the same name.  <br /></td></tr>
 <tr class="memitem:af973ad1f787e830499e53af5f00dd643" id="r_af973ad1f787e830499e53af5f00dd643"><td class="memItemLeft">Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#af973ad1f787e830499e53af5f00dd643">deleteFiles</a> () override</td></tr>
 <tr class="memdesc:af973ad1f787e830499e53af5f00dd643"><td class="mdescLeft">&#160;</td><td class="mdescRight">Implementation of pure virtual method from <a class="el" href="classDataManagement_1_1Downloadable__Abstract.html" title="Abstract base class for Downloadable_SingleFile and Downloadable_MultiFile.">Downloadable_Abstract</a>.  <br /></td></tr>
+<tr class="memitem:ad9cad8220a56b7ec93b372014f284a7f" id="r_ad9cad8220a56b7ec93b372014f284a7f"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ad9cad8220a56b7ec93b372014f284a7f">replaceFile</a> (QSaveFile &amp;newFile, QString *errorString=nullptr)</td></tr>
+<tr class="memdesc:ad9cad8220a56b7ec93b372014f284a7f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Replace the local file.  <br /></td></tr>
 <tr class="memitem:ac572ce2dd771329cfbf08c66cfd7335b" id="r_ac572ce2dd771329cfbf08c66cfd7335b"><td class="memItemLeft">Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#ac572ce2dd771329cfbf08c66cfd7335b">startDownload</a> () override</td></tr>
 <tr class="memdesc:ac572ce2dd771329cfbf08c66cfd7335b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initiate a download.  <br /></td></tr>
 <tr class="memitem:a3d5907834b2c8ebccc9a8e7324865e19" id="r_a3d5907834b2c8ebccc9a8e7324865e19"><td class="memItemLeft">Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#a3d5907834b2c8ebccc9a8e7324865e19">startInfoDownload</a> ()</td></tr>
@@ -714,6 +716,46 @@ Additional Inherited Members</h2></td></tr>
 <p>Implements <a class="el" href="classDataManagement_1_1Downloadable__Abstract.html#a9d7f57b59c3d83cb8bc261c572fadc32">DataManagement::Downloadable_Abstract</a>.</p>
 
 <p class="definition">Definition at line <a class="el" href="Downloadable__SingleFile_8h_source.html#l00197">197</a> of file <a class="el" href="Downloadable__SingleFile_8h_source.html">Downloadable_SingleFile.h</a>.</p>
+
+</div>
+</div>
+<a id="ad9cad8220a56b7ec93b372014f284a7f" name="ad9cad8220a56b7ec93b372014f284a7f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad9cad8220a56b7ec93b372014f284a7f">&#9670;&#160;</a></span>replaceFile()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool DataManagement::Downloadable_SingleFile::replaceFile </td>
+          <td>(</td>
+          <td class="paramtype">QSaveFile &amp;</td>          <td class="paramname"><span class="paramname"><em>newFile</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">QString *</td>          <td class="paramname"><span class="paramname"><em>errorString</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Replace the local file. </p>
+<p>This method commits the given QSaveFile, which must have been opened for the path <a class="el" href="#a89315c6cc9e560d2836436e7e1b05872" title="File name, as set in the constructor.">fileName()</a>. The signals <a class="el" href="classDataManagement_1_1Downloadable__Abstract.html#a47630c0e40b3cd00e0da6d839877a0a0" title="Warning that a local file is about to change.">aboutToChangeFile()</a> and <a class="el" href="classDataManagement_1_1Downloadable__Abstract.html#afea09ee5100fdf287bd3491440a69e70" title="Indicates that the content of a local file (or several local files) has changed.">fileContentChanged()</a> are emitted, and a QLockFile is used at <a class="el" href="#a89315c6cc9e560d2836436e7e1b05872" title="File name, as set in the constructor.">fileName()</a>+".lock". If the method fails, the previous version of the local file is left untouched.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">newFile</td><td>File with the new content</td></tr>
+    <tr><td class="paramname">errorString</td><td>If non-null, receives a human-readable error message on failure</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>True on success </dd></dl>
 
 </div>
 </div>

@@ -112,6 +112,8 @@ Public Slots</h2></td></tr>
 Signals</h2></td></tr>
 <tr class="memitem:af73cbaa9a94c84ca492ac8529bf8de8d" id="r_af73cbaa9a94c84ca492ac8529bf8de8d"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#af73cbaa9a94c84ca492ac8529bf8de8d">openFileRequest</a> (QString fileName, QString info, <a class="el" href="#a651d41093fbf8c2243fad937496c2870">Platform::FileExchange_Abstract::FileFunction</a> fileFunction)</td></tr>
 <tr class="memdesc:af73cbaa9a94c84ca492ac8529bf8de8d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Emitted when platform asks this app to open a file.  <br /></td></tr>
+<tr class="memitem:a59e625ad7caa9e917cc9dce932d16317" id="r_a59e625ad7caa9e917cc9dce932d16317"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a59e625ad7caa9e917cc9dce932d16317">importRouteToLibraryRequest</a> (QString fileName, QString unmingledFilename)</td></tr>
+<tr class="memdesc:a59e625ad7caa9e917cc9dce932d16317"><td class="mdescLeft">&#160;</td><td class="mdescRight">Emitted when the user has chosen a file in <a class="el" href="#a84ac30c69c08cbea10c560f26ce3ad15" title="Open the system file picker to add a flight route to the library.">openRouteFilePicker()</a>.  <br /></td></tr>
 <tr class="memitem:a38d058427b83b88006d7047c81000efc" id="r_a38d058427b83b88006d7047c81000efc"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a38d058427b83b88006d7047c81000efc">openVACRequest</a> (<a class="el" href="classGeoMaps_1_1VAC.html">GeoMaps::VAC</a> vac)</td></tr>
 <tr class="memdesc:a38d058427b83b88006d7047c81000efc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Emitted when platform asks this app to open a VAC.  <br /></td></tr>
 <tr class="memitem:a43fe09eaac43a11140d6104a756fcae6" id="r_a43fe09eaac43a11140d6104a756fcae6"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a43fe09eaac43a11140d6104a756fcae6">openWaypointRequest</a> (<a class="el" href="classGeoMaps_1_1Waypoint.html">GeoMaps::Waypoint</a> waypoint)</td></tr>
@@ -135,6 +137,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:acac26971d30dcda4d7be83f176da6b7a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Import content from file.  <br /></td></tr>
 <tr class="memitem:a204f316d3ac4d8464307ec930de7a564" id="r_a204f316d3ac4d8464307ec930de7a564"><td class="memItemLeft">virtual Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#a204f316d3ac4d8464307ec930de7a564">openFilePicker</a> (const QString &amp;mimeType)</td></tr>
 <tr class="memdesc:a204f316d3ac4d8464307ec930de7a564"><td class="mdescLeft">&#160;</td><td class="mdescRight">Open the system file picker.  <br /></td></tr>
+<tr class="memitem:a84ac30c69c08cbea10c560f26ce3ad15" id="r_a84ac30c69c08cbea10c560f26ce3ad15"><td class="memItemLeft">virtual Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#a84ac30c69c08cbea10c560f26ce3ad15">openRouteFilePicker</a> ()</td></tr>
+<tr class="memdesc:a84ac30c69c08cbea10c560f26ce3ad15"><td class="mdescLeft">&#160;</td><td class="mdescRight">Open the system file picker to add a flight route to the library.  <br /></td></tr>
 <tr class="memitem:a2a1cfcf25de17f7295611815888178a7" id="r_a2a1cfcf25de17f7295611815888178a7"><td class="memItemLeft">virtual Q_INVOKABLE QString&#160;</td><td class="memItemRight"><a class="el" href="#a2a1cfcf25de17f7295611815888178a7">shareContent</a> (const QByteArray &amp;content, const QString &amp;mimeType, const QString &amp;fileNameSuffix, const QString &amp;fileNameTemplate)=0</td></tr>
 <tr class="memdesc:a2a1cfcf25de17f7295611815888178a7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Share content.  <br /></td></tr>
 <tr class="memitem:aede05e976827a866ebce98a15035b3d7" id="r_aede05e976827a866ebce98a15035b3d7"><td class="memItemLeft">virtual Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#aede05e976827a866ebce98a15035b3d7">saveContent</a> (const QByteArray &amp;content, const QString &amp;mimeType, const QString &amp;fileNameSuffix, const QString &amp;fileNameTemplate)</td></tr>
@@ -273,6 +277,45 @@ Additional Inherited Members</h2></td></tr>
 
 </div>
 </div>
+<a id="a59e625ad7caa9e917cc9dce932d16317" name="a59e625ad7caa9e917cc9dce932d16317"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a59e625ad7caa9e917cc9dce932d16317">&#9670;&#160;</a></span>importRouteToLibraryRequest</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Platform::FileExchange_Abstract::importRouteToLibraryRequest </td>
+          <td>(</td>
+          <td class="paramtype">QString</td>          <td class="paramname"><span class="paramname"><em>fileName</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">QString</td>          <td class="paramname"><span class="paramname"><em>unmingledFilename</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Emitted when the user has chosen a file in <a class="el" href="#a84ac30c69c08cbea10c560f26ce3ad15" title="Open the system file picker to add a flight route to the library.">openRouteFilePicker()</a>. </p>
+<p>The file has not been inspected and need not contain a flight route.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">fileName</td><td>Path or URL of the file</td></tr>
+    <tr><td class="paramname">unmingledFilename</td><td>Original name of the file, which need not be part of fileName. Empty if the name is not known. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
 <a id="af6ec076a319bd8976bb1917968bf1a6a" name="af6ec076a319bd8976bb1917968bf1a6a"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#af6ec076a319bd8976bb1917968bf1a6a">&#9670;&#160;</a></span>onGUISetupCompleted</h2>
 
@@ -381,6 +424,38 @@ Additional Inherited Members</h2></td></tr>
   </table>
   </dd>
 </dl>
+
+</div>
+</div>
+<a id="a84ac30c69c08cbea10c560f26ce3ad15" name="a84ac30c69c08cbea10c560f26ce3ad15"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a84ac30c69c08cbea10c560f26ce3ad15">&#9670;&#160;</a></span>openRouteFilePicker()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual Q_INVOKABLE void Platform::FileExchange_Abstract::openRouteFilePicker </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Open the system file picker to add a flight route to the library. </p>
+<p>On platforms that provide a system file picker (Android), this opens the picker. Once the user has chosen a file, the signal <a class="el" href="#a59e625ad7caa9e917cc9dce932d16317" title="Emitted when the user has chosen a file in openRouteFilePicker().">importRouteToLibraryRequest()</a> is emitted. The default implementation does nothing. </p>
+
+<p>Reimplemented in <a class="el" href="classPlatform_1_1FileExchange.html#a5d124cc708afd7ab6dbdb6641ae76025">Platform::FileExchange</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="FileExchange__Abstract_8h_source.html#l00105">105</a> of file <a class="el" href="FileExchange__Abstract_8h_source.html">FileExchange_Abstract.h</a>.</p>
 
 </div>
 </div>

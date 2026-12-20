@@ -113,8 +113,8 @@ Static Public Member Functions</h2></td></tr>
 <tr class="memdesc:a4217f59c8ca660de11177244629fc6a0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Exposes string stored in QRessource to QML.  <br /></td></tr>
 <tr class="memitem:ab83fa9faeaaf937ae5dde1b47eafc293" id="r_ab83fa9faeaaf937ae5dde1b47eafc293"><td class="memItemLeft">static Q_INVOKABLE <a class="el" href="classUnits_1_1ByteSize.html">Units::ByteSize</a>&#160;</td><td class="memItemRight"><a class="el" href="#ab83fa9faeaaf937ae5dde1b47eafc293">getStringHashFromRessource</a> (const QString &amp;name)</td></tr>
 <tr class="memdesc:ab83fa9faeaaf937ae5dde1b47eafc293"><td class="mdescLeft">&#160;</td><td class="mdescRight">Exposes the hash of string stored in QRessource to QML.  <br /></td></tr>
-<tr class="memitem:aecb8b6db60ede08f8d4a26c01cda3cc4" id="r_aecb8b6db60ede08f8d4a26c01cda3cc4"><td class="memItemLeft">static Q_INVOKABLE QString&#160;</td><td class="memItemRight"><a class="el" href="#aecb8b6db60ede08f8d4a26c01cda3cc4">import</a> (<a class="el" href="#aade57a59b2c1aaccee483f968aae4694">Librarian::Library</a> library, const QString &amp;fileName)</td></tr>
-<tr class="memdesc:aecb8b6db60ede08f8d4a26c01cda3cc4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Import a file into a library.  <br /></td></tr>
+<tr class="memitem:a5c4b06d91cde296a54561b373d19d814" id="r_a5c4b06d91cde296a54561b373d19d814"><td class="memItemLeft">static Q_INVOKABLE QString&#160;</td><td class="memItemRight"><a class="el" href="#a5c4b06d91cde296a54561b373d19d814">import</a> (<a class="el" href="#aade57a59b2c1aaccee483f968aae4694">Librarian::Library</a> library, const QString &amp;fileName, const QString &amp;unmingledFilename={})</td></tr>
+<tr class="memdesc:a5c4b06d91cde296a54561b373d19d814"><td class="mdescLeft">&#160;</td><td class="mdescRight">Import a file into a library.  <br /></td></tr>
 <tr class="memitem:a96efe7349bbe47e5d3d56f1fdba7b9d0" id="r_a96efe7349bbe47e5d3d56f1fdba7b9d0"><td class="memItemLeft">static Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#a96efe7349bbe47e5d3d56f1fdba7b9d0">remove</a> (<a class="el" href="#aade57a59b2c1aaccee483f968aae4694">Librarian::Library</a> library, const QString &amp;baseName)</td></tr>
 <tr class="memdesc:a96efe7349bbe47e5d3d56f1fdba7b9d0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Removes an entry from a library.  <br /></td></tr>
 <tr class="memitem:a6fbd6fae7ea18c086f5b5bf28182d3d6" id="r_a6fbd6fae7ea18c086f5b5bf28182d3d6"><td class="memItemLeft">static Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#a6fbd6fae7ea18c086f5b5bf28182d3d6">rename</a> (<a class="el" href="#aade57a59b2c1aaccee483f968aae4694">Librarian::Library</a> library, const QString &amp;oldName, const QString &amp;newName)</td></tr>
@@ -564,8 +564,8 @@ QML_SINGLETONQString&#160;</td><td class="memItemRight"><b>manualLocation</b></t
 
 </div>
 </div>
-<a id="aecb8b6db60ede08f8d4a26c01cda3cc4" name="aecb8b6db60ede08f8d4a26c01cda3cc4"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aecb8b6db60ede08f8d4a26c01cda3cc4">&#9670;&#160;</a></span>import()</h2>
+<a id="a5c4b06d91cde296a54561b373d19d814" name="a5c4b06d91cde296a54561b373d19d814"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5c4b06d91cde296a54561b373d19d814">&#9670;&#160;</a></span>import()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -581,7 +581,12 @@ QML_SINGLETONQString&#160;</td><td class="memItemRight"><b>manualLocation</b></t
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>fileName</em></span>&#160;)</td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>fileName</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>unmingledFilename</em></span><span class="paramdefsep"> = </span><span class="paramdefval">{}</span>&#160;)</td>
         </tr>
       </table>
   </td>
@@ -597,6 +602,7 @@ QML_SINGLETONQString&#160;</td><td class="memItemRight"><b>manualLocation</b></t
   <table class="params">
     <tr><td class="paramname">library</td><td>The library to import the file. At the moment, only routs is supported.</td></tr>
     <tr><td class="paramname">fileName</td><td>Full file name</td></tr>
+    <tr><td class="paramname">unmingledFilename</td><td>Original name of the file, used to name the library entry. This is needed for content:// URLs on Android, which need not contain the file name. If empty, the name is taken from fileName.</td></tr>
   </table>
   </dd>
 </dl>

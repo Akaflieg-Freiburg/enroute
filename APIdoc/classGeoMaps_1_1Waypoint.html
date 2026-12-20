@@ -249,6 +249,7 @@ Friends</h2></td></tr>
 
 <p>Constructs a waypoint from a <a class="el" href="classGeoMaps_1_1GeoJSON.html" title="GeoJSON file support class.">GeoJSON</a> object. </p>
 <p>This method constructs a <a class="el" href="classGeoMaps_1_1Waypoint.html" title="Waypoint, such as an airfield, a navaid station or a reporting point.">Waypoint</a> from a <a class="el" href="classGeoMaps_1_1GeoJSON.html" title="GeoJSON file support class.">GeoJSON</a> description. The <a class="el" href="classGeoMaps_1_1GeoJSON.html" title="GeoJSON file support class.">GeoJSON</a> file specification is found <a href="https://github.com/Akaflieg-Freiburg/enrouteServer/blob/main/docs/formats/geojson.md">here</a>.</p>
+<p>The elevation is taken from the property ELE. If there is no such property, the optional third element of the coordinates is used, as specified in RFC 7946, and stored as the property ELE.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">geoJSONObject</td><td><a class="el" href="classGeoMaps_1_1GeoJSON.html" title="GeoJSON file support class.">GeoJSON</a> Object that describes the waypoint </td></tr>
@@ -285,7 +286,7 @@ Friends</h2></td></tr>
 <p>Getter method for property with same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property category </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00195">195</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00199">199</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
 
 </div>
 </div>
@@ -315,7 +316,7 @@ Friends</h2></td></tr>
 <p>Getter function for property with the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property coordinate </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00204">204</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00208">208</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
 
 </div>
 </div>
@@ -346,7 +347,7 @@ Friends</h2></td></tr>
 <p>This method exists for the benefit of QML, where deep copies are hard to produce.</p>
 <dl class="section return"><dt>Returns</dt><dd>Copy of the present waypoint. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00352">352</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00356">356</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
 
 </div>
 </div>
@@ -404,7 +405,7 @@ Friends</h2></td></tr>
 <p>Getter method for property with same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property ICAOCode </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00219">219</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00223">223</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
 
 </div>
 </div>
@@ -524,7 +525,7 @@ Friends</h2></td></tr>
 <p>Getter method for property with same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property name </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00240">240</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00244">244</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
 
 </div>
 </div>
@@ -554,7 +555,7 @@ Friends</h2></td></tr>
 <p>Getter method for property with same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property notes </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00249">249</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00253">253</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
 
 </div>
 </div>
@@ -657,7 +658,7 @@ Friends</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00302">302</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00306">306</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
 
 </div>
 </div>
@@ -692,7 +693,7 @@ Friends</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00311">311</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00315">315</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
 
 </div>
 </div>
@@ -727,7 +728,7 @@ Friends</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00320">320</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00324">324</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
 
 </div>
 </div>
@@ -757,7 +758,7 @@ Friends</h2></td></tr>
 <p>Getter method for property with same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property shortName </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00258">258</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00262">262</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
 
 </div>
 </div>
@@ -898,7 +899,7 @@ Friends</h2></td></tr>
 <p>Getter method for property with same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property type </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00282">282</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00286">286</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
 
 </div>
 </div>
@@ -989,7 +990,7 @@ Friends</h2></td></tr>
 <p>Category of the waypoint. </p>
 <p>This property holds the category of the waypoint. For a list of possible values and explanations, see the <a class="el" href="classGeoMaps_1_1GeoJSON.html" title="GeoJSON file support class.">GeoJSON</a> file specification <a href="https://github.com/Akaflieg-Freiburg/enrouteServer/blob/main/docs/formats/geojson.md">here</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00095">95</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00099">99</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
 
 </div>
 </div>
@@ -1016,7 +1017,7 @@ Friends</h2></td></tr>
 <p>Coordinate of the waypoint. </p>
 <p>This property holds the category of the waypoint. The coordinate might include the elevation. </p>
 
-<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00102">102</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00106">106</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
 
 </div>
 </div>
@@ -1044,7 +1045,7 @@ Friends</h2></td></tr>
 <p>This property holds an extended name string of the form "Karlsruhe
 (DVOR-DME)" </p>
 
-<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00109">109</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00113">113</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
 
 </div>
 </div>
@@ -1071,7 +1072,7 @@ Friends</h2></td></tr>
 <p>ICAO Code of the waypoint. </p>
 <p>This property holds the four-letter ICAO code of the waypoint, or an empty string if no ICAO code exists. </p>
 
-<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00116">116</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00120">120</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
 
 </div>
 </div>
@@ -1098,7 +1099,7 @@ Friends</h2></td></tr>
 <p>Suggested icon for use in GUI. </p>
 <p>This property holds the URL of an icon, suitable for the representation of the waypoint in the GUI. </p>
 
-<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00123">123</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00127">127</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
 
 </div>
 </div>
@@ -1125,7 +1126,7 @@ Friends</h2></td></tr>
 <p>Name of the waypoint. </p>
 <p>This property holds the name of the waypoint. </p>
 
-<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00137">137</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00141">141</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
 
 </div>
 </div>
@@ -1152,7 +1153,7 @@ Friends</h2></td></tr>
 <p>Notes attached to the waypoint. </p>
 <p>This property holds notes attached to the waypoint. </p>
 
-<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00143">143</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00147">147</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
 
 </div>
 </div>
@@ -1179,7 +1180,7 @@ Friends</h2></td></tr>
 <p>Short name of the waypoint. </p>
 <p>This property holds the ICAO code if it exists, or else the name of the waypoint. </p>
 
-<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00150">150</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00154">154</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
 
 </div>
 </div>
@@ -1206,7 +1207,7 @@ Friends</h2></td></tr>
 <p>Two-line description of the waypoint name, for use in GUI. </p>
 <p>This property holds a one-line or two-line description of the waypoint. Depending on available data, this is a string of the form "&lt;strong&gt;LFKA&lt;/strong&gt;&lt;br&gt;&lt;font size='2'&gt;ALBERTVILLE&lt;/font&gt;" or simply "KIRCHZARTEN" </p>
 
-<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00170">170</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00174">174</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
 
 </div>
 </div>
@@ -1233,7 +1234,7 @@ Friends</h2></td></tr>
 <p>Type of the waypoint. </p>
 <p>This property holds the type of the waypoint. For a list of possible values and explanations, see the <a class="el" href="classGeoMaps_1_1GeoJSON.html" title="GeoJSON file support class.">GeoJSON</a> file specification <a href="https://github.com/Akaflieg-Freiburg/enrouteServer/blob/main/docs/formats/geojson.md">here</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00178">178</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00182">182</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
 
 </div>
 </div>
@@ -1260,7 +1261,7 @@ Friends</h2></td></tr>
 <p>Magnetic variation at the waypoint. </p>
 <p>This property holds the magnetic variation at the waypoint as a number. </p>
 
-<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00184">184</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Waypoint_8h_source.html#l00188">188</a> of file <a class="el" href="Waypoint_8h_source.html">Waypoint.h</a>.</p>
 
 </div>
 </div>

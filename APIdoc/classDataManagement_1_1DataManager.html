@@ -106,6 +106,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a32d353064fd94a0af5173e4951a241e7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Non-constructor initialization.  <br /></td></tr>
 <tr class="memitem:a0342eef656ba8a681c4516d689944a60" id="r_a0342eef656ba8a681c4516d689944a60"><td class="memItemLeft">Q_INVOKABLE QString&#160;</td><td class="memItemRight"><a class="el" href="#a0342eef656ba8a681c4516d689944a60">import</a> (const QString &amp;fileName, const QString &amp;newName)</td></tr>
 <tr class="memdesc:a0342eef656ba8a681c4516d689944a60"><td class="mdescLeft">&#160;</td><td class="mdescRight">Import raster or vector map into the library of locally installed maps.  <br /></td></tr>
+<tr class="memitem:a00f8bbf0e55ab47082ff7461ca6629a2" id="r_a00f8bbf0e55ab47082ff7461ca6629a2"><td class="memItemLeft">Q_INVOKABLE bool&#160;</td><td class="memItemRight"><a class="el" href="#a00f8bbf0e55ab47082ff7461ca6629a2">importExists</a> (const QString &amp;name, <a class="el" href="classDataManagement_1_1Downloadable__Abstract.html#a433164d6937fe973468cf68f9124a548">DataManagement::Downloadable_Abstract::ContentType</a> contentType) const</td></tr>
+<tr class="memdesc:a00f8bbf0e55ab47082ff7461ca6629a2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check if an import would replace a library entry.  <br /></td></tr>
 <tr class="memitem:a7cc2acc87439514311189e3d7c13cc8c" id="r_a7cc2acc87439514311189e3d7c13cc8c"><td class="memItemLeft">Q_INVOKABLE QString&#160;</td><td class="memItemRight"><a class="el" href="#a7cc2acc87439514311189e3d7c13cc8c">importOpenAir</a> (const QString &amp;fileName, const QString &amp;newName)</td></tr>
 <tr class="memdesc:a7cc2acc87439514311189e3d7c13cc8c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Import airspace data into the library of locally installed maps.  <br /></td></tr>
 <tr class="memitem:a89a487c04901f78c11512d260abe212a" id="r_a89a487c04901f78c11512d260abe212a"><td class="memItemLeft">Q_INVOKABLE QString&#160;</td><td class="memItemRight"><a class="el" href="#a89a487c04901f78c11512d260abe212a">importCub</a> (const QString &amp;fileName, const QString &amp;newName)</td></tr>
@@ -371,7 +373,7 @@ Additional Inherited Members</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Import raster or vector map into the library of locally installed maps. </p>
-<p>This method imports a raster or vector map in MBTILES format into the library of locally installed maps. To avoid clashes and inconsistencies, the map will delete all locally install vector maps when importing a raster map, and all raster maps when importing a vector map.</p>
+<p>This method imports a raster or vector map in MBTILES format into the library of locally installed maps. If the import fails, an existing library entry of the same name is left untouched.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">fileName</td><td>File name of locally raster or vector map, in MBTILES format.</td></tr>
@@ -412,6 +414,46 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>A human-readable HTML string on error, or an empty string on success </dd></dl>
+
+</div>
+</div>
+<a id="a00f8bbf0e55ab47082ff7461ca6629a2" name="a00f8bbf0e55ab47082ff7461ca6629a2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a00f8bbf0e55ab47082ff7461ca6629a2">&#9670;&#160;</a></span>importExists()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">Q_INVOKABLE bool DataManagement::DataManager::importExists </td>
+          <td>(</td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>name</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="classDataManagement_1_1Downloadable__Abstract.html#a433164d6937fe973468cf68f9124a548">DataManagement::Downloadable_Abstract::ContentType</a></td>          <td class="paramname"><span class="paramname"><em>contentType</em></span>&#160;) const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Check if an import would replace a library entry. </p>
+<p>Library entries of different type can have the same name.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">name</td><td>Name under which the user would like to import a map</td></tr>
+    <tr><td class="paramname">contentType</td><td>Type of the map. Must be one of AviationMap, BaseMapRaster or BaseMapVector.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>True if a manually imported map of the given type and name exists in the library </dd></dl>
 
 </div>
 </div>

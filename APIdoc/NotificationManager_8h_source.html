@@ -258,26 +258,29 @@ document.addEventListener('DOMContentLoaded', codefold.init);
 <div class="line"><a id="l00231" name="l00231"></a><span class="lineno">  231</span>    <span class="comment">// Called whenever the list of oversized aviation maps changes</span></div>
 <div class="line"><a id="l00232" name="l00232"></a><span class="lineno">  232</span>    <span class="keywordtype">void</span> onOversizedMapsChanged();</div>
 <div class="line"><a id="l00233" name="l00233"></a><span class="lineno">  233</span> </div>
-<div class="line"><a id="l00234" name="l00234"></a><span class="lineno">  234</span>    <span class="comment">// Called whenever the traffic receiver reports a runtime error, or clears</span></div>
-<div class="line"><a id="l00235" name="l00235"></a><span class="lineno">  235</span>    <span class="comment">// the error status.</span></div>
-<div class="line"><a id="l00236" name="l00236"></a><span class="lineno">  236</span>    <span class="keywordtype">void</span> onTrafficReceiverRuntimeError();</div>
-<div class="line"><a id="l00237" name="l00237"></a><span class="lineno">  237</span> </div>
-<div class="line"><a id="l00238" name="l00238"></a><span class="lineno">  238</span>    <span class="comment">// Called whenever the traffic receiver reports a self test error, or clears</span></div>
-<div class="line"><a id="l00239" name="l00239"></a><span class="lineno">  239</span>    <span class="comment">// the error status.</span></div>
-<div class="line"><a id="l00240" name="l00240"></a><span class="lineno">  240</span>    <span class="keywordtype">void</span> onTrafficReceiverSelfTestError();</div>
-<div class="line"><a id="l00241" name="l00241"></a><span class="lineno">  241</span> </div>
-<div class="line"><a id="l00242" name="l00242"></a><span class="lineno">  242</span>    <span class="comment">// When notifications for maps and data are temporarily not possible, then</span></div>
-<div class="line"><a id="l00243" name="l00243"></a><span class="lineno">  243</span>    <span class="comment">// use this timer to notify again.</span></div>
-<div class="line"><a id="l00244" name="l00244"></a><span class="lineno">  244</span>    QTimer mapsAndDataNotificationTimer;</div>
-<div class="line"><a id="l00245" name="l00245"></a><span class="lineno">  245</span> </div>
-<div class="line"><a id="l00246" name="l00246"></a><span class="lineno">  246</span>    <span class="comment">// Notification for oversized aviation maps; this pointer guards against</span></div>
-<div class="line"><a id="l00247" name="l00247"></a><span class="lineno">  247</span>    <span class="comment">// showing the notification more than once.</span></div>
-<div class="line"><a id="l00248" name="l00248"></a><span class="lineno">  248</span>    QPointer&lt;Notifications::Notification&gt; m_oversizedMapNotification;</div>
-<div class="line"><a id="l00249" name="l00249"></a><span class="lineno">  249</span>};</div>
+<div class="line"><a id="l00234" name="l00234"></a><span class="lineno">  234</span>    <span class="comment">// Notifies the user if the waypoint library could not be loaded completely</span></div>
+<div class="line"><a id="l00235" name="l00235"></a><span class="lineno">  235</span>    <span class="keywordtype">void</span> notifyWaypointLibraryLoadError();</div>
+<div class="line"><a id="l00236" name="l00236"></a><span class="lineno">  236</span> </div>
+<div class="line"><a id="l00237" name="l00237"></a><span class="lineno">  237</span>    <span class="comment">// Called whenever the traffic receiver reports a runtime error, or clears</span></div>
+<div class="line"><a id="l00238" name="l00238"></a><span class="lineno">  238</span>    <span class="comment">// the error status.</span></div>
+<div class="line"><a id="l00239" name="l00239"></a><span class="lineno">  239</span>    <span class="keywordtype">void</span> onTrafficReceiverRuntimeError();</div>
+<div class="line"><a id="l00240" name="l00240"></a><span class="lineno">  240</span> </div>
+<div class="line"><a id="l00241" name="l00241"></a><span class="lineno">  241</span>    <span class="comment">// Called whenever the traffic receiver reports a self test error, or clears</span></div>
+<div class="line"><a id="l00242" name="l00242"></a><span class="lineno">  242</span>    <span class="comment">// the error status.</span></div>
+<div class="line"><a id="l00243" name="l00243"></a><span class="lineno">  243</span>    <span class="keywordtype">void</span> onTrafficReceiverSelfTestError();</div>
+<div class="line"><a id="l00244" name="l00244"></a><span class="lineno">  244</span> </div>
+<div class="line"><a id="l00245" name="l00245"></a><span class="lineno">  245</span>    <span class="comment">// When notifications for maps and data are temporarily not possible, then</span></div>
+<div class="line"><a id="l00246" name="l00246"></a><span class="lineno">  246</span>    <span class="comment">// use this timer to notify again.</span></div>
+<div class="line"><a id="l00247" name="l00247"></a><span class="lineno">  247</span>    QTimer mapsAndDataNotificationTimer;</div>
+<div class="line"><a id="l00248" name="l00248"></a><span class="lineno">  248</span> </div>
+<div class="line"><a id="l00249" name="l00249"></a><span class="lineno">  249</span>    <span class="comment">// Notification for oversized aviation maps; this pointer guards against</span></div>
+<div class="line"><a id="l00250" name="l00250"></a><span class="lineno">  250</span>    <span class="comment">// showing the notification more than once.</span></div>
+<div class="line"><a id="l00251" name="l00251"></a><span class="lineno">  251</span>    QPointer&lt;Notifications::Notification&gt; m_oversizedMapNotification;</div>
+<div class="line"><a id="l00252" name="l00252"></a><span class="lineno">  252</span>};</div>
 </div>
-<div class="line"><a id="l00250" name="l00250"></a><span class="lineno">  250</span> </div>
-<div class="line"><a id="l00251" name="l00251"></a><span class="lineno">  251</span> </div>
-<div class="line"><a id="l00252" name="l00252"></a><span class="lineno">  252</span>} <span class="comment">// namespace Notifications</span></div>
+<div class="line"><a id="l00253" name="l00253"></a><span class="lineno">  253</span> </div>
+<div class="line"><a id="l00254" name="l00254"></a><span class="lineno">  254</span> </div>
+<div class="line"><a id="l00255" name="l00255"></a><span class="lineno">  255</span>} <span class="comment">// namespace Notifications</span></div>
 <div class="ttc" id="aclassGlobalObject_html_aa90c2b17a6930dfb2cd258c8349e94cc"><div class="ttname"><a href="classGlobalObject.html#aa90c2b17a6930dfb2cd258c8349e94cc">GlobalObject::notificationManager</a></div><div class="ttdeci">static Q_INVOKABLE Notifications::NotificationManager * notificationManager()</div><div class="ttdoc">Pointer to appplication-wide static notification manager instance.</div></div>
 <div class="ttc" id="aclassGlobalObject_html_ac8dfa53c492975de42fa7972e77abbc1"><div class="ttname"><a href="classGlobalObject.html#ac8dfa53c492975de42fa7972e77abbc1">GlobalObject::GlobalObject</a></div><div class="ttdeci">GlobalObject(QObject *parent=nullptr)</div><div class="ttdoc">Standard constructor.</div></div>
 <div class="ttc" id="aclassNotifications_1_1NotificationManager_html"><div class="ttname"><a href="classNotifications_1_1NotificationManager.html">Notifications::NotificationManager</a></div><div class="ttdoc">This class manages notifications and presents them to the GUI.</div><div class="ttdef"><b>Definition</b> <a href="#l00041">NotificationManager.h:42</a></div></div>

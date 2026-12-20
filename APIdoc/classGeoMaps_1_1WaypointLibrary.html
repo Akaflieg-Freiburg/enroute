@@ -113,6 +113,8 @@ Q_INVOKABLE void&#160;</td><td class="memItemRight"><b>clear</b> ()</td></tr>
 <tr class="memdesc:a1e2e10b450e6dd1155650e493a9ff86c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check if the library contains a waypoint near to a given one.  <br /></td></tr>
 <tr class="memitem:a964b014cac391400fbc9bc1fd7d35f36" id="r_a964b014cac391400fbc9bc1fd7d35f36"><td class="memItemLeft">Q_INVOKABLE QString&#160;</td><td class="memItemRight"><a class="el" href="#a964b014cac391400fbc9bc1fd7d35f36">import</a> (const QString &amp;fileName, bool skip)</td></tr>
 <tr class="memdesc:a964b014cac391400fbc9bc1fd7d35f36"><td class="mdescLeft">&#160;</td><td class="mdescRight">Import waypoints into the library.  <br /></td></tr>
+<tr class="memitem:aec1c93b3109544410d16db29754eba1c" id="r_aec1c93b3109544410d16db29754eba1c"><td class="memItemLeft">QString&#160;</td><td class="memItemRight"><a class="el" href="#aec1c93b3109544410d16db29754eba1c">loadError</a> () const</td></tr>
+<tr class="memdesc:aec1c93b3109544410d16db29754eba1c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Problem found when the library was loaded on construction.  <br /></td></tr>
 <tr class="memitem:aa078ad99475a11cef48703e67968721a" id="r_aa078ad99475a11cef48703e67968721a"><td class="memItemLeft">Q_INVOKABLE QString&#160;</td><td class="memItemRight"><a class="el" href="#aa078ad99475a11cef48703e67968721a">loadFromGeoJSON</a> (QString fileName={})</td></tr>
 <tr class="memdesc:aa078ad99475a11cef48703e67968721a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Read from file.  <br /></td></tr>
 <tr class="memitem:abc995a9abf9a943d6901c863f459c6d1" id="r_abc995a9abf9a943d6901c863f459c6d1"><td class="memItemLeft">Q_INVOKABLE bool&#160;</td><td class="memItemRight"><a class="el" href="#abc995a9abf9a943d6901c863f459c6d1">remove</a> (const <a class="el" href="classGeoMaps_1_1Waypoint.html">GeoMaps::Waypoint</a> &amp;waypoint)</td></tr>
@@ -169,7 +171,7 @@ Properties</h2></td></tr>
 </pre> </td></tr>
 </table>
 
-<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00076">76</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00078">78</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
 
 </div>
 </div>
@@ -198,7 +200,7 @@ Properties</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Creates a new waypoint library. </p>
-<p>This constructor creates a new <a class="el" href="classGeoMaps_1_1WaypointLibrary.html" title="Library of user-defined waypoints.">WaypointLibrary</a> instance. The library is loaded from a <a class="el" href="classGeoMaps_1_1GeoJSON.html" title="GeoJSON file support class.">GeoJSON</a> file whose name is found in the private member stdFileName.</p>
+<p>This constructor creates a new <a class="el" href="classGeoMaps_1_1WaypointLibrary.html" title="Library of user-defined waypoints.">WaypointLibrary</a> instance. The library is loaded from a <a class="el" href="classGeoMaps_1_1GeoJSON.html" title="GeoJSON file support class.">GeoJSON</a> file whose name is found in the private member stdFileName. If that file is damaged, the library contains the waypoints that could be read, a copy of the file is kept, and <a class="el" href="#aec1c93b3109544410d16db29754eba1c" title="Problem found when the library was loaded on construction.">loadError()</a> describes the problem.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">parent</td><td>The standard QObject parent </td></tr>
@@ -266,7 +268,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>True if an exact copy of the waypoint is found in the library </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00186">186</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00188">188</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
 
 </div>
 </div>
@@ -335,7 +337,7 @@ Properties</h2></td></tr>
 <p>Getter function for property with the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property <a class="el" href="classGeoMaps_1_1GeoJSON.html" title="GeoJSON file support class.">GeoJSON</a> </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00130">130</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00132">132</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
 
 </div>
 </div>
@@ -411,6 +413,36 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Human-readable error message, or an empty string on success </dd></dl>
+
+</div>
+</div>
+<a id="aec1c93b3109544410d16db29754eba1c" name="aec1c93b3109544410d16db29754eba1c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aec1c93b3109544410d16db29754eba1c">&#9670;&#160;</a></span>loadError()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">QString GeoMaps::WaypointLibrary::loadError </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Problem found when the library was loaded on construction. </p>
+<dl class="section return"><dt>Returns</dt><dd>Human-readable, translated description of the problem, or an empty string if there was none. The string may contain HTML entities. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00221">221</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
 
 </div>
 </div>
@@ -727,7 +759,7 @@ Properties</h2></td></tr>
 <p>Getter function for property with the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property waypoints </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00121">121</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00123">123</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
 
 </div>
 </div>
@@ -783,7 +815,7 @@ Properties</h2></td></tr>
 <p>List of waypoints. </p>
 <p>This property holds the list of waypoints, in alphabetical order. </p>
 
-<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00110">110</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00112">112</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
 
 </div>
 </div>
@@ -810,7 +842,7 @@ Properties</h2></td></tr>
 <p>List of waypoints. </p>
 <p>This property holds the list of waypoints, in alphabetical order </p>
 
-<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00104">104</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="WaypointLibrary_8h_source.html#l00106">106</a> of file <a class="el" href="WaypointLibrary_8h_source.html">WaypointLibrary.h</a>.</p>
 
 </div>
 </div>

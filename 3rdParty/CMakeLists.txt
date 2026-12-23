@@ -87,14 +87,21 @@ endif()
 # zlib, required by libzip
 #
 
-set(ZLIB_BUILD_EXAMPLES OFF)
-set(SKIP_INSTALL_ALL ON)
-add_subdirectory(zlib EXCLUDE_FROM_ALL)
+# On iOS, the Qt libraries are static and Qt has already looked for the zlib of the
+# system. Use that one, because the app must not contain two versions of zlib.
+if(NOT TARGET ZLIB::ZLIB)
+    set(ZLIB_BUILD_EXAMPLES OFF)
+    set(SKIP_INSTALL_ALL ON)
+    add_subdirectory(zlib EXCLUDE_FROM_ALL)
 
-# Let find_package(ZLIB) in libzip find the target above, not a library of the system
-add_library(ZLIB::ZLIB ALIAS zlibstatic)
-set(ZLIB_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/zlib" CACHE PATH "Path to the in-tree zlib headers" FORCE)
-set(ZLIB_LIBRARY zlibstatic CACHE STRING "In-tree zlib target" FORCE)
+    # Let find_package(ZLIB) in libzip find the target above, not a library of the
+    # system. These are normal variables, since Qt would see the cache as well. CMP0125
+    # makes the find commands respect them.
+    set(CMAKE_POLICY_DEFAULT_CMP0125 NEW)
+    add_library(ZLIB::ZLIB ALIAS zlibstatic)
+    set(ZLIB_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/zlib")
+    set(ZLIB_LIBRARY zlibstatic)
+endif()
 
 
 #

@@ -35,8 +35,12 @@ jobs:
       uses: actions/checkout@v7
       with:
         path: enroute
-        submodules: recursive
         fetch-depth: 0
+    # Not left to the checkout action, which would fetch the submodules with their
+    # history as well. That of MapLibre Native alone has more than 6 GB.
+    - name: Checkout submodules
+      run: |
+        git -C enroute submodule update --init --recursive --depth 1 --jobs 8
     - name: Read Qt version
       run: echo "QT_VERSION=$(cat enroute/.github/qt-version)" >> "$GITHUB_ENV"
     - name: Install Qt for Android arm64

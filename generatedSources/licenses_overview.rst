@@ -38,6 +38,8 @@
 - `libzip <https://libzip.org>`_. 3-clause BSD license.
 - `Linux Performance Events <https://www.kernel.org>`_. GNU General Public License v2.0 only with Linux Syscall Note.
 - `lunr.js <https://github.com/olivernn/lunr.js>`_. MIT License.
+- `MapLibre Native <https://github.com/maplibre/maplibre-native>`_. BSD 2-clause "Simplified" License.
+- `MapLibre Native Qt Bindings <https://github.com/maplibre/maplibre-native-qt>`_. BSD 2-clause "Simplified" License; GNU Lesser General Public License v3.0 only or GNU General Public License v2.0 or v3.0 only for the QtLocation plugin.
 - `Material Design Icons <https://github.com/google/material-design-icons>`_. Apache License.
 - `Material Sphinx Theme <https://github.com/bashtage/sphinx-material/>`_. MIT License.
 - MD4. Public Domain.

@@ -462,10 +462,6 @@ target_precompile_headers(${PROJECT_NAME}
     <QQmlEngine>
 )
 
-# MapLibre is built from source in 3rdParty/. Set up the geoservices + QML
-# plugins for this executable: makes the MapLibre QML module visible to qmllint
-# and copies the plugins next to the binary so the app runs from the build tree
-# without QML2_IMPORT_PATH / QT_PLUGIN_PATH.
 enroute_setup_maplibre_plugins(${PROJECT_NAME})
 
 # Install (the executable itself is installed by the shared rule near the end of this file)
@@ -646,10 +642,8 @@ qt_add_qml_module(${PROJECT_NAME}
     URI akaflieg_freiburg.enroute
     VERSION 1.0
     NO_RESOURCE_TARGET_PATH
-    # MapLibre is built from source in 3rdParty/; tell the QML tooling (qmlcachegen,
-    # qmllint) and androiddeployqt's qmlimportscanner where the "MapLibre" module
-    # lives. Without this, "import MapLibre" in FlightMap.qml cannot be resolved.
-    IMPORT_PATH ${MLN_QT_PLUGIN_BUILD_DIR}
+    # Where qmllint, qmlcachegen and androiddeployqt find the module MapLibre
+    IMPORT_PATH ${ENROUTE_MAPLIBRE_QML_DIR}
     DEPENDENCIES
     QtPositioning
     QtQuick
@@ -820,6 +814,15 @@ if ((CMAKE_SYSTEM_NAME STREQUAL "Darwin") OR (CMAKE_SYSTEM_NAME STREQUAL "Linux"
         BUNDLE  DESTINATION .
         RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
+endif()
+
+# QMapLibre used to be installed into the Qt kit. The deployment tools would find such an
+# old copy there and ship it, in addition to the one that is linked into the app. On
+# Android, every build is deployed.
+if ((QTDEPLOY OR ANDROID) AND EXISTS "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_QML}/MapLibre")
+    message(FATAL_ERROR
+        "The Qt kit ${QT6_INSTALL_PREFIX} contains an installed copy of QMapLibre, which would "
+        "end up in the deployed app. Remove it, see doc/maplibre.md.")
 endif()
 
 if ( QTDEPLOY )

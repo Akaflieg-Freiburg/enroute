@@ -135,6 +135,7 @@ Rectangle {
                     return Navigator.aircraft.verticalDistanceToString(talt)
                 }
                 font.weight: Font.Bold
+                font.family: Global.instrumentFontFamily
                 font.pixelSize: dummy.font.pixelSize*1.3
                 color: "white"
             }
@@ -145,6 +146,7 @@ Rectangle {
 
                 color: "white"
                 text: GlobalSettings.showAltitudeAGL ? "T.ALT AGL" : "T.ALT AMSL"
+                font.family: Global.instrumentFontFamily
                 font.pixelSize: dummy.font.pixelSize*0.9
             }
         }
@@ -171,6 +173,7 @@ Rectangle {
                     return "FL" + ("000" + Math.round(PositionProvider.pressureAltitude.toFeet()/100.0)).slice(-3)
                 }
                 font.weight: Font.Bold
+                font.family: Global.instrumentFontFamily
                 font.pixelSize: dummy.font.pixelSize*1.3
                 color: "white"
             }
@@ -181,6 +184,7 @@ Rectangle {
 
                 color: "white"
                 text: "P.ALT"
+                font.family: Global.instrumentFontFamily
                 font.pixelSize: dummy.font.pixelSize*0.9
 
             }
@@ -201,6 +205,7 @@ Rectangle {
 
                 text: Navigator.aircraft.horizontalSpeedToString( PositionProvider.positionInfo.groundSpeed() )
                 font.weight: Font.Bold
+                font.family: Global.instrumentFontFamily
                 font.pixelSize: dummy.font.pixelSize*1.3
                 color: "white"
             }
@@ -210,6 +215,7 @@ Rectangle {
 
                 text: "GS"
                 color: "white"
+                font.family: Global.instrumentFontFamily
                 font.pixelSize: dummy.font.pixelSize*0.9
             }
         }
@@ -233,6 +239,7 @@ Rectangle {
                 }
 
                 font.weight: Font.Bold
+                font.family: Global.instrumentFontFamily
                 font.pixelSize: dummy.font.pixelSize*1.3
                 color: "white"
             }
@@ -243,6 +250,7 @@ Rectangle {
 
                 text: "TT"
                 color: "white"
+                font.family: Global.instrumentFontFamily
                 font.pixelSize: dummy.font.pixelSize*0.9
             }
         }
@@ -262,6 +270,7 @@ Rectangle {
 
                 text: Clock.timeAsUTCString
                 font.weight: Font.Bold
+                font.family: Global.instrumentFontFamily
                 font.pixelSize: dummy.font.pixelSize*1.3
                 color: "white"
             } // Label
@@ -271,6 +280,7 @@ Rectangle {
 
                 text: "UTC"
                 color: "white"
+                font.family: Global.instrumentFontFamily
                 font.pixelSize: dummy.font.pixelSize*0.9
             }
         }

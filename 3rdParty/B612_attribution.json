@@ -1,0 +1,10 @@
+{
+    "Id": "b612",
+    "Name": "B612 Font Family",
+    "Description": "Highly legible font family, designed for use on aircraft cockpit screens",
+    "Homepage": "https://github.com/polarsys/b612",
+    "License": "SIL Open Font License 1.1",
+    "LicenseId": "OFL-1.1",
+    "LicenseFile": "B612/OFL.txt",
+    "Copyright": "Copyright 2012 The B612 Project Authors (https://github.com/polarsys/b612)"
+}

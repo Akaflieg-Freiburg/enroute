@@ -68,6 +68,14 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 # files into the source directory of QMapLibre.
 set(QT_QML_GENERATE_QMLLS_INI OFF)
 
+# Some of these projects ask for a CMake version before 3.10, about which CMake warns.
+# This variable raises the version. It requires CMake 4.0, older versions ignore it.
+set(CMAKE_POLICY_VERSION_MINIMUM 3.10)
+
+# On Android, find_package(Qt6) leaves OpenGL libraries here. The checks of libzip and
+# zlib for functions of the system must not use them.
+set(CMAKE_REQUIRED_LIBRARIES "")
+
 # These libraries do not expect the settings that enroute uses for its own targets.
 # QMapLibre turns AUTOMOC on where it needs it.
 set(CMAKE_AUTOMOC OFF)

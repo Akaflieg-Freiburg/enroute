@@ -818,11 +818,12 @@ endif()
 
 # QMapLibre used to be installed into the Qt kit. The deployment tools would find such an
 # old copy there and ship it, in addition to the one that is linked into the app. On
-# Android, every build is deployed.
-if ((QTDEPLOY OR ANDROID) AND EXISTS "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_QML}/MapLibre")
+# Android, every build is deployed. On iOS, the old headers and static libraries in the kit
+# could get mixed with the ones that are built here.
+if ((QTDEPLOY OR ANDROID OR IOS) AND EXISTS "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_QML}/MapLibre")
     message(FATAL_ERROR
-        "The Qt kit ${QT6_INSTALL_PREFIX} contains an installed copy of QMapLibre, which would "
-        "end up in the deployed app. Remove it, see doc/maplibre.md.")
+        "The Qt kit ${QT6_INSTALL_PREFIX} contains an installed copy of QMapLibre, which could "
+        "end up in the app. Remove it, see doc/maplibre.md.")
 endif()
 
 if ( QTDEPLOY )

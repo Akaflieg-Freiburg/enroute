@@ -40,10 +40,11 @@ commits that a branch contains.
 ## Old copies in the Qt kits
 
 Until December 2026, QMapLibre, libzip and zlib were installed into the Qt kits. Remove
-these copies. They do no harm in a development build, but `macdeployqt` and similar tools
-ship what they find in the kit, so that the app would contain a second, outdated
-QMapLibre. CMake therefore refuses to configure if it finds one, for Android and for
-builds with `QTDEPLOY=ON`.
+these copies. They do no harm in a development build on the desktop, but `macdeployqt` and
+similar tools ship what they find in the kit, so that the app would contain a second,
+outdated QMapLibre. On iOS, the old headers and static libraries could get mixed with the
+ones that are built with the app. CMake therefore refuses to configure if it finds an old
+QMapLibre, for Android, for iOS and for builds with `QTDEPLOY=ON`.
 
 The files are those that `enrouteDependencies` installed, listed in the files
 `build-*/install_manifest.txt` there. In the kit, they are
@@ -51,7 +52,7 @@ The files are those that `enrouteDependencies` installed, listed in the files
 - `lib/QMapLibre*`, `lib/libQMapLibre*`, `lib/cmake/QMapLibre`, `include/QMapLibre*`, `include/mbgl`
 - `plugins/geoservices/*qtgeoservices_maplibre*`, `qml/MapLibre`
 - `lib/libzip*`, `lib/cmake/libzip`, `lib/pkgconfig/libzip.pc`, `include/zip.h`, `include/zipconf.h`
-- on iOS also `plugins/geoservices/objects-*/qtgeoservices_maplibre_init`, `lib/libz.*`, `include/zlib.h`, `include/zconf.h`
+- on iOS also `plugins/geoservices/objects-*/qtgeoservices_maplibre_init`, `lib/libz.*`, `include/zlib.h`, `include/zconf.h`, `share/pkgconfig/zlib.pc`, `share/man/man3/zlib.3`
 
 ## Changing a patch, or adding one
 

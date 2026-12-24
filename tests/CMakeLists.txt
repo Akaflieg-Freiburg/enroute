@@ -88,3 +88,13 @@ qt_add_executable(tst_FlightRecorder
 target_include_directories(tst_FlightRecorder PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_FlightRecorder PRIVATE Qt6::Core Qt6::Positioning Qt6::Qml Qt6::Test)
 add_test(NAME FlightRecorder COMMAND tst_FlightRecorder)
+
+# Checks a patch that enroute carries for MapLibre Native, see doc/maplibre.md. Unlike
+# the tests above, this one links a library: QMapLibre, which contains MapLibre Native.
+# It uses internal headers of MapLibre Native, hence the include directories.
+qt_add_executable(tst_MapLibreLabels
+    tst_MapLibreLabels.cpp
+)
+target_include_directories(tst_MapLibreLabels SYSTEM PRIVATE $<TARGET_PROPERTY:mbgl-core,INCLUDE_DIRECTORIES>)
+target_link_libraries(tst_MapLibreLabels PRIVATE QMapLibre::Core Qt6::Core Qt6::Test)
+add_test(NAME MapLibreLabels COMMAND tst_MapLibreLabels)

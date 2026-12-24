@@ -26,12 +26,11 @@ Android version check in `Global.qml`, has been fixed since (`b0f014491`).
 
 ## Architecture findings
 
-Sixteen decisions are worth revisiting. The most important are the global
-service locator and the size of `GeoMapProvider`. Decision 1 is resolved.
+Fifteen decisions are worth revisiting. The most important are the global
+service locator and the size of `GeoMapProvider`.
 
 | # | Area | Current decision | Problem | Proposed change |
 | --- | --- | --- | --- | --- |
-| 1 | Security | Resolved: `PasswordDB` stored traffic receiver passwords in `trafficDataReceiverPasswordDB.dat` | Passwords in plain text, included in device backups | Done: support for receivers that require a password was removed, and the file is deleted (#709) |
 | 2 | Security | No checksum or signature for downloaded maps and aviation data | Tampering is undetected, especially with SSL checks off | SHA-256 per file in `maps.json`; a signature would need server changes |
 | 3 | Services | `GlobalObject`: 21 lazily created static singletons, ~380 calls in 78 files | Hidden dependencies; start-up order depends on first access; shutdown order implicit | Keep `GlobalObject` as the one place that wires services; pass dependencies via constructors, module by module |
 | 4 | Services | `GeoMapProvider` (~1,490 lines) loads data, caches, generates GeoJSON, runs the tile server, raster maps, terrain and searches | Every change touches one central class | Split into aviation data store, map style + tile server, terrain |

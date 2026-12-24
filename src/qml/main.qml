@@ -1214,25 +1214,6 @@ AppWindow {
         }
     }
 
-    Connections { // TrafficDataProvider
-        target: TrafficDataProvider
-
-        function onPasswordRequest(ssid) {
-            dialogLoader.active = false
-            dialogLoader.dialogArgs = ssid
-            dialogLoader.source = "dialogs/PasswordDialog.qml"
-            dialogLoader.active = true
-        }
-
-        function onPasswordStorageRequest(ssid, password) {
-            dialogLoader.active = false
-            dialogLoader.dialogArgs = ssid
-            dialogLoader.text = password
-            dialogLoader.source = "dialogs/PasswordStorageDialog.qml"
-            dialogLoader.active = true
-        }
-    }
-
     Connections { // PlatformAdaptor
         target: PlatformAdaptor
 

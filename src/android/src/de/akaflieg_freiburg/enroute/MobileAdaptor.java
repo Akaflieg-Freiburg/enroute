@@ -27,7 +27,6 @@ import android.graphics.Color;
 import android.net.NetworkInfo;
 import android.net.NetworkInfo.State;
 import android.net.Uri;
-import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.net.wifi.WifiManager.MulticastLock;
 import android.net.wifi.WifiManager.WifiLock;
@@ -437,20 +436,6 @@ public class MobileAdaptor extends de.akaflieg_freiburg.enroute.ShareActivity {
           WindowCompat.getInsetsController(window, window.getDecorView());
       controller.setAppearanceLightStatusBars(dark);
     });
-  }
-
-  /*
-   * Get the SSID of the current WIFI network, if any. Returns a string like "<unknown SSID>"
-   * otherwise
-   */
-  public static String getSSID() {
-
-    if (m_wifiManager == null) {
-      m_wifiManager = (WifiManager) m_instance.getSystemService(Context.WIFI_SERVICE);
-    }
-    WifiInfo wifiInfo = m_wifiManager.getConnectionInfo();
-    return wifiInfo.getSSID();
-
   }
 
   /*

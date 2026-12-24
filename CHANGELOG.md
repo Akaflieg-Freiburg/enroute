@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Removed
+
+- The app no longer connects to traffic receivers that require a password in
+  addition to the Wi-Fi password. Receivers that ask for a password, but
+  deliver data without one, continue to work. Passwords that were stored by
+  earlier versions are deleted. (#709)
+
+
 ## [3.5.18] - 2026-12-20
 
 ### Added

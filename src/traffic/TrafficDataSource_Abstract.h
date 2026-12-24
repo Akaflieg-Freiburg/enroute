@@ -349,26 +349,6 @@ signals:
      */
     void factorWithPosition(const Traffic::TrafficFactorData_WithPosition& factor);
 
-    /*! \brief Password request
-     *
-     *  This signal is emitted whenever the traffic receiver asks for a
-     *  password. Note that this is not the WiFi-Password.
-     *
-     *  @param SSID Name of the WiFi network that is currently in use.
-     */
-    void passwordRequest(const QString& SSID);
-
-    /*! \brief Password storage request
-     *
-     *  This signal is emitted whenever the traffic receiver has successfully
-     *  connected using a password that was not yet in the database.
-     *
-     *  @param SSID Name of the WiFi network that is in use.
-     *
-     *  @param password The password that was used to connect.
-     */
-    void passwordStorageRequest(const QString& SSID, const QString& password);
-
     /*! \brief Notifier signal
      *
      *  @param newReceivingHeartbeat New value of the receivingHeartbeat property
@@ -430,20 +410,6 @@ public slots:
      *  traffic receiver.
      */
     virtual void disconnectFromTrafficReceiver() = 0;
-
-    /*! \brief Set password
-     *
-     *  If the implementation of the traffic data source supports passwords,
-     *  this method checks if the traffic data source is waiting for a password
-     *  with key SSID. If so, it will send the password to the traffic data
-     *  receiver. If the implementation of the traffic data source does not
-     *  support passwords, this method does nothing.
-     */
-    virtual void setPassword(const QString& SSID, const QString& password)
-    {
-        Q_UNUSED(SSID)
-        Q_UNUSED(password)
-    }
 
 protected:
     /*! \brief Process APRS-IS data

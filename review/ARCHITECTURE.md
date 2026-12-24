@@ -26,12 +26,12 @@ Android version check in `Global.qml`, has been fixed since (`b0f014491`).
 
 ## Architecture findings
 
-Sixteen decisions are worth revisiting. The most important are the plain-text
-password storage, the global service locator and the size of `GeoMapProvider`.
+Sixteen decisions are worth revisiting. The most important are the global
+service locator and the size of `GeoMapProvider`. Decision 1 is resolved.
 
 | # | Area | Current decision | Problem | Proposed change |
 | --- | --- | --- | --- | --- |
-| 1 | Security | `PasswordDB` stores traffic receiver Wi-Fi passwords in `trafficDataReceiverPasswordDB.dat` via `QDataStream` | Passwords in plain text, included in device backups | Keychain (Apple), Keystore (Android); QtKeychain for desktop would be a new dependency |
+| 1 | Security | Resolved: `PasswordDB` stored traffic receiver passwords in `trafficDataReceiverPasswordDB.dat` | Passwords in plain text, included in device backups | Done: support for receivers that require a password was removed, and the file is deleted (#709) |
 | 2 | Security | No checksum or signature for downloaded maps and aviation data | Tampering is undetected, especially with SSL checks off | SHA-256 per file in `maps.json`; a signature would need server changes |
 | 3 | Services | `GlobalObject`: 21 lazily created static singletons, ~380 calls in 78 files | Hidden dependencies; start-up order depends on first access; shutdown order implicit | Keep `GlobalObject` as the one place that wires services; pass dependencies via constructors, module by module |
 | 4 | Services | `GeoMapProvider` (~1,490 lines) loads data, caches, generates GeoJSON, runs the tile server, raster maps, terrain and searches | Every change touches one central class | Split into aviation data store, map style + tile server, terrain |
@@ -115,7 +115,7 @@ means looking in several places.
 | --- | --- | --- |
 | QML sorted by kind, not by feature | All 87 QML files in `src/qml/`, split into `items/` (46), `pages/` (22), `dialogs/` (18) | The traffic UI (`Traffic.qml`, `TrafficLabel.qml`, `TrafficReceiver.qml`, `ConnectionManager.qml`, `AddBTDeviceDialog.qml`) is spread over three directories and far from `traffic/`. `items/` mixes reusable controls (`FilterField`, `DecoratedListView`) with whole map screens (`MFM`, `FlightMap`, 1,000 lines each). Whether a file is a page or a dialog says little about what it belongs to. |
 | Loose files in `src/` | `main.cpp`, `GlobalObject`, `GlobalSettings`, `Librarian`, `DemoRunner`, `Sensors`, `FileLibraryModel` | No home for app wiring, settings and test helpers; `Sensors` belongs to positioning |
-| Large flat directories | `traffic/` 52 files, `platform/` 30, `fileFormats/` 28 | In `traffic/`, data sources (9 transports), parsers (finding 5), receiver connection and scanning, databases (`FlarmnetDB`, `TransponderDB`, `PasswordDB`) and traffic objects sit side by side |
+| Large flat directories | `traffic/` 52 files, `platform/` 30, `fileFormats/` 28 | In `traffic/`, data sources (9 transports), parsers (finding 5), receiver connection and scanning, databases (`FlarmnetDB`, `TransponderDB`) and traffic objects sit side by side |
 | Unclear boundaries | `geomaps/` (data, tile server, waypoints, VAC), `flightMap/` (only map styles and sprites), `ui/` (proxy models and two Quick items) | `flightMap/` sounds like the map code but holds resources; `ui/` holds models that belong to their features |
 | Platform code split | Resources in `android/`, `ios/`, `macos/`; the matching C++ in `platform/` as `*_Android`, `*_iOS`, … | A platform change touches two places |
 
@@ -187,7 +187,6 @@ formats, maps and caches are better kept as files.
 | Derived caches | `aviationData.json`, `notam.dat`, `weather.dat` | 9 MB | Keep as files with an explicit format version instead of `GIT_COMMIT` |
 | Structured user data | `waypoint library.geojson`, `VAC.data`, `connectionInfos.data`, read NOTAM markings | small | Move into `userdata.db` |
 | Exchange formats | `flight routes/*.geojson`, `aircraft/*.json`, `tracks/*.igc`, `VAC/*.webp` | small | Keep as files, optionally indexed in `userdata.db` |
-| Secrets | `trafficDataReceiverPasswordDB.dat` | small | OS password store, not SQLite |
 | Flight log (work in progress) | `userdata.db` | small | Already SQLite |
 
 **Why SQLite for structured user data:** transactions, changes to single rows
@@ -240,7 +239,6 @@ don't get faster; they are listed in the last column.
 | Internal library, CMake cleanup, test setup (14) | 2–3 d | 0.5–1 d | CI on all 5 platforms |
 | Format versions for binary files (10) | 1–2 d | 2–4 h | Update test with old data |
 | SSL per server/session + checksums (2) | 2–5 d | 1–2 d | Server side for `maps.json` |
-| Passwords in the OS password store (1) | 1 week | 1–2 d | Testing on iOS, Android, macOS |
 | SQLite for structured user data, incl. import | 1–2 weeks | 2–4 d | Migration tests with real old installations |
 | Separate traffic parsers (5) | 1 week | 1–2 d | Tests with real receivers or recorded logs |
 | Result type instead of translated error strings (8) | 1–2 weeks | 2–4 d | Review |
@@ -266,7 +264,7 @@ help more than tooling.
 2. Measure battery drain in a simulated flight; if confirmed, lower the render
    rate in flight (P1, P2).
 3. Internal library (14), then unit tests for pure logic beyond the flight log.
-4. Passwords in the OS password store (1) and download checksums (2).
+4. Download checksums (2).
 5. Format versions (10), then structured user data into `userdata.db`.
 6. Settings (7), network layer (9) and error type (8) alongside the tests.
 7. Incrementally: `GlobalObject` (3), `GeoMapProvider` (4), traffic parsers (5),
@@ -279,7 +277,6 @@ help more than tooling.
 - Is the direction (library + Qt Test, constructor injection, SQLite for
   structured user data) acceptable?
 - May real NOTAM, METAR and receiver data be checked in as public test data?
-- Is a new dependency (QtKeychain) acceptable for desktop password storage?
 - Can the data server publish checksums, and later vector tiles?
 - Should the directories be organised by feature, with C++ and QML together?
 - Which naming conventions should apply (abstract classes, underscores,

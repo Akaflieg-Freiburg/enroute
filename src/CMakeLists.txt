@@ -142,7 +142,6 @@ set(SOURCES
     traffic/ConnectionScanner_Bluetooth.h
     traffic/ConnectionScanner_SerialPort.h
     traffic/FlarmnetDB.h
-    traffic/PasswordDB.h
     traffic/TrafficDataSource_Abstract.h
     traffic/TrafficDataSource_AbstractSocket.h
     traffic/TrafficDataSource_BluetoothClassic.h
@@ -261,7 +260,6 @@ set(SOURCES
     traffic/ConnectionScanner_Bluetooth.cpp
     traffic/ConnectionScanner_SerialPort.cpp
     traffic/FlarmnetDB.cpp
-    traffic/PasswordDB.cpp
     traffic/TrafficDataSource_Abstract.cpp
     traffic/TrafficDataSource_Abstract_FLARM.cpp
     traffic/TrafficDataSource_Abstract_GDL90.cpp
@@ -663,8 +661,6 @@ qt_add_qml_module(${PROJECT_NAME}
     qml/dialogs/LongTextDialogMD.qml
     qml/dialogs/MetarTafDialog.qml
     qml/dialogs/NotamListDialog.qml
-    qml/dialogs/PasswordDialog.qml
-    qml/dialogs/PasswordStorageDialog.qml
     qml/dialogs/PrivacyWarning.qml
     qml/dialogs/RenameVACDialog.qml
     qml/dialogs/WaypointDescription.qml

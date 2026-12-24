@@ -22,23 +22,19 @@ import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Templates as T
 
-// Loader for dialogs that take their title, text or arguments from the
-// loader. The instance lives in main.qml and is reachable everywhere as
+// Loader for dialogs that take their title or text from the loader. The
+// instance lives in main.qml and is reachable everywhere as
 // Global.textDialogLoader.
 Loader {
     id: loader
 
     property string title
     property string text
-    property var dialogArgs: undefined
 
     onLoaded: {
         var dialog = item as T.Popup
         dialog.anchors.centerIn = Overlay.overlay
         dialog.modal = true
-        if (dialogArgs && item.hasOwnProperty('dialogArgs')) {
-            item.dialogArgs = dialogArgs // qmllint disable missing-property
-        }
         dialog.open()
     }
 }

@@ -128,8 +128,6 @@ Static Public Member Functions</h2></td></tr>
 <tr class="memdesc:a8df42e3160bee431602e14e9b605ffa8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Pointer to appplication-wide static <a class="el" href="classNavigation_1_1Clock.html" title="This extremely simple class give accss to time and offers a few time-related functions.">Navigation::Clock</a> instance.  <br /></td></tr>
 <tr class="memitem:a6e6835796fd3ab2f304c96272f50054c" id="r_a6e6835796fd3ab2f304c96272f50054c"><td class="memItemLeft">static Q_INVOKABLE <a class="el" href="classNavigation_1_1Navigator.html">Navigation::Navigator</a> *&#160;</td><td class="memItemRight"><a class="el" href="#a6e6835796fd3ab2f304c96272f50054c">navigator</a> ()</td></tr>
 <tr class="memdesc:a6e6835796fd3ab2f304c96272f50054c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Pointer to appplication-wide static <a class="el" href="classNavigation_1_1Navigator.html" title="Main hub for navigation data.">Navigation::Navigator</a> instance.  <br /></td></tr>
-<tr class="memitem:a0ac7c3ccb518e122c8565e40c1fb8cdb" id="r_a0ac7c3ccb518e122c8565e40c1fb8cdb"><td class="memItemLeft">static Q_INVOKABLE <a class="el" href="classTraffic_1_1PasswordDB.html">Traffic::PasswordDB</a> *&#160;</td><td class="memItemRight"><a class="el" href="#a0ac7c3ccb518e122c8565e40c1fb8cdb">passwordDB</a> ()</td></tr>
-<tr class="memdesc:a0ac7c3ccb518e122c8565e40c1fb8cdb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Pointer to appplication-wide static PasswordDB instance.  <br /></td></tr>
 <tr class="memitem:a7837aeb4bcabe6542db1bccdab5ebd59" id="r_a7837aeb4bcabe6542db1bccdab5ebd59"><td class="memItemLeft">static Q_INVOKABLE <a class="el" href="classPositioning_1_1PositionProvider.html">Positioning::PositionProvider</a> *&#160;</td><td class="memItemRight"><a class="el" href="#a7837aeb4bcabe6542db1bccdab5ebd59">positionProvider</a> ()</td></tr>
 <tr class="memdesc:a7837aeb4bcabe6542db1bccdab5ebd59"><td class="mdescLeft">&#160;</td><td class="mdescRight">Pointer to appplication-wide static PositionProvider instance.  <br /></td></tr>
 <tr class="memitem:ae068cf2680dc46a9a8d084ce246055d9" id="r_ae068cf2680dc46a9a8d084ce246055d9"><td class="memItemLeft">static Q_INVOKABLE <a class="el" href="classNOTAM_1_1NOTAMProvider.html">NOTAM::NOTAMProvider</a> *&#160;</td><td class="memItemRight"><a class="el" href="#ae068cf2680dc46a9a8d084ce246055d9">notamProvider</a> ()</td></tr>
@@ -160,7 +158,7 @@ Protected Member Functions</h2></td></tr>
 <p>Objects that inherit from this class MUST NOT call any of the static methods from their constructors. Instead, the method <a class="el" href="#ad89d4b5b146c91f65f282572629c2f5f" title="Non-constructor initialization.">deferredInitialization()</a> can be used, which is called immediately after the constructor returns.</p>
 <p>The methods in this class are reentrant, but not thread safe. </p>
 
-<p class="definition">Definition at line <a class="el" href="GlobalObject_8h_source.html#l00111">111</a> of file <a class="el" href="GlobalObject_8h_source.html">GlobalObject.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="GlobalObject_8h_source.html#l00110">110</a> of file <a class="el" href="GlobalObject_8h_source.html">GlobalObject.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="ac8dfa53c492975de42fa7972e77abbc1" name="ac8dfa53c492975de42fa7972e77abbc1"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ac8dfa53c492975de42fa7972e77abbc1">&#9670;&#160;</a></span>GlobalObject()</h2>
@@ -365,7 +363,7 @@ Protected Member Functions</h2></td></tr>
 
 <p>Reimplemented in <a class="el" href="classDataManagement_1_1DataManager.html#a32d353064fd94a0af5173e4951a241e7">DataManagement::DataManager</a>, <a class="el" href="classFlightlog_1_1FlightLog.html#a93a6933a82586acc7a33f0ea1608d397">Flightlog::FlightLog</a>, <a class="el" href="classGeoMaps_1_1GeoMapProvider.html#ad2b0640861db6e1383da6a0461e9936c">GeoMaps::GeoMapProvider</a>, <a class="el" href="classNavigation_1_1Navigator.html#a9f95457f009e0c581a3703b69f04b63d">Navigation::Navigator</a>, <a class="el" href="classNOTAM_1_1NOTAMProvider.html#a87d1a31e0308d7261ce48e2910638040">NOTAM::NOTAMProvider</a>, <a class="el" href="classNotifications_1_1NotificationManager.html#a491ee0154d491a2a6ec072f4bee87f72">Notifications::NotificationManager</a>, <a class="el" href="classPlatform_1_1FileExchange.html#a83d1fff8813619e716d518cc42956d9a">Platform::FileExchange</a>, <a class="el" href="classPlatform_1_1FileExchange.html#a83d1fff8813619e716d518cc42956d9a">Platform::FileExchange</a>, <a class="el" href="classPlatform_1_1FileExchange.html#aa02f3bc70cc1e4e1f2de22ee63ad919a">Platform::FileExchange</a>, <a class="el" href="classPlatform_1_1FileExchange.html#aa02f3bc70cc1e4e1f2de22ee63ad919a">Platform::FileExchange</a>, <a class="el" href="classPlatform_1_1PlatformAdaptor.html#a0a762312201deb36e9ff3c458e7ff696">Platform::PlatformAdaptor</a>, and <a class="el" href="classSensors.html#a07b172fffe0efe4f670e247eba8182c9">Sensors</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="GlobalObject_8h_source.html#l00300">300</a> of file <a class="el" href="GlobalObject_8h_source.html">GlobalObject.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="GlobalObject_8h_source.html#l00293">293</a> of file <a class="el" href="GlobalObject_8h_source.html">GlobalObject.h</a>.</p>
 
 </div>
 </div>
@@ -673,34 +671,6 @@ Protected Member Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Pointer to appplication-wide static notification manager instance. </p>
-<dl class="section return"><dt>Returns</dt><dd>Pointer to appplication-wide static instance. </dd></dl>
-
-</div>
-</div>
-<a id="a0ac7c3ccb518e122c8565e40c1fb8cdb" name="a0ac7c3ccb518e122c8565e40c1fb8cdb"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0ac7c3ccb518e122c8565e40c1fb8cdb">&#9670;&#160;</a></span>passwordDB()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">Q_INVOKABLE <a class="el" href="classTraffic_1_1PasswordDB.html">Traffic::PasswordDB</a> * GlobalObject::passwordDB </td>
-          <td>(</td>
-          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Pointer to appplication-wide static PasswordDB instance. </p>
 <dl class="section return"><dt>Returns</dt><dd>Pointer to appplication-wide static instance. </dd></dl>
 
 </div>

@@ -81,8 +81,6 @@ Public Slots</h2></td></tr>
 <tr class="memdesc:a8a2aa6ad47cb97a7e78aabbe32dbc521"><td class="mdescLeft">&#160;</td><td class="mdescRight">Start attempt to connect to traffic receiver.  <br /></td></tr>
 <tr class="memitem:ac9544cf2977ec2df572e9c31ce11dd36" id="r_ac9544cf2977ec2df572e9c31ce11dd36"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ac9544cf2977ec2df572e9c31ce11dd36">disconnectFromTrafficReceiver</a> ()</td></tr>
 <tr class="memdesc:ac9544cf2977ec2df572e9c31ce11dd36"><td class="mdescLeft">&#160;</td><td class="mdescRight">Disconnect from traffic receiver.  <br /></td></tr>
-<tr class="memitem:ac2537ea79f8edb450e5a2ccd5fbb7f50" id="r_ac2537ea79f8edb450e5a2ccd5fbb7f50"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ac2537ea79f8edb450e5a2ccd5fbb7f50">setPassword</a> (const QString &amp;SSID, const QString &amp;password)</td></tr>
-<tr class="memdesc:ac2537ea79f8edb450e5a2ccd5fbb7f50"><td class="mdescLeft">&#160;</td><td class="mdescRight">Send password to the traffic data sources.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-signals" class="groupheader"><a id="signals" name="signals"></a>
 Signals</h2></td></tr>
@@ -92,10 +90,6 @@ void&#160;</td><td class="memItemRight"><b>connectionInfosChanged</b> ()</td></t
 <tr class="memitem:aab715eee07094f5975046fa8ba1d5880" id="r_aab715eee07094f5975046fa8ba1d5880"><td class="memItemLeft"><a id="aab715eee07094f5975046fa8ba1d5880" name="aab715eee07094f5975046fa8ba1d5880"></a>
 void&#160;</td><td class="memItemRight"><b>dataSourcesChanged</b> ()</td></tr>
 <tr class="memdesc:aab715eee07094f5975046fa8ba1d5880"><td class="mdescLeft">&#160;</td><td class="mdescRight">Notifier signal. <br /></td></tr>
-<tr class="memitem:a37ead3c2f91a5ac7da2a69a69909b2ec" id="r_a37ead3c2f91a5ac7da2a69a69909b2ec"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a37ead3c2f91a5ac7da2a69a69909b2ec">passwordRequest</a> (const QString &amp;SSID)</td></tr>
-<tr class="memdesc:a37ead3c2f91a5ac7da2a69a69909b2ec"><td class="mdescLeft">&#160;</td><td class="mdescRight">Password request.  <br /></td></tr>
-<tr class="memitem:a349d33b1efe2d10fcc86fc92e4776f6b" id="r_a349d33b1efe2d10fcc86fc92e4776f6b"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a349d33b1efe2d10fcc86fc92e4776f6b">passwordStorageRequest</a> (const QString &amp;SSID, const QString &amp;password)</td></tr>
-<tr class="memdesc:a349d33b1efe2d10fcc86fc92e4776f6b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Password storage request.  <br /></td></tr>
 <tr class="memitem:a8796a7dbddef7fc552eaa22bc59da504" id="r_a8796a7dbddef7fc552eaa22bc59da504"><td class="memItemLeft"><a id="a8796a7dbddef7fc552eaa22bc59da504" name="a8796a7dbddef7fc552eaa22bc59da504"></a>
 void&#160;</td><td class="memItemRight"><b>receivingHeartbeatChanged</b> ()</td></tr>
 <tr class="memdesc:a8796a7dbddef7fc552eaa22bc59da504"><td class="mdescLeft">&#160;</td><td class="mdescRight">Notifier signal. <br /></td></tr>
@@ -770,79 +764,6 @@ Properties</h2></td></tr>
 
 </div>
 </div>
-<a id="a37ead3c2f91a5ac7da2a69a69909b2ec" name="a37ead3c2f91a5ac7da2a69a69909b2ec"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a37ead3c2f91a5ac7da2a69a69909b2ec">&#9670;&#160;</a></span>passwordRequest</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void Traffic::TrafficDataProvider::passwordRequest </td>
-          <td>(</td>
-          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>SSID</em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Password request. </p>
-<p>This signal is emitted whenever one of the traffic data sources asks for a password. Note that this is not the WiFi-Password.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">SSID</td><td>Name of the WiFi network that is currently in use. </td></tr>
-  </table>
-  </dd>
-</dl>
-
-</div>
-</div>
-<a id="a349d33b1efe2d10fcc86fc92e4776f6b" name="a349d33b1efe2d10fcc86fc92e4776f6b"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a349d33b1efe2d10fcc86fc92e4776f6b">&#9670;&#160;</a></span>passwordStorageRequest</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void Traffic::TrafficDataProvider::passwordStorageRequest </td>
-          <td>(</td>
-          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>SSID</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>password</em></span>&#160;)</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Password storage request. </p>
-<p>This signal is emitted whenever one of the traffic data sources has verified a password that was not yet in the database. The GUI should connect to this signal and open a "Store Password …?" dialog.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">SSID</td><td>Name of the WiFi network that is currently in use.</td></tr>
-    <tr><td class="paramname">password</td><td>Password that has been verified. </td></tr>
-  </table>
-  </dd>
-</dl>
-
-</div>
-</div>
 <a id="a75d9f60c4cd5e92be1e72b7e4e412a8c" name="a75d9f60c4cd5e92be1e72b7e4e412a8c"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a75d9f60c4cd5e92be1e72b7e4e412a8c">&#9670;&#160;</a></span>positionInfo()</h2>
 
@@ -953,45 +874,6 @@ Properties</h2></td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">source</td><td>New TrafficDataSource that is to be removed. </td></tr>
-  </table>
-  </dd>
-</dl>
-
-</div>
-</div>
-<a id="ac2537ea79f8edb450e5a2ccd5fbb7f50" name="ac2537ea79f8edb450e5a2ccd5fbb7f50"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac2537ea79f8edb450e5a2ccd5fbb7f50">&#9670;&#160;</a></span>setPassword</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void Traffic::TrafficDataProvider::setPassword </td>
-          <td>(</td>
-          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>SSID</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>password</em></span>&#160;)</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel slot">slot</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Send password to the traffic data sources. </p>
-<p>This method will send a password/ssid combination to all traffic data source. If a source is waiting for a password with the given SSID, then it will send the password to the traffic data receiver.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">SSID</td><td>Network where the receiver should be connected</td></tr>
-    <tr><td class="paramname">password</td><td>Password that is sent to the receiver </td></tr>
   </table>
   </dd>
 </dl>

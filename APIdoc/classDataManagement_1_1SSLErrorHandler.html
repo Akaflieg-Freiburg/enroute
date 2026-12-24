@@ -150,7 +150,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Handles SSL error. </p>
-<p>This class watches for SSL errors that are reported by the global QNetworkAccessManager instance. Depending on the settings, errors are either ignored or reported via the SSLError() signal. </p>
+<p>This class watches for SSL errors that are reported by the global QNetworkAccessManager instance and reports them via the <a class="el" href="#a2a03504e9d71ac59b179adceabe8fae7" title="Notification signal for the property with the same name.">sslError()</a> signal. Errors are never ignored: the affected connections are aborted. </p>
 
 <p class="definition">Definition at line <a class="el" href="SSLErrorHandler_8h_source.html#l00039">39</a> of file <a class="el" href="SSLErrorHandler_8h_source.html">SSLErrorHandler.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>

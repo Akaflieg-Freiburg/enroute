@@ -3,6 +3,7 @@
 - `AndroidX libraries <https://developer.android.com/jetpack/androidx>`_. Apache License 2.0.
 - `Anti-aliasing rasterizer from FreeType 2 <http://www.freetype.org>`_. Freetype Project License or GNU General Public License v2.0 only.
 - `Apache Tika MimeType Definitions <https://github.com/apache/tika/tree/main/tika-core/src/main/resources/org/apache/tika/mime>`_. Apache License 2.0.
+- `B612 Font Family <https://github.com/polarsys/b612>`_. SIL Open Font License 1.1.
 - `BLAKE2 (reference implementation) <https://blake2.net/>`_. Creative Commons Zero v1.0 Universal or Apache License 2.0.
 - `BlueZ <https://git.kernel.org/pub/scm/bluetooth/bluez.git/>`_. GNU General Public License v2.0 only (This does not force user code to be GPL'ed. For more info see details.).
 - `Catch2 <https://github.com/catchorg/Catch2>`_. Boost Software License 1.0.

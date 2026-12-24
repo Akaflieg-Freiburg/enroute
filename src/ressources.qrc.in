@@ -4,6 +4,12 @@
         <file alias="qtquickcontrols2.conf">${CMAKE_CURRENT_SOURCE_DIR}/qtquickcontrols2.conf</file>
     </qresource>
 
+    <!-- Fonts -->
+    <qresource prefix="fonts">
+        <file alias="B612-Bold.ttf">${CMAKE_SOURCE_DIR}/3rdParty/B612/B612-Bold.ttf</file>
+        <file alias="B612-Regular.ttf">${CMAKE_SOURCE_DIR}/3rdParty/B612/B612-Regular.ttf</file>
+    </qresource>
+
     <!-- Text -->
     <qresource>
         <file alias="license_overview.html">${CMAKE_SOURCE_DIR}/generatedSources/licenses_overview.html</file>

@@ -77,6 +77,10 @@ public:
      * GeoJSON file specification is found
      * [here](https://github.com/Akaflieg-Freiburg/enrouteServer/blob/main/docs/formats/geojson.md).
      *
+     * The elevation is taken from the property ELE. If there is no such
+     * property, the optional third element of the coordinates is used, as
+     * specified in RFC 7946, and stored as the property ELE.
+     *
      * @param geoJSONObject GeoJSON Object that describes the waypoint
      */
     explicit Waypoint(const QJsonObject& geoJSONObject);

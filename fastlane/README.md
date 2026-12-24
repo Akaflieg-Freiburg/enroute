@@ -29,6 +29,14 @@ Build Linux Binary
 
 Create GitHub Release, using SSH authentication
 
+### websiteScreenshots
+
+```sh
+[bundle exec] fastlane websiteScreenshots
+```
+
+Update the screenshots on the web site, if they have changed (dry_run:true to only check)
+
 ### flathubRelease
 
 ```sh

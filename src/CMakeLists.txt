@@ -108,13 +108,16 @@ set(SOURCES
     navigation/FlightRoute.h
     flightlog/Flight.h
     flightlog/FlightDetector.h
-    flightlog/AirplaneFlightDetector.h
+    flightlog/FlightEdit.h
+    flightlog/FlightEditor.h
     flightlog/FlightLog.h
+    flightlog/FlightLogBackground.h
     flightlog/FlightLogExportForeFlight.h
     flightlog/FlightLogExportJSON.h
     flightlog/FlightLogModel.h
     flightlog/FlightLogStorage.h
     flightlog/FlightRecorder.h
+    flightlog/FlightSession.h
     flightlog/FlightTrack.h
     navigation/Leg.h
     navigation/Navigator.h
@@ -140,7 +143,6 @@ set(SOURCES
     traffic/ConnectionScanner_Bluetooth.h
     traffic/ConnectionScanner_SerialPort.h
     traffic/FlarmnetDB.h
-    traffic/PasswordDB.h
     traffic/TrafficDataSource_Abstract.h
     traffic/TrafficDataSource_AbstractSocket.h
     traffic/TrafficDataSource_BluetoothClassic.h
@@ -222,13 +224,17 @@ set(SOURCES
     navigation/BaroCache.cpp
     navigation/Clock.cpp
     flightlog/Flight.cpp
-    flightlog/AirplaneFlightDetector.cpp
+    flightlog/FlightDetector.cpp
+    flightlog/FlightEdit.cpp
+    flightlog/FlightEditor.cpp
     flightlog/FlightLog.cpp
+    flightlog/FlightLogBackground.cpp
     flightlog/FlightLogExportForeFlight.cpp
     flightlog/FlightLogExportJSON.cpp
     flightlog/FlightLogModel.cpp
     flightlog/FlightLogStorage.cpp
     flightlog/FlightRecorder.cpp
+    flightlog/FlightSession.cpp
     navigation/FlightRoute.cpp
     navigation/FlightRoute_FPL.cpp
     navigation/FlightRoute_GPX.cpp
@@ -255,7 +261,6 @@ set(SOURCES
     traffic/ConnectionScanner_Bluetooth.cpp
     traffic/ConnectionScanner_SerialPort.cpp
     traffic/FlarmnetDB.cpp
-    traffic/PasswordDB.cpp
     traffic/TrafficDataSource_Abstract.cpp
     traffic/TrafficDataSource_Abstract_FLARM.cpp
     traffic/TrafficDataSource_Abstract_GDL90.cpp
@@ -394,7 +399,7 @@ if(ANDROID)
         Qt6::WebView
     )
     add_android_openssl_libraries(${PROJECT_NAME})
-    qmaplibre_location_setup_plugins(${PROJECT_NAME})
+    enroute_setup_maplibre_plugins(${PROJECT_NAME})
     set_target_properties(${PROJECT_NAME} PROPERTIES
         QT_ANDROID_PACKAGE_NAME "de.akaflieg_freiburg.enroute"
         QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_BINARY_DIR}/android"
@@ -456,6 +461,8 @@ target_precompile_headers(${PROJECT_NAME}
     <QQmlEngine>
 )
 
+enroute_setup_maplibre_plugins(${PROJECT_NAME})
+
 # Install (the executable itself is installed by the shared rule near the end of this file)
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/3rdParty/enrouteManual DESTINATION ${CMAKE_INSTALL_DOCDIR} PATTERN ".git*" EXCLUDE)
 endif()
@@ -466,8 +473,6 @@ endif()
 #
 
 if (CMAKE_SYSTEM_NAME STREQUAL "Darwin")
-    set(CMAKE_OSX_DEPLOYMENT_TARGET "14.0")
-    message("CMAKE_OSX_DEPLOYMENT_TARGET: ${CMAKE_OSX_DEPLOYMENT_TARGET}")
     set(app_icon_macos "${CMAKE_CURRENT_SOURCE_DIR}/macos/enroute.icns")
     set_source_files_properties(${app_icon_macos} PROPERTIES
         MACOSX_PACKAGE_LOCATION "Resources")
@@ -515,6 +520,7 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Darwin")
         Qt6::WebView
         Qt6::Widgets
     )
+    enroute_setup_maplibre_plugins(${PROJECT_NAME})
 endif()
 
 
@@ -565,10 +571,14 @@ if (IOS)
         XCODE_GENERATE_SCHEME ON
         XCODE_SCHEME_LAUNCH_CONFIGURATION "Release"
         MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_BINARY_DIR}/ios/Info.plist"
+        # Extended virtual addressing: on devices with at most 3 GB of RAM, iOS gives an
+        # app only about 3.4 GB of address space, which the GL driver ran out of (issue
+        # #703). The entitlement raises it to about 53 GB.
+        XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS "${CMAKE_CURRENT_SOURCE_DIR}/ios/enroute.entitlements"
     )
     set_source_files_properties(
         PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
-    qmaplibre_location_setup_plugins(${PROJECT_NAME})
+    enroute_setup_maplibre_plugins(${PROJECT_NAME})
     target_include_directories(${PROJECT_NAME}
         PRIVATE
         ios/mapLibreDependencies
@@ -631,10 +641,13 @@ qt_add_qml_module(${PROJECT_NAME}
     URI akaflieg_freiburg.enroute
     VERSION 1.0
     NO_RESOURCE_TARGET_PATH
+    # Where qmllint, qmlcachegen and androiddeployqt find the module MapLibre
+    IMPORT_PATH ${ENROUTE_MAPLIBRE_QML_DIR}
     DEPENDENCIES
     QtPositioning
     QtQuick
     QtTextToSpeech
+    MapLibre
     QML_FILES
     qml/main.qml
     qml/dialogs/AddBTDeviceDialog.qml
@@ -647,11 +660,8 @@ qt_add_qml_module(${PROJECT_NAME}
     qml/dialogs/ErrorDialog.qml
     qml/dialogs/FirstRunDialog.qml
     qml/dialogs/FlightRouteSaveDialog.qml
-    qml/dialogs/LongTextDialogMD.qml
     qml/dialogs/MetarTafDialog.qml
     qml/dialogs/NotamListDialog.qml
-    qml/dialogs/PasswordDialog.qml
-    qml/dialogs/PasswordStorageDialog.qml
     qml/dialogs/PrivacyWarning.qml
     qml/dialogs/RenameVACDialog.qml
     qml/dialogs/WaypointDescription.qml
@@ -666,6 +676,7 @@ qt_add_qml_module(${PROJECT_NAME}
     qml/items/DegreeInput.qml
     qml/items/DialogLoader.qml
     qml/items/ElevationInput.qml
+    qml/items/ExportFormatMenu.qml
     qml/items/FilterField.qml
     qml/items/FlightCard.qml
     qml/items/FlightMap.qml
@@ -801,6 +812,16 @@ if ((CMAKE_SYSTEM_NAME STREQUAL "Darwin") OR (CMAKE_SYSTEM_NAME STREQUAL "Linux"
         BUNDLE  DESTINATION .
         RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
+endif()
+
+# QMapLibre used to be installed into the Qt kit. The deployment tools would find such an
+# old copy there and ship it, in addition to the one that is linked into the app. On
+# Android, every build is deployed. On iOS, the old headers and static libraries in the kit
+# could get mixed with the ones that are built here.
+if ((QTDEPLOY OR ANDROID OR IOS) AND EXISTS "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_QML}/MapLibre")
+    message(FATAL_ERROR
+        "The Qt kit ${QT6_INSTALL_PREFIX} contains an installed copy of QMapLibre, which could "
+        "end up in the app. Remove it, see doc/maplibre.md.")
 endif()
 
 if ( QTDEPLOY )

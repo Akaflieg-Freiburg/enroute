@@ -129,7 +129,7 @@ Page {
                 rightPadding: font.pixelSize*0.5
                 onLinkActivated: (link) => {
                     PlatformAdaptor.vibrateBrief()
-                    Qt.openUrlExternally(link)
+                    Global.openExternally(link)
                 }
             }
         }
@@ -149,7 +149,7 @@ Page {
                 rightPadding: font.pixelSize*0.5
                 onLinkActivated: (link) => {
                     PlatformAdaptor.vibrateBrief()
-                    Qt.openUrlExternally(link)
+                    Global.openExternally(link)
                 }
             }
         }
@@ -169,7 +169,7 @@ Page {
                 rightPadding: font.pixelSize*0.5
                 onLinkActivated: (link) => {
                     PlatformAdaptor.vibrateBrief()
-                    Qt.openUrlExternally(link)
+                    Global.openExternally(link)
                 }
             }
         }
@@ -202,7 +202,7 @@ Page {
                     rightPadding: font.pixelSize*0.5
                     onLinkActivated: (link) => {
                         PlatformAdaptor.vibrateBrief()
-                        Qt.openUrlExternally(link)
+                        Global.openExternally(link)
                     }
                 }
             }

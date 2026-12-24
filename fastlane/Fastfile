@@ -89,6 +89,19 @@ end
 platform :android do
   desc "Build Android Binary"
   lane :build do
+    # androiddeployqt is called with "--sign" and no arguments, so it takes the
+    # keystore and its passwords from these environment variables. Check them
+    # here, before the build, instead of failing only at the packaging step.
+    missing = %w[QT_ANDROID_KEYSTORE_PATH QT_ANDROID_KEYSTORE_ALIAS
+                 QT_ANDROID_KEYSTORE_STORE_PASS QT_ANDROID_KEYSTORE_KEY_PASS]
+              .select { |variable| ENV[variable].to_s.empty? }
+    unless missing.empty?
+      UI.user_error!("Please set #{missing.join(', ')} to sign the Android packages " \
+                     "(they are defined in ~/.bashrc, which zsh does not read)")
+    end
+    keystore = ENV['QT_ANDROID_KEYSTORE_PATH']
+    UI.user_error!("QT_ANDROID_KEYSTORE_PATH=#{keystore}: file not found") unless File.file?(keystore)
+
     # Clean up previous builds
     FileUtils.rm_rf('../build/build-android-release')
     FileUtils.rm_rf('../build/enroute.apk')
@@ -201,7 +214,6 @@ platform :mac do
     sh("#{qt6_macos_dir}/bin/qt-cmake",
       '-G Ninja',
       '-DCMAKE_BUILD_TYPE:STRING=Release',
-      # Requires universal builds of all dependencies (libzip, QMapLibre) in the Qt prefix
       '-DCMAKE_OSX_ARCHITECTURES=x86_64;arm64',
       '-DCMAKE_C_COMPILER_LAUNCHER=ccache',
       '-DCMAKE_CXX_COMPILER_LAUNCHER=ccache',
@@ -271,6 +283,10 @@ end
 
 desc "Create GitHub Release, using SSH authentication"
 lane :gitHubRelease do
+  # Updating the screenshots on the web site is the last step of this lane. Check
+  # here, before the build, that it is going to work.
+  websiteScreenshots(dry_run: true)
+
   # Build Android APK and AAB
   sh("fastlane android build")
 
@@ -303,6 +319,19 @@ lane :gitHubRelease do
   
   UI.success("Successfully created GitHub release for #{latest_version}")
   UI.success("Release URL: https://github.com/Akaflieg-Freiburg/enroute/releases/tag/#{current_tag}")
+
+  # The release is complete at this point. If this step fails, do not repeat the
+  # whole lane, but only "fastlane websiteScreenshots".
+  websiteScreenshots
+end
+
+desc "Update the screenshots on the web site, if they have changed (dry_run:true to only check)"
+lane :websiteScreenshots do |options|
+  # The script replaces only those images whose original in metadata/android has
+  # changed since the last update, and pushes to the branch gh-pages only if
+  # there are any.
+  UI.message('Updating the screenshots on the web site...')
+  sh("python3 ../packaging/website/update_screenshots.py#{' --dry-run' if options[:dry_run]}")
 end
 
 desc "Create Flathub test build for release"

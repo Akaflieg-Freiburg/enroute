@@ -63,7 +63,7 @@ Page {
                 rightPadding: font.pixelSize*0.5
                 onLinkActivated: (link) => {
                     PlatformAdaptor.vibrateBrief()
-                    Qt.openUrlExternally(link)
+                    Global.openExternally(link)
                 }
             }
 
@@ -73,7 +73,7 @@ Page {
 
                 onClicked: {
                     PlatformAdaptor.vibrateBrief()
-                    Qt.openUrlExternally("https://www.paypal.com/donate/?hosted_button_id=FDQATDX6XZR3E")
+                    Global.openExternally("https://www.paypal.com/donate/?hosted_button_id=FDQATDX6XZR3E")
                 }
             }
 
@@ -91,7 +91,7 @@ Page {
                 rightPadding: font.pixelSize*0.5
                 onLinkActivated: (link) => {
                     PlatformAdaptor.vibrateBrief()
-                    Qt.openUrlExternally(link)
+                    Global.openExternally(link)
                 }
             }
 
@@ -108,7 +108,7 @@ Message: Enroute Flight Navigation
 
                 onClicked: {
                     PlatformAdaptor.vibrateBrief()
-                    Qt.openUrlExternally(qsTr("mailto:?subject=Enroute Flight Navigation, Donation&body=%1").arg(bankAccountData))
+                    Global.openExternally(qsTr("mailto:?subject=Enroute Flight Navigation, Donation&body=%1").arg(bankAccountData))
                 }
             }
 
@@ -124,7 +124,7 @@ Message: Enroute Flight Navigation
                 rightPadding: font.pixelSize*0.5
                 onLinkActivated: (link) => {
                     PlatformAdaptor.vibrateBrief()
-                    Qt.openUrlExternally(link)
+                    Global.openExternally(link)
                 }
             }
 

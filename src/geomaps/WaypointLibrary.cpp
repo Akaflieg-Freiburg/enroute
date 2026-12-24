@@ -18,6 +18,8 @@
  *   59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.             *
  ***************************************************************************/
 
+#include <QDateTime>
+#include <QDir>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -33,13 +35,19 @@
 #include "geomaps/GeoJSON.h"
 #include "geomaps/WaypointLibrary.h"
 
+using namespace Qt::Literals::StringLiterals;
+
+
 GeoMaps::WaypointLibrary::WaypointLibrary(QObject *parent)
     : QAbstractListModel(parent)
 {
     // Load first and connect afterwards, so that the initial load does not
-    // write the file back.
-    (void)loadFromGeoJSON();
-    connect(this, &GeoMaps::WaypointLibrary::waypointsChanged, this, [this]() { (void)save(); });
+    // write the file back. If the file is damaged and could not be backed up,
+    // then never write it, because that would destroy the user's data.
+    if (loadStandardFile())
+    {
+        connect(this, &GeoMaps::WaypointLibrary::waypointsChanged, this, [this]() { (void)save(); });
+    }
 }
 
 
@@ -167,45 +175,13 @@ auto GeoMaps::WaypointLibrary::loadFromGeoJSON(QString fileName) -> QString
         fileName = stdFileName;
     }
 
-    QFile file(fileName);
-    auto success = file.open(QIODevice::ReadOnly);
-    if (!success)
-    {
-        return tr("Cannot open file '%1' for reading.").arg(fileName);
-    }
-    auto fileContent = file.readAll();
-    if (fileContent.isEmpty())
-    {
-        return tr("Cannot read data from file '%1'.").arg(fileName);
-    }
-    file.close();
-
-    QJsonParseError parseError{};
-    auto document = QJsonDocument::fromJson(fileContent, &parseError);
-    if (parseError.error != QJsonParseError::NoError)
-    {
-        return tr("Cannot parse file '%1'. Reason: %2.").arg(fileName, parseError.errorString());
-    }
-
     QList<GeoMaps::Waypoint> newWaypoints;
-    const auto features = document.object()[QStringLiteral("features")].toArray();
-    for (const auto value : features)
+    auto error = readGeoJSON(fileName, newWaypoints);
+    if (!error.isEmpty())
     {
-        auto wp = GeoMaps::Waypoint(value.toObject());
-        if (!wp.isValid())
-        {
-            return tr("Cannot parse content of file '%1'.").arg(fileName);
-        }
-        newWaypoints.append(wp);
+        return error;
     }
-    sortByName(newWaypoints);
-
-    beginResetModel();
-    m_waypoints = newWaypoints;
-    assignNewEntryIds();
-    endResetModel();
-    emit waypointsChanged();
-
+    setWaypoints(newWaypoints);
     return {};
 }
 
@@ -268,13 +244,7 @@ auto GeoMaps::WaypointLibrary::import(const QString& fileName, bool skip) -> QSt
     {
         newWaypoints += result;
     }
-    sortByName(newWaypoints);
-
-    beginResetModel();
-    m_waypoints = newWaypoints;
-    assignNewEntryIds();
-    endResetModel();
-    emit waypointsChanged();
+    setWaypoints(newWaypoints);
     return {};
 }
 
@@ -425,6 +395,114 @@ auto GeoMaps::WaypointLibrary::toGpx(const QStringList& entryIds) const -> QByte
 //
 // Private Methods
 //
+
+auto GeoMaps::WaypointLibrary::readGeoJSON(const QString& fileName, QList<GeoMaps::Waypoint>& waypoints) -> QString
+{
+    waypoints.clear();
+
+    QFile file(fileName);
+    auto success = file.open(QIODevice::ReadOnly);
+    if (!success)
+    {
+        return tr("Cannot open file '%1' for reading.").arg(fileName);
+    }
+    auto fileContent = file.readAll();
+    if (fileContent.isEmpty())
+    {
+        return tr("Cannot read data from file '%1'.").arg(fileName);
+    }
+    file.close();
+
+    QJsonParseError parseError{};
+    auto document = QJsonDocument::fromJson(fileContent, &parseError);
+    if (parseError.error != QJsonParseError::NoError)
+    {
+        return tr("Cannot parse file '%1'. Reason: %2.").arg(fileName, parseError.errorString());
+    }
+
+    const auto features = document.object()[QStringLiteral("features")];
+    bool hasErrors = !features.isArray();
+    const auto featureArray = features.toArray();
+    for (const auto value : featureArray)
+    {
+        auto wp = GeoMaps::Waypoint(value.toObject());
+        if (wp.isValid())
+        {
+            waypoints.append(wp);
+        }
+        else
+        {
+            hasErrors = true;
+        }
+    }
+    if (hasErrors)
+    {
+        return tr("Cannot parse content of file '%1'.").arg(fileName);
+    }
+    return {};
+}
+
+
+bool GeoMaps::WaypointLibrary::loadStandardFile()
+{
+    if (!QFile::exists(stdFileName))
+    {
+        // Nothing has been saved yet
+        return true;
+    }
+
+    QList<GeoMaps::Waypoint> newWaypoints;
+    const auto error = readGeoJSON(stdFileName, newWaypoints);
+    setWaypoints(newWaypoints);
+    if (error.isEmpty())
+    {
+        return true;
+    }
+
+    // The file is damaged. Keep a copy before the file is overwritten.
+    const auto timeStamp = QDateTime::currentDateTimeUtc().toString(u"yyyyMMddTHHmmssZ"_s);
+    const QString backup = stdFileName + u"."_s + timeStamp + u".corrupt"_s;
+    if (!QFile::copy(stdFileName, backup))
+    {
+        qWarning() << "WaypointLibrary:" << error << "- damaged file could not be copied to" << backup;
+        m_loadError = tr("The file with your waypoint library could not be read completely, and it was not possible to make a backup copy. "
+                         "In order to protect the file, changes to the waypoint library will not be saved.");
+        return false;
+    }
+    qWarning() << "WaypointLibrary:" << error << "- damaged file copied to" << backup;
+
+    if (newWaypoints.isEmpty())
+    {
+        m_loadError = tr("The file with your waypoint library could not be read. The waypoint library is now empty.");
+    }
+    else
+    {
+        m_loadError = tr("Some entries of your waypoint library could not be read and have been left out.");
+    }
+#if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
+    // The user has no access to the directory, so do not show the long path
+    m_loadError += u" "_s + tr("A copy of the original file has been kept.");
+#else
+    m_loadError += u" "_s + tr("A copy of the original file has been kept as '%1'.").arg(QDir::toNativeSeparators(backup).toHtmlEscaped());
+#endif
+
+    // Replace the damaged file, so that the next start finds an intact one
+    (void)save();
+    return true;
+}
+
+
+void GeoMaps::WaypointLibrary::setWaypoints(QList<GeoMaps::Waypoint> waypoints)
+{
+    sortByName(waypoints);
+
+    beginResetModel();
+    m_waypoints = waypoints;
+    assignNewEntryIds();
+    endResetModel();
+    emit waypointsChanged();
+}
+
 
 int GeoMaps::WaypointLibrary::insertionRow(const QString& name) const
 {

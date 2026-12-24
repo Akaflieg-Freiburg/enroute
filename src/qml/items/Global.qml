@@ -35,6 +35,7 @@ Item {
     property Loader dialogLoader
     property DialogLoader textDialogLoader
     property Drawer drawer
+    property Loader privacyWarningLoader
     property StackView stackView
     property Toast toast
 
@@ -44,6 +45,24 @@ Item {
     readonly property bool isAndroidOrIos: isAndroid || isIos
     readonly property bool isDesktop: !isAndroidOrIos
 
+    // Open an external web site, or the e-mail app for a "mailto:" link. Asks
+    // the user for consent first, unless the user has turned these questions
+    // off. The privacy policy promises this, so never call
+    // Qt.openUrlExternally() directly. The optional text explains why the site
+    // is opened.
+    //
+    // The warning has a loader of its own because links also appear in dialogs
+    // that live in dialogLoader. These must stay open.
+    function openExternally(url: string, text = "") {
+        if (GlobalSettings.alwaysOpenExternalWebsites) {
+            Qt.openUrlExternally(url)
+            return
+        }
+        privacyWarningLoader.active = false
+        privacyWarningLoader.setSource(Qt.resolvedUrl("../dialogs/PrivacyWarning.qml"), {url: url, text: text})
+        privacyWarningLoader.active = true
+    }
+
     // Open the manual page pageUrl (relative to the manual root). On Android
     // and iOS this uses the in-app viewer (Manual.qml), as does "Read manual"
     // in the main menu; the desktop platforms use the external browser.
@@ -52,7 +71,8 @@ Item {
             stackView.push(Qt.resolvedUrl("../pages/Manual.qml"), {"fileName": pageUrl})
             return
         }
-        Qt.openUrlExternally("https://akaflieg-freiburg.github.io/enrouteManual/"+pageUrl)
+        openExternally("https://akaflieg-freiburg.github.io/enrouteManual/"+pageUrl,
+                       qsTr("In order to show the manual, <strong>Enroute Flight Navigation</strong> will ask your system to open an external web site hosted by GitHub."))
     }
     property vac currentVAC
     property vac defaultVAC
@@ -208,6 +228,13 @@ Item {
     //
     readonly property color pageBackgroundColor: GlobalSettings.nightMode ? "black" : "white"
     readonly property color dividerColor:        GlobalSettings.nightMode ? "#e0e0e0" : "black"
+
+    // Text and placeholders of invalid input, and error messages. Plain "red"
+    // has a contrast below 4.5:1 to the dialogs of either theme (4.0:1 on
+    // white, 2.5:1 on the dark dialog surface #424242). These shades keep at
+    // least 4.5:1 to pages and dialogs: Red 800 gives 5.6:1 on white, Red 200
+    // gives 4.7:1 on #424242. Red 300 would be too dark at night (3.4:1).
+    readonly property color errorColor: Material.color(Material.Red, GlobalSettings.nightMode ? Material.Shade200 : Material.Shade800)
 
 
     //

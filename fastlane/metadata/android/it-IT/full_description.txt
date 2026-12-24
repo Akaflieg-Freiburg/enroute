@@ -1,8 +1,8 @@
 Enroute è un'applicazione di navigazione aerea non commerciale scritta da appassionati di volo per piloti VFR. Progettata per essere semplice, funzionale ed elegante, rende più semplice il tuo prossimo volo.
 
-Enroute presenta una mappa in movimento simile nello stile alle mappe ufficiali ICAO. La tua posizione attuale e il tuo percorso di volo per i prossimi cinque minuti sono contrassegnati, così come la tua rotta di volo prevista. Un semplice tocco ti dà tutte le informazioni su spazi aerei, aeroporti e aiuti alla navigazione – completi di frequenze, codici, altitudini e informazioni sulle piste.
+Enroute presenta una mappa in movimento simile nello stile alle mappe ufficiali ICAO. La tua posizione attuale e il tuo percorso di volo per i prossimi cinque minuti sono contrassegnati, così come la tua rotta di volo prevista. Un doppio tocco ti dà tutte le informazioni su spazi aerei, aeroporti e aiuti alla navigazione – completi di frequenze, codici, altitudini e informazioni sulle piste.
 
-Le nostre mappe aeronautiche sono gratuite, vengono aggiornate settimanalmente e coprono gran parte del mondo. Alcune mappe mostrano i circuiti di traffico e le procedure di volo per le CTR.
+Le nostre mappe aeronautiche sono gratuite, vengono aggiornate quotidianamente e coprono gran parte del mondo. Alcune mappe mostrano i circuiti di traffico e le procedure di volo per le CTR.
 
 Enroute supporta la pianificazione di volo essenziale. Ti permette di calcolare rapidamente e facilmente distanze, rotte e prue. Ti dà una stima del tempo di volo e del consumo di carburante. Se il tempo peggiora, l'app ti mostrerà gli aeroporti più vicini per l'atterraggio, completi di distanze, direzioni, informazioni sulle piste e frequenze.
 

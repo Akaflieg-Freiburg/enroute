@@ -18,6 +18,7 @@
  *   59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.             *
  ***************************************************************************/
 
+#include <QBuffer>
 #include <QCoreApplication>
 #include <QDir>
 #include <QDirIterator>
@@ -27,6 +28,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLockFile>
+#include <QSaveFile>
 #include <QSettings>
 #include <QStack>
 #include <QTemporaryDir>
@@ -37,6 +39,7 @@
 #include "fileFormats/DataFileAbstract.h"
 #include "fileFormats/MBTILES.h"
 #include "fileFormats/OpenAir.h"
+#include "geomaps/VAC.h"
 
 using namespace std::chrono_literals;
 using namespace Qt::Literals::StringLiterals;
@@ -158,37 +161,23 @@ QString DataManagement::DataManager::import(const QString& fileName, const QStri
 {
     auto localFile = FileFormats::DataFileAbstract::openFileURL(fileName);
 
-    auto path = m_dataDirectory + u"/Unsupported"_s;
-    auto newFileName = path + u"/"_s + newName;
-
     FileFormats::MBTILES mbtiles(localFile->fileName());
     switch(mbtiles.format())
     {
     case FileFormats::MBTILES::Raster:
-        newFileName += u".raster"_s;
-        break;
+        return saveImportedFile(importFileName(newName, Downloadable_Abstract::BaseMapRaster), *localFile);
     case FileFormats::MBTILES::Vector:
-        newFileName += u".mbtiles"_s;
-        break;
+        return saveImportedFile(importFileName(newName, Downloadable_Abstract::BaseMapVector), *localFile);
     case FileFormats::MBTILES::Unknown:
-        return tr("Unable to recognize map file format.");
+        break;
     }
+    return tr("Unable to recognize map file format.");
+}
 
-    if (!QDir().mkpath(path))
-    {
-        return tr("Unable to create directory '%1'.").arg(path);
-    }
-    QFile::remove(newFileName);
-    if (!localFile->copy(newFileName))
-    {
-        QFile::remove(newFileName);
-        updateDataItemListAndWhatsNew();
-        return tr("Unable to copy map file to data directory.");
-    }
 
-    updateDataItemListAndWhatsNew();
-
-    return {};
+bool DataManagement::DataManager::importExists(const QString& name, DataManagement::Downloadable_Abstract::ContentType contentType) const
+{
+    return QFile::exists(importFileName(name, contentType));
 }
 
 
@@ -212,9 +201,6 @@ QString DataManagement::DataManager::importCub(const QString& fileName, const QS
 
 QString DataManagement::DataManager::saveAirspaceJson(const QJsonDocument& json, const QStringList& errors, const QString& newName)
 {
-    auto path = m_dataDirectory + u"/Unsupported"_s;
-    auto newFileName = path + u"/"_s + newName;
-
     if (!errors.isEmpty())
     {
         QString info;
@@ -228,28 +214,125 @@ QString DataManagement::DataManager::saveAirspaceJson(const QJsonDocument& json,
         return info;
     }
 
+    QBuffer buffer;
+    buffer.setData(json.toJson());
+    return saveImportedFile(importFileName(newName, Downloadable_Abstract::AviationMap), buffer);
+}
+
+
+QString DataManagement::DataManager::importFileName(const QString& name, DataManagement::Downloadable_Abstract::ContentType contentType) const
+{
+    // The name is entered by the user; never let it escape the directory. A
+    // slash is an ordinary character here, not a path separator. Files whose
+    // name starts with a dot are hidden and would not appear in the library.
+    auto safeName = GeoMaps::VAC::safeFileName(QString(name).replace(u'/', u'_'));
+    if (safeName.isEmpty() || safeName.startsWith(u'.'))
+    {
+        safeName.prepend(u'_');
+    }
+
+    QString suffix;
+    switch(contentType)
+    {
+    case Downloadable_Abstract::BaseMapRaster:
+        suffix = u".raster"_s;
+        break;
+    case Downloadable_Abstract::BaseMapVector:
+        suffix = u".mbtiles"_s;
+        break;
+    default:
+        suffix = u".geojson"_s;
+        break;
+    }
+    return m_dataDirectory + u"/Unsupported/"_s + safeName + suffix;
+}
+
+
+QString DataManagement::DataManager::saveImportedFile(const QString& fileName, QIODevice& content)
+{
+    auto path = QFileInfo(fileName).path();
     if (!QDir().mkpath(path))
     {
         return tr("Unable to create directory '%1'.").arg(path);
     }
-    newFileName = newFileName+u".geojson"_s;
 
-    // Write atomically, under the same lock that the aviation data loader
-    // and the map downloader use for these files, so that a reader never
-    // sees a half-written file. A failed write leaves any previous file
-    // of the same name untouched.
+    // The full path is too long for the screen of a phone
+    auto errorMessage = [&fileName](const QString& reason)
+    {
+        return tr("Error writing file '%1': %2.").arg(QFileInfo(fileName).fileName(), reason);
+    };
+
+    // If the file exists, find the item that manages it. Compare with
+    // QFileInfo, because the file system might ignore upper and lower case.
+    Downloadable_SingleFile* item = nullptr;
+    if (QFile::exists(fileName))
+    {
+        const auto downloadables = m_items.downloadables();
+        for (auto* downloadable : downloadables)
+        {
+            auto* singleFile = qobject_cast<Downloadable_SingleFile*>(downloadable);
+            if ((singleFile != nullptr) && (QFileInfo(singleFile->fileName()) == QFileInfo(fileName)))
+            {
+                item = singleFile;
+                break;
+            }
+        }
+    }
+
+    // Write the new content to a temporary file, which is discarded on error.
+    // A previous file of the same name is left untouched until all data has
+    // been written.
+    QSaveFile newFile(item != nullptr ? item->fileName() : fileName);
+    if (!content.isOpen() && !content.open(QIODeviceBase::ReadOnly))
+    {
+        return errorMessage(content.errorString());
+    }
+    if (!newFile.open(QIODeviceBase::WriteOnly))
+    {
+        return errorMessage(newFile.errorString());
+    }
+    constexpr qint64 chunkSize = 1024*1024;
+    while (!content.atEnd())
+    {
+        const auto chunk = content.read(chunkSize);
+        if (chunk.isEmpty())
+        {
+            return errorMessage(content.errorString());
+        }
+        // If the disk is full, the first call to write() might store part of the
+        // data without setting an error. Only the next call tells the reason.
+        for (qsizetype written = 0; written < chunk.size(); )
+        {
+            const auto bytes = newFile.write(chunk.constData() + written, chunk.size() - written);
+            if (bytes <= 0)
+            {
+                return errorMessage(newFile.errorString());
+            }
+            written += bytes;
+        }
+    }
+
+    // Put the new file in place, under the same lock that the aviation data
+    // loader and the map downloader use. The item tells the rest of the app
+    // that the content of an existing file has changed.
     QString error;
     bool ok = false;
+    if (item != nullptr)
     {
-        QLockFile lockFile(newFileName + u".lock"_s);
+        ok = item->replaceFile(newFile, &error);
+    }
+    else
+    {
+        QLockFile lockFile(fileName + u".lock"_s);
         lockFile.lock();
-        ok = FileFormats::DataFileAbstract::saveFileAtomically(newFileName, json.toJson(), &error);
+        ok = newFile.commit();
+        error = newFile.errorString();
         lockFile.unlock();
     }
     updateDataItemListAndWhatsNew();
     if (!ok)
     {
-        return tr("Error writing file '%1': %2.").arg(newFileName, error);
+        return errorMessage(error);
     }
     return {};
 }

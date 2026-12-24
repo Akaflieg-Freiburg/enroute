@@ -45,15 +45,6 @@ void Platform::PlatformAdaptor::deferredInitialization()
 // Methods
 //
 
-auto Platform::PlatformAdaptor::currentSSID() -> QString
-{
-    // This method must return the SSID of the current Wi-Fi connection, or an empty string
-    // if there is no Wi-Fi or if the SSID cannot be determined
-#warning Not implemented
-    return {};
-}
-
-
 void Platform::PlatformAdaptor::disableScreenSaver()
 {
     // If supported by the platform, this method shall disable the screensaver.

@@ -27,7 +27,6 @@ import android.graphics.Color;
 import android.net.NetworkInfo;
 import android.net.NetworkInfo.State;
 import android.net.Uri;
-import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.net.wifi.WifiManager.MulticastLock;
 import android.net.wifi.WifiManager.WifiLock;
@@ -71,6 +70,16 @@ public class MobileAdaptor extends de.akaflieg_freiburg.enroute.ShareActivity {
 
   private static final int PICK_FILE_REQUEST = 1;
   private static final int CREATE_FILE_REQUEST = 2;
+  private static final int PICK_ROUTE_REQUEST = 3;
+
+  // File chosen in a file picker, waiting for the GUI. Android can terminate the app while the
+  // file picker is open. It then restarts the app and delivers the result before main() runs.
+  // Access is synchronized on m_pickLock, because checkPendingIntents() runs on the Qt thread.
+  private final Object m_pickLock = new Object();
+  private boolean m_guiReady = false;
+  private int m_pendingPickRequest = 0;
+  private String m_pendingPickUri;
+  private String m_pendingPickName;
 
   // Request code for requestNotificationPermission(). Qt numbers its own
   // permission requests counting up from 0, and QtActivityBase forwards every
@@ -430,20 +439,6 @@ public class MobileAdaptor extends de.akaflieg_freiburg.enroute.ShareActivity {
   }
 
   /*
-   * Get the SSID of the current WIFI network, if any. Returns a string like "<unknown SSID>"
-   * otherwise
-   */
-  public static String getSSID() {
-
-    if (m_wifiManager == null) {
-      m_wifiManager = (WifiManager) m_instance.getSystemService(Context.WIFI_SERVICE);
-    }
-    WifiInfo wifiInfo = m_wifiManager.getConnectionInfo();
-    return wifiInfo.getSSID();
-
-  }
-
-  /*
    * Get the manufacturer of the current device.
    */
   public static String manufacturer() {
@@ -636,6 +631,21 @@ public class MobileAdaptor extends de.akaflieg_freiburg.enroute.ShareActivity {
    *
    */
   public void openFilePicker(String mimeType) {
+    startFilePicker(mimeType, PICK_FILE_REQUEST);
+  }
+
+  /**
+   * Open a native file picker, in order to add a flight route to the library.
+   *
+   * The result is reported through the native method setRouteForLibraryReceived(). The purpose is
+   * encoded in the request code, so that it is not lost if Android terminates the app while the
+   * file picker is open.
+   */
+  public void openRouteFilePicker() {
+    startFilePicker("", PICK_ROUTE_REQUEST);
+  }
+
+  private void startFilePicker(String mimeType, int requestCode) {
     Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
     intent.addCategory(Intent.CATEGORY_OPENABLE);
     if (!mimeType.isEmpty()) {
@@ -643,7 +653,7 @@ public class MobileAdaptor extends de.akaflieg_freiburg.enroute.ShareActivity {
     } else {
       intent.setType("*/*");
     }
-    startActivityForResult(intent, PICK_FILE_REQUEST);
+    startActivityForResult(intent, requestCode);
   }
 
   /**
@@ -675,19 +685,59 @@ public class MobileAdaptor extends de.akaflieg_freiburg.enroute.ShareActivity {
   public static native void setFileReceived(String fileName, String unmingled);
 
   /**
+   * Result of file picking, for a file that the user wants to add to the flight route library
+   */
+  public static native void setRouteForLibraryReceived(String fileName, String unmingled);
+
+  /**
    * Result of the 'create document' dialog. An empty string means the user aborted.
    */
   public static native void onCreateFileResult(String uri);
 
+  /**
+   * Called from C++ once the GUI is ready to receive files.
+   */
+  @Override
+  public void checkPendingIntents(String tmpDir) {
+    super.checkPendingIntents(tmpDir);
+    synchronized (m_pickLock) {
+      m_guiReady = true;
+    }
+    deliverPendingPick();
+  }
+
+  private void deliverPendingPick() {
+    int requestCode;
+    synchronized (m_pickLock) {
+      if (!m_guiReady || m_pendingPickRequest == 0) {
+        return;
+      }
+      requestCode = m_pendingPickRequest;
+      m_pendingPickRequest = 0;
+    }
+    if (requestCode == PICK_ROUTE_REQUEST) {
+      setRouteForLibraryReceived(m_pendingPickUri, m_pendingPickName);
+    } else {
+      setFileReceived(m_pendingPickUri, m_pendingPickName);
+    }
+  }
+
   @Override
   protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-    if (requestCode == PICK_FILE_REQUEST && resultCode == RESULT_OK && data != null) {
+    if ((requestCode == PICK_FILE_REQUEST || requestCode == PICK_ROUTE_REQUEST)
+        && resultCode == RESULT_OK
+        && data != null) {
       Uri uri = data.getData();
       if (uri != null) {
         DocumentFile docFile = DocumentFile.fromSingleUri(this, uri);
         // getName() can return null if the URI has no backing content provider
         String name = (docFile != null && docFile.getName() != null) ? docFile.getName() : "";
-        setFileReceived(uri.toString(), name);
+        synchronized (m_pickLock) {
+          m_pendingPickRequest = requestCode;
+          m_pendingPickUri = uri.toString();
+          m_pendingPickName = name;
+        }
+        deliverPendingPick();
       }
     }
     if (requestCode == CREATE_FILE_REQUEST) {

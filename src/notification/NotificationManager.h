@@ -231,6 +231,9 @@ private:
     // Called whenever the list of oversized aviation maps changes
     void onOversizedMapsChanged();
 
+    // Notifies the user if the waypoint library could not be loaded completely
+    void notifyWaypointLibraryLoadError();
+
     // Called whenever the traffic receiver reports a runtime error, or clears
     // the error status.
     void onTrafficReceiverRuntimeError();

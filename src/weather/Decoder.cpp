@@ -2531,7 +2531,7 @@ QString Weather::Decoder::visitMiscGroup(const MiscGroup & group,  ReportPart /*
         {
             result += u" "_s;
         }
-        result += tr("Color code BLUE+: visibility >8000 m or lowest cloud base height >2000 ft");
+        result += tr("Color code BLUE+: visibility >8000 m and lowest cloud base height ≥20000 ft");
         return result;
 
     case metaf::MiscGroup::Type::COLOUR_CODE_BLACKYELLOW:

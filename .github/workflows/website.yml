@@ -1,0 +1,59 @@
+name: Check web site
+
+# Checks the links and the translations of the web site once a week. If there are
+# problems, the run fails and the problems are reported in an issue. Otherwise, nothing
+# happens. The check itself is the program _tools/check_website.py in the branch gh-pages.
+#
+# GitHub runs scheduled workflows only from the default branch, main.
+
+on:
+  schedule:
+    - cron: "23 5 * * 1"  # Mondays, 05:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write  # report problems
+
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  check:
+    if: github.repository == 'Akaflieg-Freiburg/enroute'  # not in forks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+    - name: Checkout web site
+      uses: actions/checkout@v7
+      with:
+        ref: gh-pages
+        # The history is needed to compare the translations with the originals
+        fetch-depth: 0
+        filter: blob:none
+        sparse-checkout: |
+          _data
+          _pages
+          _tools
+    - name: Check links and translations
+      run: python3 _tools/check_website.py --report "$RUNNER_TEMP/report.md"
+    - name: Report problems
+      if: failure()
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        TITLE: "Web site: the weekly check found problems"
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        report="$RUNNER_TEMP/report.md"
+        [ -s "$report" ] || echo "The check itself failed, please see the log." > "$report"
+        printf '\n[Log of this check](%s)\n' "$RUN_URL" >> "$report"
+        # If the issue from an earlier week is still open, add a comment there
+        issue=$(gh issue list --state open --app github-actions --limit 100 --json number,title \
+          --jq 'map(select(.title == env.TITLE)) | .[0].number // empty')
+        if [ -n "$issue" ]; then
+          gh issue comment "$issue" --body-file "$report"
+        else
+          gh issue create --title "$TITLE" --body-file "$report"
+        fi

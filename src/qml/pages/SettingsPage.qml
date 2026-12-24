@@ -308,7 +308,7 @@ Page {
                     helpDialog.title = qsTr("Primary Position Data Source")
                     helpDialog.text = "<p>" + qsTr("Enroute Flight Navigation can either use the built-in satnav receiver of your device or a connected traffic receiver as a primary position data source. This setting is essential if your device has reception problems or if you use Enroute Flight Navigation together with a flight simulator.") + "</p>"
                             + "<p>" + qsTr("You will most likely prefer the built-in satnav receiver for actual flight. The built-in receiver provides one position update per second on a typical Android system, while traffic receivers do not always provide timely position updates.") + "</p>"
-                            + "<p>" + qsTr("If you use Enroute Flight Navigation together with a flight simulator, you must choose the traffic receiver as a primary position data source. Flight simulators broadcast position information of simulated aircraft via Wi-Fi, using the same protocol that a traffic data receiver would use in a real plane. As long as the built-in satnav receiver is selected, all position information provided by your flight simulator is ignored.") + "</p>"
+                            + "<p>" + qsTr("If you use Enroute Flight Navigation together with a flight simulator, you must choose the traffic receiver as a primary position data source. Flight simulators broadcast position information of simulated aircraft via Wi-Fi, using the same protocol that a traffic data receiver would use in a real plane. As long as the built-in satnav receiver is selected and provides a position, all position information provided by your flight simulator is ignored.") + "</p>"
                     helpDialog.open()
                 }
             }
@@ -331,51 +331,6 @@ Page {
                     helpDialog.title = qsTr("Data Connections")
                     helpDialog.text = "<p>" + qsTr("Configure data connections to peripheral devices.") + "</p>"
                             + "<p>" + qsTr("Use this item to register traffic data receivers that connect via Bluetooth.") + "</p>"
-                    helpDialog.open()
-                }
-            }
-
-            WordWrappingSwitchDelegate {
-                id: ignoreSSL
-                text: qsTr("Ignore Network Security Errors")
-                icon.source: "/icons/material/ic_lock.svg"
-                Layout.fillWidth: true
-                visible: GlobalSettings.ignoreSSLProblems
-                Component.onCompleted: {
-                    ignoreSSL.checked = GlobalSettings.ignoreSSLProblems
-                }
-                onToggled: {
-                    GlobalSettings.ignoreSSLProblems = ignoreSSL.checked
-                }
-            }
-            ToolButton {
-                icon.source: "/icons/material/ic_info_outline.svg"
-                visible: GlobalSettings.ignoreSSLProblems
-                onClicked: {
-                    PlatformAdaptor.vibrateBrief()
-                    helpDialog.title = qsTr("Ignore Network Security Errors")
-                    helpDialog.text = "<p>" + qsTr("This entry is visible if you have asked the app to download data via insecure internet connections after a secure connection attempt failed. Uncheck this item to revert to the standard policy, which enforces secure connections.") + "</p>"
-                    helpDialog.open()
-                }
-            }
-
-            WordWrappingItemDelegate {
-                Layout.fillWidth: true
-                icon.source: "/icons/material/ic_lock.svg"
-                text: qsTr("Clear Password Storage")
-                onClicked: {
-                    PlatformAdaptor.vibrateBrief()
-                    clearPasswordDialog.open()
-                }
-                visible: !PasswordDB.empty
-            }
-            ToolButton {
-                icon.source: "/icons/material/ic_info_outline.svg"
-                visible: !PasswordDB.empty
-                onClicked: {
-                    PlatformAdaptor.vibrateBrief()
-                    helpDialog.title = qsTr("Clear Password Storage")
-                    helpDialog.text = "<p>" + qsTr("This entry is visible if you have connected to a traffic data receiver that requires a password in addition to the Wi-Fi password and if you have asked the app to remember the password. Tap on this entry to clear the password storage.") + "</p>"
                     helpDialog.open()
                 }
             }
@@ -424,35 +379,6 @@ Page {
         modal: true
 
         standardButtons: Dialog.Ok
-    }
-
-    LongTextDialog {
-        id: clearPasswordDialog
-
-        title: qsTr("Clear Password Storage?")
-        modal: true
-
-        text: qsTr("Once the storage is cleared, the passwords can no longer be retrieved.")
-
-        footer: DialogButtonBox {
-            Button {
-                flat: true
-                text: qsTr("Clear")
-                DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
-            }
-            Button {
-                flat: true
-                text: qsTr("Cancel")
-                DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
-            }
-
-        }
-
-        onAccepted: {
-            PasswordDB.clear()
-            Global.toast.doToast(qsTr("Password storage cleared"))
-        }
-
     }
 
     CenteringDialog {

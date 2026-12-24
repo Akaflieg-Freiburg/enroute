@@ -211,10 +211,6 @@ public:
      *
      *  This property holds 'true' if the traffic is valid, and closer than
      *  maxVerticalDistance and maxHorizontalDistance specified below.
-     *
-     *  @note For debugging, isRelevant() is currently overridden to return true
-     *  for any valid traffic, so the distance thresholds below are temporarily
-     *  ignored.
      */
     Q_PROPERTY(bool relevant READ relevant BINDABLE bindableRelevant)
 
@@ -472,9 +468,6 @@ public:
      *
      *  Traffic whose vertical distance to the own aircraft is larger than this
      *  number will be considered irrelevant.
-     *
-     *  @note This threshold is currently not applied because isRelevant() is
-     *  overridden for debugging.
      */
     static constexpr Units::Distance maxVerticalDistance = Units::Distance::fromM(1500.0);
 
@@ -482,9 +475,6 @@ public:
      *
      *  Traffic whose horizontal distance to the own aircraft is larger than
      *  this number will be considered irrelevant.
-     *
-     *  @note This threshold is currently not applied because isRelevant() is
-     *  overridden for debugging.
      */
     static constexpr Units::Distance maxHorizontalDistance = Units::Distance::fromNM(20.0);
 

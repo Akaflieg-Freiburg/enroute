@@ -20,22 +20,53 @@
 
 #include <QBuffer>
 #include <QDebug>
+#include <QDir>
 #include <QGuiApplication>
 #include <QHttpHeaders>
 #include <QHttpServerRequest>
 #include <QHttpServerResponder>
 #include <QImage>
-#if defined(Q_OS_ANDROID)
-#include <QDir>
 #include <QLocalServer>
-#else
 #include <QTcpServer>
-#endif
 
 #include "TileServer.h"
 #include "geomaps/GeoMapProvider.h"
 
 using namespace Qt::Literals::StringLiterals;
+
+
+namespace {
+
+// Name of the local socket that the server listens on under Android.
+// QLocalServer places simple names in the temporary directory. Lowercase
+// letters, digits, hyphens and dots only, because the name doubles as the host
+// part of the server URL.
+//
+// The name is fixed. Android runs an app in a single process, so there are no
+// parallel instances to keep apart. Android usually kills the app, which leaves
+// the socket file behind; with a fixed name, the next start removes it.
+//
+// The name must start with "localhost.". QNetworkAccessManager asks for a proxy
+// for every URL, including unix+http URLs, and Qt's HTTP code (Qt 6.12:
+// QHttpNetworkConnectionChannel::ensureConnection) dereferences a null pointer
+// when a proxy is set for a connection that runs over a local socket. With any
+// other name, the app crashes on devices with an HTTP proxy in the Android
+// network settings as soon as the map requests its first tile. Qt never looks
+// for a proxy if the host is "localhost" or starts with "localhost.". An
+// application proxy factory is not an alternative: MapLibre calls
+// QNetworkProxyFactory::setUseSystemConfiguration(), which removes it.
+//
+// The name must be short. Qt accepts socket paths of up to 106 bytes, and the
+// path is the temporary directory, a slash and the name. If the app is stored
+// on an SD card that Android uses as internal storage, the temporary directory
+// is /mnt/expand/<UUID, 36 bytes>/user/<user ID>/de.akaflieg_freiburg.enroute/cache.
+// That is 90 bytes for the user ID 0 and 92 bytes for user IDs with three
+// digits, which leaves 13 bytes for the name. With a longer name, the server
+// cannot listen on the local socket (issue #702).
+constexpr auto socketName = "localhost.t"_L1;
+static_assert(socketName.size() <= 13, "The socket name is too long for apps stored on an SD card, see the comment above.");
+
+} // namespace
 
 
 // Night-mode version of a sprite sheet PNG from the resource system. Two-part
@@ -82,17 +113,8 @@ GeoMaps::TileServer::TileServer(QObject* parent)
     // The server hands out map tiles, aviation data and Qt resources to the map
     // renderer in this process only and must not be reachable from the local
     // network.
+    bool isListening = false;
 #if defined(Q_OS_ANDROID)
-    // Earlier versions added the PID to the socket name, so every killed app
-    // left a socket file of its own behind. Remove these leftovers. The
-    // temporary directory belongs to the app alone.
-    QDir tempDir(QDir::tempPath());
-    const auto leftovers = tempDir.entryList({m_socketName + u"-*"_s}, QDir::System);
-    for (const auto& leftover : leftovers)
-    {
-        tempDir.remove(leftover);
-    }
-
     // Serve over a local socket (Unix domain socket) rather than over TCP on
     // the loopback interface. Android's per-app firewall (restricted networking
     // mode, battery saver, the vendor "mobile data"/"Wi-Fi" toggles) drops
@@ -101,29 +123,25 @@ GeoMaps::TileServer::TileServer(QObject* parent)
     // without a network connection (issue #440). Local sockets are not subject
     // to that firewall. QNetworkAccessManager, and thus MapLibre, reaches the
     // server through URLs of the form unix+http://<socket name>/path.
-    auto* localServer = new QLocalServer();
-    QLocalServer::removeServer(m_socketName);
-    localServer->setSocketOptions(QLocalServer::UserAccessOption);
-    if (localServer->listen(m_socketName))
-    {
-        bind(localServer);
-    }
-    else
-    {
-        qWarning() << "TileServer: cannot listen on local socket" << m_socketName << localServer->errorString();
-        delete localServer;
-    }
-#else
-    // Listen on the loopback interface. A local socket is not an option here:
-    // QLocalServer places the socket file in the temporary directory, and
-    // inside an iOS app container that path exceeds the 104-byte limit for
-    // Unix socket paths, so listen() fails and the map stays blank. None of
-    // the other platforms has a per-app firewall that drops loopback traffic,
-    // so they keep the TCP server as well.
-    auto* tcpServer = new QTcpServer();
-    tcpServer->listen(QHostAddress::LocalHost);
-    bind(tcpServer);
+    isListening = listenOnLocalSocket();
 #endif
+    if (!isListening)
+    {
+        // Listen on the loopback interface. All platforms but Android do this
+        // in the first place. A local socket is not an option there:
+        // QLocalServer places the socket file in the temporary directory, and
+        // inside an iOS app container that path exceeds the 104-byte limit for
+        // Unix socket paths, so listen() fails and the map stays blank. None of
+        // these platforms has a per-app firewall that drops loopback traffic.
+        //
+        // On Android, this is the fallback if the server cannot listen on the
+        // local socket. The map is then blank on devices whose firewall drops
+        // loopback traffic, but it works on all others. Without the fallback,
+        // the map would be blank on every device (issue #702).
+        auto* tcpServer = new QTcpServer();
+        tcpServer->listen(QHostAddress::LocalHost);
+        bind(tcpServer);
+    }
 
 #if defined(Q_OS_IOS)
     connect(qGuiApp,
@@ -156,7 +174,7 @@ void GeoMaps::TileServer::addMbtilesFileSet(const QString& baseName, const QVect
 
 QString GeoMaps::TileServer::serverUrl()
 {
-#if defined(Q_OS_ANDROID)
+    // Local socket. Only Android has one.
     for (auto* localServer : localServers())
     {
         if ((localServer != nullptr) && localServer->isListening())
@@ -164,15 +182,14 @@ QString GeoMaps::TileServer::serverUrl()
             return u"unix+http://"_s + localServer->serverName();
         }
     }
-    return {};
-#else
+
+    // TCP port on the loopback interface
     auto ports = serverPorts();
     if (ports.isEmpty())
     {
         return {};
     }
     return QStringLiteral("http://127.0.0.1:%1").arg(QString::number(ports[0]));
-#endif
 }
 
 
@@ -274,6 +291,32 @@ void GeoMaps::TileServer::missingHandler(const QHttpServerRequest& request, QHtt
 {
     Q_UNUSED(request)
     responder.write(QHttpServerResponder::StatusCode::NotFound);
+}
+
+
+bool GeoMaps::TileServer::listenOnLocalSocket()
+{
+    // Earlier versions used other socket names: "enroute-tiles-<PID>" and
+    // "localhost.enroute-tiles-<PID>". The PID changes with every start, so
+    // every killed app left a socket file of its own behind. Remove these
+    // leftovers. The temporary directory belongs to the app alone.
+    QDir tempDir(QDir::tempPath());
+    const auto leftovers = tempDir.entryList({u"enroute-tiles-*"_s, u"localhost.enroute-tiles*"_s}, QDir::System);
+    for (const auto& leftover : leftovers)
+    {
+        tempDir.remove(leftover);
+    }
+
+    auto* localServer = new QLocalServer();
+    QLocalServer::removeServer(socketName);
+    localServer->setSocketOptions(QLocalServer::UserAccessOption);
+    if (localServer->listen(socketName) && bind(localServer))
+    {
+        return true;
+    }
+    qWarning() << "TileServer: cannot listen on local socket" << socketName << "in" << QDir::tempPath() << localServer->errorString();
+    delete localServer;
+    return false;
 }
 
 

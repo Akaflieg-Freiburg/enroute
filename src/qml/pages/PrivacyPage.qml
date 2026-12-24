@@ -56,7 +56,7 @@ Page {
 
             onLinkActivated: (link) => {
                 PlatformAdaptor.vibrateBrief()
-                Qt.openUrlExternally(link)
+                Global.openExternally(link)
             }
         }
     }

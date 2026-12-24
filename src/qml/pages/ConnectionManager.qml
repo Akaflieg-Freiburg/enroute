@@ -222,6 +222,8 @@ Page {
             }
 
             Button {
+                id: newConnectionButton
+
                 flat: true
 
                 Layout.alignment: Qt.AlignHCenter
@@ -291,6 +293,14 @@ Page {
         }
     }
 
+    // The standard shortcut for "New" (Ctrl+N, ⌘N on macOS). The button is
+    // invisible, and the shortcut disabled, while another page covers this one.
+    Shortcut {
+        enabled: newConnectionButton.visible
+        sequences: [StandardKey.New]
+        onActivated: newConnectionButton.click()
+    }
+
     LongTextDialog {
         id: ognWarning1
         title: qsTr("Flight Safety Warning!")
@@ -323,6 +333,7 @@ Page {
         text: "<p>"
               + qsTr("You are about to add an internet connection to the 'Open Glider Network' as a traffic data source.") + " "
               + qsTr("When using this service, <strong>Enroute Flight Navigation</strong> will send your position data to servers of the Open Glider Network at regular intervals.") + " "
+              + qsTr("If no recent position is available, the app sends the center of the map shown in the app instead.") + " "
               + qsTr("We do not control these servers. We do not know what data they collect.") + " "
               + qsTr("Use these services only if you agree to the data handling practices of the Open Glider Network.")
               + "</p>"

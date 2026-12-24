@@ -222,9 +222,13 @@ public:
      *
      * @param fileName Full file name
      *
+     * @param unmingledFilename Original name of the file, used to name the library entry. This
+     * is needed for content:// URLs on Android, which need not contain the file name. If
+     * empty, the name is taken from fileName.
+     *
      * @returns An empty string in case of success, or else a human-readable, translated error message.
      */
-    [[nodiscard]] Q_INVOKABLE static QString import(Librarian::Library library, const QString& fileName) ;
+    [[nodiscard]] Q_INVOKABLE static QString import(Librarian::Library library, const QString& fileName, const QString& unmingledFilename = {});
 
     /*! \brief Saves an aircraft to the library
      *

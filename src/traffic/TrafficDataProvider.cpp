@@ -145,9 +145,6 @@ void Traffic::TrafficDataProvider::addDataSource(Traffic::TrafficDataSource_Abst
     source->setParent(this);
     QQmlEngine::setObjectOwnership(source, QQmlEngine::CppOwnership);
 
-    connect(source, &Traffic::TrafficDataSource_Abstract::passwordRequest, this, &Traffic::TrafficDataProvider::passwordRequest);
-    connect(source, &Traffic::TrafficDataSource_Abstract::passwordStorageRequest, this, &Traffic::TrafficDataProvider::passwordStorageRequest);
-
     auto tmp = m_dataSources.value();
     tmp.append(source);
     tmp.removeAll(nullptr);
@@ -323,6 +320,10 @@ void Traffic::TrafficDataProvider::deferredInitialization()
     // Try to (re)connect whenever the network situation changes
     connect(GlobalObject::platformAdaptor(), &Platform::PlatformAdaptor_Abstract::wifiConnected, this, &Traffic::TrafficDataProvider::connectToTrafficReceiver);
 
+    // Versions up to 3.5.18 stored passwords for traffic receivers in plain text.
+    // Passwords are no longer supported, so make sure that none are left behind.
+    QFile::remove(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + u"/trafficDataReceiverPasswordDB.dat"_s);
+
     // Bindings for saving
     connect(this, &Traffic::TrafficDataProvider::connectionInfosChanged, this, &Traffic::TrafficDataProvider::saveConnectionInfos);
 }
@@ -398,9 +399,7 @@ void Traffic::TrafficDataProvider::loadConnectionInfos()
 void Traffic::TrafficDataProvider::onCurrentSourceChanged()
 {
     // Disconnect the traffic/warning signals from all sources, so that only the
-    // current source feeds this class. The passwordRequest/passwordStorageRequest
-    // forwarding connections set up in addDataSource() must stay intact, so we
-    // disconnect the three specific signals rather than everything.
+    // current source feeds this class.
     for (const auto &source : m_dataSources.value())
     {
         if (source.isNull())
@@ -587,18 +586,6 @@ void Traffic::TrafficDataProvider::saveConnectionInfos()
         }
     }
     (void)FileFormats::DataFileAbstract::saveFileAtomically(stdFileName, data);
-}
-
-void Traffic::TrafficDataProvider::setPassword(const QString& SSID, const QString &password)
-{
-    for (auto dataSource : m_dataSources.value())
-    {
-        if (dataSource.isNull())
-        {
-            continue;
-        }
-        dataSource->setPassword(SSID, password);
-    }
 }
 
 void Traffic::TrafficDataProvider::setWarning(const Traffic::Warning& warning)

@@ -118,7 +118,7 @@ Page {
                                 Global.dialogLoader.active = false
                                 Global.dialogLoader.setSource("../dialogs/LongTextDialog.qml", {
                                                                   title: qsTr("Import files"),
-                                                                  text: qsTr("Locate your file in the browser, then select 'Open with' from the share menu, and choose Enroute"),
+                                                                  text: qsTr("Locate your file in the app 'Files', open the share menu and choose Enroute."),
                                                                   standardButtons: Dialog.Ok})
                                 Global.dialogLoader.active = true
                             } else if (Global.isAndroid) {
@@ -621,6 +621,14 @@ Page {
             Global.toast.doToast(qsTr("Waypoint modified"))
         }
 
+    }
+
+    // The standard shortcut for "New" (Ctrl+N, ⌘N on macOS). The button is
+    // invisible, and the shortcut disabled, while another page covers this one.
+    Shortcut {
+        enabled: addWPButton.visible
+        sequences: [StandardKey.New]
+        onActivated: addWPButton.click()
     }
 
     WaypointEditor {

@@ -202,7 +202,8 @@ bool Traffic::TrafficFactor_Abstract::isRelevant(Units::Distance hDist, Units::D
 #warning For debug purposes, show all aircraft
     return true;
 */
-    if (vDist.isFinite() && (vDist > maxVerticalDistance))
+    // vDist is signed: negative values mean traffic below the own aircraft
+    if (vDist.isFinite() && (qAbs(vDist) > maxVerticalDistance))
     {
         return false;
     }

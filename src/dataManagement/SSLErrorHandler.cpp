@@ -21,7 +21,6 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 
-#include "GlobalSettings.h"
 #include "dataManagement/SSLErrorHandler.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -41,17 +40,9 @@ void DataManagement::SSLErrorHandler::deferredInitialization()
 }
 
 
-void DataManagement::SSLErrorHandler::onSSLError(QNetworkReply *reply, const QList<QSslError> &errors)
+void DataManagement::SSLErrorHandler::onSSLError(QNetworkReply* /*reply*/, const QList<QSslError> &errors)
 {
-
-    if (GlobalObject::globalSettings()->ignoreSSLProblems()) {
-        if (reply != nullptr) {
-            reply->ignoreSslErrors();
-        }
-        return;
-    }
-
-
+    // Never call ignoreSslErrors() here. Without it, the connection is aborted.
     QString result;
     result += "<p>" +
               tr("Enroute is unable to establish a secure internet connection to one or several servers.") +
@@ -62,21 +53,24 @@ void DataManagement::SSLErrorHandler::onSSLError(QNetworkReply *reply, const QLi
     }
     result += u"</ul>"_s;
     result += "<p>" +
-              tr("You can choose to ignore this warning in the future and to connect anyway. "
-                 "This will however leave the data transfer open to tampering and manipulation.") +
+              tr("Maps, weather data or NOTAMs from these servers cannot be downloaded. Please check the following.") +
               "</p>";
-    result += "<p>" +
-              tr("On older Android devices, the problem is most likely "
-                 "caused by outdated security certificates in your system.  Certificates "
-                 "can only be installed by the hardware manufacturer via system updates. "
-                 "If your device has not received any system security updates in a while, then secure "
-                 "internet connections are no longer possible. "
+    result += u"<ul style='margin-left:-25px;'>"_s;
+    result += "<li>" +
+              tr("Are date and time of your device set correctly?") +
+              "</li>";
+    result += "<li>" +
+              tr("Does your Wi-Fi network require you to log in on a web page first?") +
+              "</li>";
+    result += "<li>" +
+              tr("Has your device received system updates recently? Outdated systems lack the security certificates "
+                 "that are required for secure connections. "
                  "<a href='https://akaflieg-freiburg.github.io/enrouteManual/forward.html#networksecurity'>See "
                  "the platform notes in the manual</a> for more details.") +
-              "</p>";
+              "</li>";
+    result += u"</ul>"_s;
     result += "<p>" +
-              tr("On recent devices, this problem is a strong indication that your "
-                 "internet connection is being manipulated.") +
+              tr("If none of this applies, then your internet connection might be manipulated. Try a different network.") +
               "</p>";
 
     emit sslError(result);

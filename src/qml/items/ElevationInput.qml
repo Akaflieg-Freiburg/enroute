@@ -64,7 +64,7 @@ StackLayout {
                 bottom: -3000
                 top: 24000
             }
-            color: (acceptableInput ? colorGlean.color : "red")
+            color: (acceptableInput ? colorGlean.color : Global.errorColor)
 
             onEditingFinished: {
                 if (ft_d.acceptableInput)
@@ -93,7 +93,7 @@ StackLayout {
                 bottom: -1000
                 top: 8000
             }
-            color: (acceptableInput ? colorGlean.color : "red")
+            color: (acceptableInput ? colorGlean.color : Global.errorColor)
 
             readonly property double numValue: Number.fromLocaleString(Qt.locale(), text)
             onEditingFinished: {

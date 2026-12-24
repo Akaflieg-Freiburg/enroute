@@ -1,10 +1,10 @@
 {
   "app-id": "de.akaflieg_freiburg.enroute",
   "runtime": "org.kde.Platform",
-  "runtime-version": "6.10",
+  "runtime-version": "6.11",
   "sdk": "org.kde.Sdk",
   "base": "io.qt.qtwebengine.BaseApp",
-  "base-version": "6.10",
+  "base-version": "6.11",
   "command": "enroute",
   "finish-args": [
     "--device=all",
@@ -42,40 +42,13 @@
       ]
     },
     {
-      "name": "maplibre-native-qt",
-      "sources": [
-        {
-          "type": "archive",
-          "url": "https://github.com/Akaflieg-Freiburg/enrouteDependencies/releases/download/developerBuilds/maplibre-native-qt.tar.xz",
-          "sha256": "abfbc2c4e8726b958e9b928563940721f9e3fa80dc56981cd2f018ec1c9a616e"
-        }
-      ],
-      "buildsystem": "cmake-ninja",
-      "config-opts": [
-        "-DCMAKE_CXX_FLAGS=-Wno-error",
-        "-DMLN_QT_WITH_INTERNAL_ICU=ON",
-        "-DBUILD_TESTING=OFF"
-      ]
-    },
-    {
-      "name": "libzip",
-      "sources": [
-        {
-          "type": "git",
-          "url": "https://github.com/nih-at/libzip",
-          "commit": "00259560701600e0830002e9273c6c9097be3719"
-        }
-      ],
-      "buildsystem": "cmake-ninja"
-    },
-    {
       "name": "qthttpserver",
       "sources": [
         {
           "type": "git",
           "url": "https://github.com/qt/qthttpserver.git",
-          "tag": "v6.10.3",
-          "commit": "129a09556627de4c8712a86ab6f61715f3e07f85"
+          "tag": "v6.11.3",
+          "commit": "f64062f5bdf1f25a62140393e8750825c236ca9d"
         }
       ],
       "buildsystem": "cmake-ninja"

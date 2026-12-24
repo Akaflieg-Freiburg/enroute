@@ -2,7 +2,7 @@
     "Id": "qt",
     "Name": "Qt Toolkit, Libraries and Modules",
     "Description": "Qt Toolkit for cross-platform application development",
-    "Homepage": "https://qt.io",
+    "Homepage": "https://www.qt.io/",
     "License": "GNU General Public License v3.0",
     "LicenseId": "GPLv3",
     "LicenseFile": "https://www.gnu.org/licenses/gpl-3.0.html",

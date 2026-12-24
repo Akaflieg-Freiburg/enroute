@@ -19,6 +19,7 @@
  ***************************************************************************/
 
 #include <QDateTime>
+#include <QTimeZone>
 
 #include "flightlog/FlightLogExportForeFlight.h"
 
@@ -44,6 +45,52 @@ auto Flightlog::FlightLogExportForeFlight::toCSV(const QList<Flight>& flights) -
         return dt.isValid() ? dt.toUTC().toString(u"HH:mm"_s) : QString();
     };
 
+    // A QDateTime without its seconds, which is what timeHHMM() writes
+    auto toTheMinute = [](const QDateTime& dt) -> QDateTime {
+        const auto utc = dt.toUTC();
+        return {utc.date(), QTime(utc.time().hour(), utc.time().minute()), QTimeZone::UTC};
+    };
+
+    // The time from one of two times to the other, in decimal hours with two
+    // decimals. ForeFlight asks for decimal hours in this column. One decimal
+    // is not enough: a flight of two minutes would be written as 0.0. A
+    // hundredth of an hour is 36 seconds, so that every number of minutes has
+    // a value of its own, and a reader that rounds to the minute gets the
+    // minutes back.
+    //
+    // The time is the one between the two as this file gives them, to the
+    // minute and without the seconds, so that the columns agree. Empty if one
+    // of the two times is missing, or if the second is not after the first.
+    auto hoursBetween = [&toTheMinute](const QDateTime& from, const QDateTime& to) -> QString {
+        if (!from.isValid() || !to.isValid() || from >= to) {
+            return {};
+        }
+        const auto minutes = toTheMinute(from).secsTo(toTheMinute(to)) / 60;
+        const auto hundredths = (minutes * 100 + 30) / 60;
+        return u"%1.%2"_s.arg(hundredths / 100).arg(hundredths % 100, 2, 10, QChar(u'0'));
+    };
+
+    // The ID of the aircraft in both tables: the callsign without surrounding
+    // spaces, in upper case. The flight log keeps callsigns as the user typed
+    // them. ForeFlight matches the IDs of the flights to those of the aircraft
+    // table; whether case counts there is not documented, so that one
+    // spelling is written for both.
+    auto aircraftID = [](const Flight& flight) -> QString {
+        return flight.aircraftCallsign().trimmed().toUpper();
+    };
+
+    // Person1: the pilot, in the packed format "name;role;email;phone" of
+    // ForeFlight, as in the sample file of the template ("Bob Smith;PIC;").
+    // The name field of the flight log is the pilot in command, as in the
+    // IGC header. A semicolon would split the name, so it becomes a comma.
+    auto pilot = [](const Flight& flight) -> QString {
+        const auto name = flight.pilotName().trimmed();
+        if (name.isEmpty()) {
+            return {};
+        }
+        return QString(name).replace(u';', u',') + u";PIC;"_s;
+    };
+
     // Produce the exact two-table structure of the official ForeFlight
     // Logbook Import template: magic row, blank, Aircraft Table, blank, Flights Table.
     QString csv;
@@ -61,11 +108,8 @@ auto Flightlog::FlightLogExportForeFlight::toCSV(const QList<Flight>& flights) -
         QStringList seenAircraft;
         for (const auto& f : std::as_const(flights))
         {
-            const QString id = f.aircraftCallsign();
-            const bool alreadySeen = std::ranges::any_of(seenAircraft, [&](const QString& s) {
-                return s.compare(id, Qt::CaseInsensitive) == 0;
-            });
-            if (!id.isEmpty() && !alreadySeen)
+            const QString id = aircraftID(f);
+            if (!id.isEmpty() && !seenAircraft.contains(id))
             {
                 seenAircraft.append(id);
                 csv += csvField(id) + u",aircraft,,,,,,,,,,,\r\n"_s;
@@ -111,18 +155,24 @@ auto Flightlog::FlightLogExportForeFlight::toCSV(const QList<Flight>& flights) -
             ? flight.startTime().toUTC().date().toString(u"yyyy-MM-dd"_s)
             : QString();
 
-        // TotalTime: wheel-off to wheel-on, in decimal hours (1 decimal place)
-        const double flightSecs = flight.startTime().isValid() && flight.landingTime().isValid()
-            ? static_cast<double>(flight.startTime().secsTo(flight.landingTime())) : 0.0;
-        const QString totalTime = flightSecs > 0.0
-            ? QString::number(flightSecs / 3600.0, 'f', 1) : QString();
+        // TotalTime: the block time, from TimeOut to TimeIn, if the flight
+        // has both. This is the flight time of an aeroplane or a TMG in
+        // EASA FCL.010, and the total time that ForeFlight itself assumes.
+        // Block times come only from the user. Without them, as for a
+        // sailplane or a flight from the automatic detection, the total time
+        // is the time from TimeOff to TimeOn, the flight time of a sailplane
+        // in FCL.010.
+        auto totalTime = hoursBetween(flight.offBlockTime(), flight.onBlockTime());
+        if (totalTime.isEmpty()) {
+            totalTime = hoursBetween(flight.startTime(), flight.landingTime());
+        }
 
         // AllLandings covers all landing types; we don't split day/night/touch-and-go
         const QString allLandings = flight.landingCount() > 0
             ? QString::number(flight.landingCount()) : QString();
 
         csv += csvField(date)                              + u","_s; // Date
-        csv += csvField(flight.aircraftCallsign())         + u","_s; // AircraftID
+        csv += csvField(aircraftID(flight))                + u","_s; // AircraftID
         csv += csvField(flight.departureICAO())            + u","_s; // From
         csv += csvField(flight.arrivalICAO())              + u","_s; // To
         csv +=                                               u","_s; // Route
@@ -170,7 +220,7 @@ auto Flightlog::FlightLogExportForeFlight::toCSV(const QList<Flight>& flights) -
         csv +=                                               u","_s; // SimulatedFlight
         csv +=                                               u","_s; // InstructorName
         csv +=                                               u","_s; // InstructorComments
-        csv += csvField(flight.pilotName())                + u","_s; // Person1
+        csv += csvField(pilot(flight))                     + u","_s; // Person1
         csv +=                                               u","_s; // Person2
         csv +=                                               u","_s; // Person3
         csv +=                                               u","_s; // Person4

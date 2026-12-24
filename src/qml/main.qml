@@ -45,6 +45,22 @@ AppWindow {
         }
     }
 
+    // Exits the app, but asks first during flight. Qt.quit() does not ask: it
+    // ends the app even if onClosing (see below) keeps the window open.
+    function requestExit() {
+        if (Navigator.flightStatus === Navigator.Flight) {
+            exitDialog.open()
+        } else {
+            Qt.quit()
+        }
+    }
+
+    // Opens the manual in an external web browser
+    function openManualInBrowser() {
+        Global.openExternally("https://akaflieg-freiburg.github.io/enrouteManual",
+                              qsTr("In order to show the manual, <strong>Enroute Flight Navigation</strong> will ask your system to open an external web site hosted by GitHub."))
+    }
+
     // Android only: the moving map draws under the status bar whenever the
     // route bar at the top of the map is empty (see RemainingRouteBar). Choose
     // the status-bar icon color for what lies underneath: dark icons on the
@@ -225,7 +241,17 @@ AppWindow {
         // Closing the drawer restores active focus to the page that was showing
         // when it opened, stealing it back from a freshly-pushed page. Re-assert
         // the current page's preferred focus once the drawer has fully closed.
-        onClosed: stackView.focusCurrentPage()
+        // A dialog that was opened from the drawer loses its focus in the same
+        // way. It needs the focus back, or else Escape and the Back key of
+        // Android do not close it.
+        onClosed: {
+            const dialogs = [exitDialog, dialogLoader.item as T.Popup, Global.dialogLoader.item as T.Popup, Global.privacyWarningLoader.item as T.Popup]
+            const openDialog = dialogs.find(dialog => dialog && dialog.visible)
+            if (openDialog)
+                openDialog.forceActiveFocus()
+            else
+                stackView.focusCurrentPage()
+        }
 
         // The submenus are non-modal popups stacked above the modal drawer. A
         // tap outside is grabbed by the drawer on press, so the release never
@@ -623,7 +649,10 @@ AppWindow {
 
                             onClicked: {
                                 if (Qt.platform.os === "ios") {
-                                    Qt.openUrlExternally("https://akaflieg-freiburg.github.io/enrouteManual/forward.html#donate")
+                                    PlatformAdaptor.vibrateBrief()
+                                    aboutMenu.close()
+                                    drawer.close()
+                                    Global.openExternally("https://akaflieg-freiburg.github.io/enrouteManual/forward.html#donate")
                                 } else {
                                     PlatformAdaptor.vibrateBrief()
                                     stackView.pop()
@@ -691,19 +720,7 @@ AppWindow {
                                 manualMenu.close()
                                 aboutMenu.close()
                                 drawer.close()
-                                if (GlobalSettings.alwaysOpenExternalWebsites)
-                                {
-                                    Qt.openUrlExternally("https://akaflieg-freiburg.github.io/enrouteManual")
-                                    return
-                                }
-                                Global.dialogLoader.active = false
-                                Global.dialogLoader.setSource("dialogs/PrivacyWarning.qml",
-                                                              {
-                                                                  openExternally: true,
-                                                                  text: qsTr("In order to show the manual, <strong>Enroute Flight Navigation</strong> will ask your system to open an external web site hosted by GitHub."),
-                                                                  url: "https://akaflieg-freiburg.github.io/enrouteManual"
-                                                              })
-                                Global.dialogLoader.active = true
+                                view.openManualInBrowser()
                             }
 
                         }
@@ -718,19 +735,8 @@ AppWindow {
                                 manualMenu.close()
                                 aboutMenu.close()
                                 drawer.close()
-                                if (GlobalSettings.alwaysOpenExternalWebsites)
-                                {
-                                    Qt.openUrlExternally("https://akaflieg-freiburg.github.io/enrouteManual/manual.epub")
-                                    return
-                                }
-                                Global.dialogLoader.active = false
-                                Global.dialogLoader.setSource("dialogs/PrivacyWarning.qml",
-                                                              {
-                                                                  openExternally: true,
-                                                                  text: qsTr("In order to download the manual, <strong>Enroute Flight Navigation</strong> will ask your system to open an external web site hosted by GitHub."),
-                                                                  url: "https://akaflieg-freiburg.github.io/enrouteManual/manual.epub"
-                                                              })
-                                Global.dialogLoader.active = true
+                                Global.openExternally("https://akaflieg-freiburg.github.io/enrouteManual/manual.epub",
+                                                      qsTr("In order to download the manual, <strong>Enroute Flight Navigation</strong> will ask your system to open an external web site hosted by GitHub."))
                             }
                         }
 
@@ -744,19 +750,8 @@ AppWindow {
                                 manualMenu.close()
                                 aboutMenu.close()
                                 drawer.close()
-                                if (GlobalSettings.alwaysOpenExternalWebsites)
-                                {
-                                    Qt.openUrlExternally("https://akaflieg-freiburg.github.io/enrouteManual/manual.pdf")
-                                    return
-                                }
-                                Global.dialogLoader.active = false
-                                Global.dialogLoader.setSource("dialogs/PrivacyWarning.qml",
-                                                              {
-                                                                  openExternally: true,
-                                                                  text: qsTr("In order to download the manual, <strong>Enroute Flight Navigation</strong> will ask your system to open an external web site hosted by GitHub."),
-                                                                  url: "https://akaflieg-freiburg.github.io/enrouteManual/manual.pdf"
-                                                              })
-                                Global.dialogLoader.active = true
+                                Global.openExternally("https://akaflieg-freiburg.github.io/enrouteManual/manual.pdf",
+                                                      qsTr("In order to download the manual, <strong>Enroute Flight Navigation</strong> will ask your system to open an external web site hosted by GitHub."))
                             }
                         }
 
@@ -800,10 +795,7 @@ AppWindow {
                     onClicked: {
                         PlatformAdaptor.vibrateBrief()
                         drawer.close()
-                        if (Navigator.flightStatus === Navigator.Flight)
-                            exitDialog.open()
-                        else
-                            Qt.quit()
+                        view.requestExit()
                     }
                 }
 
@@ -838,13 +830,21 @@ AppWindow {
         }
         onCurrentItemChanged: focusCurrentPage()
 
-        // Let the current page handle Back (and Escape) first, e.g. to leave a
-        // mode. Pages that want this define "function handleBack(): bool" and
-        // return true if they handled the key. A Keys handler on the page
-        // itself is not reliable: a page opened from the drawer does not have
-        // active focus, because the closing drawer restores focus to the map.
+        // Let the current page handle Back first, e.g. to leave a mode. Pages that
+        // want this define "function handleBack(): bool" and return true if they
+        // handled the key. A Keys handler on the page itself is not reliable: a
+        // page opened from the drawer does not have active focus, because the
+        // closing drawer restores focus to the map.
         function currentPageHandlesBack() {
             return (currentItem !== null) && (typeof currentItem.handleBack === "function") && currentItem.handleBack() // qmllint disable missing-property
+        }
+
+        // Go back one step: leave the mode of the current page, or else the
+        // page. Does nothing on the moving map.
+        function goBack() {
+            if (!currentPageHandlesBack() && (depth > 1)) {
+                pop()
+            }
         }
 
         // Fill the window. This formerly used SafeInsets.wHeight/wWidth to work
@@ -911,19 +911,19 @@ AppWindow {
         }
 
         Keys.onReleased: function (event) {
-            if ((event.key === Qt.Key_Back || event.key === Qt.Key_Escape) && stackView.currentPageHandlesBack()) {
-                event.accepted = true
-                return
-            }
+            // This is the Back key of Android. See the shortcuts below for
+            // Escape, which must not be handled on release: when Escape closes
+            // a menu or dialog, the release arrives here.
             if (event.key === Qt.Key_Back) {
+                if (stackView.currentPageHandlesBack()) {
+                    event.accepted = true
+                    return
+                }
+
                 if (stackView.depth > 1)
                     stackView.pop()
-                else {
-                    if (Navigator.flightStatus === Navigator.Flight)
-                        exitDialog.open()
-                    else
-                        Qt.quit()
-                }
+                else
+                    view.requestExit()
 
                 event.accepted = true
             }
@@ -997,6 +997,12 @@ AppWindow {
                            FileExchange.processFileOpenRequest(drop.text)
                            return
                        }
+                       if (drop.urls.length === 0) {
+                           // Plain text: do the same as when pasting it
+                           if (drop.hasText)
+                               FileExchange.processText(drop.text)
+                           return
+                       }
                        dialogLoader.active = false
                        dialogLoader.setSource("dialogs/LongTextDialog.qml",
                                               {
@@ -1047,6 +1053,11 @@ AppWindow {
         Component.onCompleted: Global.dialogLoader = this
     }
 
+    Loader { // Used only by Global.openExternally()
+        onLoaded: (item as T.Popup).open()
+        Component.onCompleted: Global.privacyWarningLoader = this
+    }
+
     ImportManager {
         id: importMgr
     }
@@ -1058,18 +1069,42 @@ AppWindow {
         title: qsTr("Exit…?")
         text: qsTr("Do you wish to exit <strong>Enroute Flight Navigation</strong>?")
 
-        onAccepted: Qt.quit()
+        // Set once the user has confirmed. Qt.quit() also closes the window, and
+        // onClosing (see below) must not ask again.
+        property bool confirmed: false
+
+        onAccepted: {
+            exitDialog.confirmed = true
+            Qt.quit()
+        }
         onRejected: exitDialog.close()
     }
 
     Shortcut {
         sequences: [StandardKey.Quit]
-        onActivated: Qt.quit()
+        onActivated: view.requestExit()
     }
 
     Shortcut {
         sequences: [StandardKey.Close]
-        onActivated: Qt.quit()
+        onActivated: view.requestExit()
+    }
+
+    // While a menu or a dialog is open, Qt does not activate this shortcut, and
+    // Escape closes the menu or the dialog. StandardKey.Back is not used here:
+    // it includes the Back key of Android, which is handled in the StackView,
+    // and keys that edit text, such as Backspace.
+    Shortcut {
+        sequences: (Qt.platform.os === "osx") || (Qt.platform.os === "ios") ? ["Escape", "Ctrl+["] : ["Escape", "Alt+Left"]
+        autoRepeat: false
+        onActivated: stackView.goBack()
+    }
+
+    Shortcut {
+        enabled: Global.isDesktop
+        sequences: [StandardKey.HelpContents]
+        autoRepeat: false
+        onActivated: view.openManualInBrowser()
     }
 
     Shortcut {
@@ -1136,6 +1171,12 @@ AppWindow {
         target: SSLErrorHandler
 
         function onSslError(message) {
+            // Weather data and NOTAMs are requested again every few minutes, so
+            // that a persistent problem is reported over and over. Show the
+            // dialog only once per session, and never in flight.
+            if (sslErrorDialog.shown || (Navigator.flightStatus === Navigator.Flight))
+                return
+            sslErrorDialog.shown = true
             sslErrorDialog.text = message
             sslErrorDialog.open()
         }
@@ -1145,44 +1186,12 @@ AppWindow {
     LongTextDialog {
         id: sslErrorDialog
 
-        standardButtons: Dialog.Close|Dialog.Ignore
+        // True once the dialog has been shown in this session
+        property bool shown: false
+
+        standardButtons: Dialog.Close
 
         title: qsTr("Network security error")
-
-        onAccepted: {
-            sslErrorDialog.close()
-            GlobalSettings.ignoreSSLProblems = true
-            sslErrorConfirmation.open()
-        }
-
-        LongTextDialogMD {
-            id: sslErrorConfirmation
-            standardButtons: Dialog.Ok
-
-            title: qsTr("Network security settings")
-            text: qsTr("You have chosen to ignore network security errors in the future.") + " **" +
-                  qsTr("This poses a security risk.") + "** " +
-                  qsTr("Go to the 'Settings' page if you wish to restore the original, safe, behavior of this app.")
-        }
-    }
-
-    Connections { // TrafficDataProvider
-        target: TrafficDataProvider
-
-        function onPasswordRequest(ssid) {
-            dialogLoader.active = false
-            dialogLoader.dialogArgs = ssid
-            dialogLoader.source = "dialogs/PasswordDialog.qml"
-            dialogLoader.active = true
-        }
-
-        function onPasswordStorageRequest(ssid, password) {
-            dialogLoader.active = false
-            dialogLoader.dialogArgs = ssid
-            dialogLoader.text = password
-            dialogLoader.source = "dialogs/PasswordStorageDialog.qml"
-            dialogLoader.active = true
-        }
     }
 
     Connections { // PlatformAdaptor
@@ -1227,6 +1236,13 @@ AppWindow {
     // see https://stackoverflow.com/questions/25968661/android-back-button-press-doesnt-trigger-keys-onreleased-qml
     //
     onClosing: (close) => {
+        // On the desktop, this is the close button of the window
+        if (Global.isDesktop && (Navigator.flightStatus === Navigator.Flight) && !exitDialog.confirmed) {
+            close.accepted = false
+            exitDialog.open()
+            return
+        }
+
         // Use this hack only on the Android platform
         if (Qt.platform.os !== "android")
             return

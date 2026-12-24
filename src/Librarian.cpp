@@ -291,6 +291,31 @@ auto Librarian::getStringFromRessource(const QString &name) -> QString
                u"</p>"_s +
 
                u"<h3>"_s +
+               tr("2. Open Glider Network") +
+               u"</h3>"_s +
+
+               u"<p>"_s +
+               tr("This section applies only if you add a connection to the Open Glider Network. The app never sets up this connection by itself.") + u" "_s +
+               tr("As long as the connection is configured, the app communicates with the server <strong>aprs.glidernet.org</strong> to receive traffic data.") +
+               u"</p>"_s +
+
+               u"<p>"_s +
+               tr("In addition to your device's IP address, the following data items will be sent.") +
+               u"</p>"_s +
+
+               u"<ul style='margin-left:-25px;'>"_s +
+               u"<li>"_s + tr("Your current location") + u"</li>"_s +
+               u"<li>"_s + tr("The center of the map shown in the app, if no recent position is available") + u"</li>"_s +
+               u"<li>"_s + tr("The version number of the app and a random identifier") + u"</li>"_s +
+               u"</ul>"_s +
+
+               u"<p>"_s +
+               tr("The server needs a location in order to send traffic data for the surrounding area.") + u" "_s +
+               tr("We do not control the data handling practices of these external services.") + u" "_s +
+               tr("Detailed information can be found at <strong>www.glidernet.org</strong>.") +
+               u"</p>"_s +
+
+               u"<h3>"_s +
                tr("Other Servers ") +
                u"</h3>"_s +
 
@@ -515,7 +540,7 @@ auto Librarian::fullPath(Librarian::Library library, const QString &baseName) ->
 }
 
 
-QString Librarian::import(Librarian::Library library, const QString& fileName)
+QString Librarian::import(Librarian::Library library, const QString& fileName, const QString& unmingledFilename)
 {
     if (library != Librarian::Routes)
     {
@@ -535,7 +560,16 @@ QString Librarian::import(Librarian::Library library, const QString& fileName)
         return errorMsg;
     }
 
-    auto savePath = fullPath(library, uniqueName(library, QFileInfo(myFileName).baseName()));
+    auto baseName = QFileInfo(unmingledFilename).baseName();
+    if (baseName.isEmpty() && !myFileName.startsWith(u"content://"_s))
+    {
+        baseName = QFileInfo(myFileName).baseName();
+    }
+    if (baseName.isEmpty())
+    {
+        baseName = route.suggestedFilename();
+    }
+    auto savePath = fullPath(library, uniqueName(library, baseName));
     errorMsg = route.save(savePath);
     if (!errorMsg.isEmpty())
     {

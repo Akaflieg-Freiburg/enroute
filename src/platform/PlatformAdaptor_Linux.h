@@ -58,12 +58,6 @@ public:
     // Methods
     //
 
-    /*! \brief Implements pure virtual method from PlatformAdaptor_Abstract
-     *
-     *  @returns see PlatformAdaptor_Abstract
-     */
-    QString currentSSID() override;
-
     /*! \brief Implements pure virtual method from PlatformAdaptor_Abstract */
     void disableScreenSaver() override;
 

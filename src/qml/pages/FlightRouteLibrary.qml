@@ -86,11 +86,11 @@ Page {
                                 Global.dialogLoader.active = false
                                 Global.dialogLoader.setSource("../dialogs/LongTextDialog.qml", {
                                                                   title: qsTr("Import files"),
-                                                                  text: qsTr("Locate your file in the browser, then select 'Open with' from the share menu, and choose Enroute"),
+                                                                  text: qsTr("Locate your file in the app 'Files', open the share menu and choose Enroute."),
                                                                   standardButtons: Dialog.Ok})
                                 Global.dialogLoader.active = true
                             } else if (Global.isAndroid) {
-                                FileExchange.openFilePicker("")
+                                FileExchange.openRouteFilePicker()
                             } else {
                                 importFileDialog.open()
                             }

@@ -1,5 +1,98 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Aircraft are now managed only in the aircraft library, where they can be
+  added, edited, renamed and removed. The active aircraft is chosen from the
+  library or from the main menu, and the separate aircraft page is gone. The
+  aircraft that was configured before the update is added to the library and
+  stays active.
+
+### Removed
+
+- The app no longer connects to traffic receivers that require a password in
+  addition to the Wi-Fi password. Receivers that ask for a password, but
+  deliver data without one, continue to work. Passwords that were stored by
+  earlier versions are deleted. (#709)
+- The option "Ignore Network Security Errors" is gone. The app now always
+  requires secure connections when it downloads maps, weather data and NOTAMs.
+  If a secure connection fails, the app explains the most likely causes.
+
+
+## [3.5.18] - 2026-12-20
+
+### Added
+
+- New keyboard shortcuts: Esc or Alt+Left (macOS: ⌘[) goes back one page,
+  Ctrl+F jumps to the field "Filter by Name", and F1 opens the manual.
+- Ctrl+N adds a new entry: a waypoint to the route or to the waypoint library,
+  or a data connection.
+
+### Changed
+
+- Desktop: During flight, the app asks before it exits when you press
+  Ctrl+Q or Ctrl+W, or close the window.
+- Ctrl+A no longer adds a waypoint to the route. Use Ctrl+N instead.
+- If no minimum speed is set for the aircraft, the app now assumes that you
+  are flying when the ground speed exceeds 30 kn.
+- The privacy policy now covers connections to the Open Glider Network. The
+  app will ask you to accept the updated policy.
+- The app now always asks before it opens an external web site or your
+  e-mail app. You can switch these questions off in the dialog that appears.
+
+### Fixed
+
+- GeoJSON files whose points include an elevation as third coordinate can
+  now be imported as waypoints and flight routes.
+- A damaged waypoint library no longer appears empty without notice. The
+  app loads the waypoints that can be read, keeps a copy of the damaged
+  file and shows a message.
+- The keyboard shortcut Ctrl+A opens the dialog "Add Waypoint to Route"
+  again. (#708)
+- When importing a vector map, the app no longer claims that all raster
+  maps will be uninstalled. (#708)
+- The app asks before a map or airspace data that you import replaces an
+  earlier import with the same name.
+- If the import of a map fails, an earlier import with the same name is no
+  longer lost.
+- When you import airspace data again under the same name, the moving map
+  now shows the new data right away.
+- The names of imported maps can contain special characters such as "/".
+- The speeds and the fuel consumption of an aircraft can now be removed on
+  the page "Aircraft".
+- Esc and the Back key of Android now close dialogs that were opened from
+  the main menu.
+- Linux and macOS: Text that you drag into the window, such as a Google Maps
+  link, is now imported in the same way as text that you paste.
+- Android: "Import…" on the page "Flight Route Library" now adds the route
+  to the library. Before, it replaced the current route.
+- iOS: The hint shown by "Import…" now describes the correct way to open a
+  file with the app "Files".
+- Android: A file that you choose for import is no longer lost if Android
+  closes the app while the file picker is open.
+- Traffic more than 1,500 m below your aircraft is no longer shown. Before,
+  the limit applied only to traffic above you.
+- Multiple errors in translations.
+
+
+## [3.5.17] - 2026-12-13
+
+### Added
+
+- Press and hold to select several aircraft, flight routes, waypoints,
+  maps or approach charts, then remove, share or download them at once.
+
+### Fixed
+
+- Fixed a crash with OGN traffic. (#704)
+- iOS: Fixed a crash on devices with 3 GB of memory or less. (#703)
+- Android: The moving map no longer stays blank when the app is stored on
+  an SD card that the device uses as internal storage. (#702)
+- Android: The keyboard's Enter key now works in search fields.
+
+
 ## [3.5.16] - 2026-11-15
 
 ### Fixed
@@ -34,13 +127,6 @@
   3000 ft AGL", are now supported. The airspace description shows both
   limits, and the side view draws the effective boundary.
 
-### Changed
-
-- Aircraft are now managed only in the aircraft library, where they can be
-  added, edited, renamed and removed. The active aircraft is chosen from the
-  library or from the main menu, and the separate aircraft page is gone. The
-  aircraft that was configured before the update is added to the library and
-  stays active.
 ### Fixed
 
 - iOS: Files shared to Enroute open the import dialog again.

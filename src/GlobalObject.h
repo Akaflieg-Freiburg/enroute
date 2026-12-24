@@ -65,7 +65,6 @@ class NotificationManager;
 namespace Traffic
 {
 class FlarmnetDB;
-class PasswordDB;
 class TrafficDataProvider;
 } // namespace Traffic
 
@@ -234,12 +233,6 @@ public:
      * @returns Pointer to appplication-wide static instance.
      */
     Q_INVOKABLE static Navigation::Navigator* navigator();
-
-    /*! \brief Pointer to appplication-wide static PasswordDB instance
-     *
-     * @returns Pointer to appplication-wide static instance.
-     */
-    Q_INVOKABLE static Traffic::PasswordDB* passwordDB();
 
     /*! \brief Pointer to appplication-wide static PositionProvider instance
      *

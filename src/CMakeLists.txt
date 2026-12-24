@@ -658,7 +658,6 @@ qt_add_qml_module(${PROJECT_NAME}
     qml/dialogs/ErrorDialog.qml
     qml/dialogs/FirstRunDialog.qml
     qml/dialogs/FlightRouteSaveDialog.qml
-    qml/dialogs/LongTextDialogMD.qml
     qml/dialogs/MetarTafDialog.qml
     qml/dialogs/NotamListDialog.qml
     qml/dialogs/PrivacyWarning.qml

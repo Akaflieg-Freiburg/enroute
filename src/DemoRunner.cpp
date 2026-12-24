@@ -989,7 +989,6 @@ void DemoRunner::runSmokeTest()
         {u"ErrorDialog.qml"_s, {}},
         {u"FlightRouteSaveDialog.qml"_s, {}},
         {u"LongTextDialog.qml"_s, {{u"title"_s, u"Smoke test"_s}, {u"text"_s, u"<p>Smoke test</p>"_s}}},
-        {u"LongTextDialogMD.qml"_s, {{u"title"_s, u"Smoke test"_s}, {u"text"_s, u"# Smoke test"_s}}},
         {u"MetarTafDialog.qml"_s, {{u"weatherStation"_s, QVariant::fromValue(weatherStation)}}},
         {u"NotamListDialog.qml"_s, {{u"notamList"_s, QVariant::fromValue(NOTAM::NOTAMList())}, {u"waypoint"_s, QVariant::fromValue(waypointA)}}},
         {u"PrivacyWarning.qml"_s, {{u"text"_s, u"Smoke test"_s}, {u"url"_s, u"https://akaflieg-freiburg.github.io/enroute/"_s}}},

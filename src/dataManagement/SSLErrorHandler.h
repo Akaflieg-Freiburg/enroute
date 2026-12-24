@@ -32,8 +32,8 @@ namespace DataManagement
 /*! \brief Handles SSL error
    *
    *  This class watches for SSL errors that are reported by the global
-   *  QNetworkAccessManager instance.  Depending on the settings, errors are
-   *  either ignored or reported via the SSLError() signal.
+   *  QNetworkAccessManager instance and reports them via the sslError()
+   *  signal.  Errors are never ignored: the affected connections are aborted.
    */
 
 class SSLErrorHandler : public GlobalObject

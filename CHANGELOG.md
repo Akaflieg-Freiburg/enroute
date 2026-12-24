@@ -8,6 +8,9 @@
   addition to the Wi-Fi password. Receivers that ask for a password, but
   deliver data without one, continue to work. Passwords that were stored by
   earlier versions are deleted. (#709)
+- The option "Ignore Network Security Errors" is gone. The app now always
+  requires secure connections when it downloads maps, weather data and NOTAMs.
+  If a secure connection fails, the app explains the most likely causes.
 
 
 ## [3.5.18] - 2026-12-20

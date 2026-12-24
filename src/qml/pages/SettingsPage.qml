@@ -335,30 +335,6 @@ Page {
                 }
             }
 
-            WordWrappingSwitchDelegate {
-                id: ignoreSSL
-                text: qsTr("Ignore Network Security Errors")
-                icon.source: "/icons/material/ic_lock.svg"
-                Layout.fillWidth: true
-                visible: GlobalSettings.ignoreSSLProblems
-                Component.onCompleted: {
-                    ignoreSSL.checked = GlobalSettings.ignoreSSLProblems
-                }
-                onToggled: {
-                    GlobalSettings.ignoreSSLProblems = ignoreSSL.checked
-                }
-            }
-            ToolButton {
-                icon.source: "/icons/material/ic_info_outline.svg"
-                visible: GlobalSettings.ignoreSSLProblems
-                onClicked: {
-                    PlatformAdaptor.vibrateBrief()
-                    helpDialog.title = qsTr("Ignore Network Security Errors")
-                    helpDialog.text = "<p>" + qsTr("This entry is visible if you have asked the app to download data via insecure internet connections after a secure connection attempt failed. Uncheck this item to revert to the standard policy, which enforces secure connections.") + "</p>"
-                    helpDialog.open()
-                }
-            }
-
             Label {
                 Layout.leftMargin: settingsPage.font.pixelSize
                 Layout.columnSpan: 2

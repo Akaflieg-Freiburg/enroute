@@ -135,9 +135,6 @@ public:
     /*! \brief Hide gliding sectors */
     Q_PROPERTY(bool hideGlidingSectors READ hideGlidingSectors WRITE setHideGlidingSectors NOTIFY hideGlidingSectorsChanged)
 
-    /*! \brief Ignore SSL security problems */
-    Q_PROPERTY(bool ignoreSSLProblems READ ignoreSSLProblems WRITE setIgnoreSSLProblems NOTIFY ignoreSSLProblemsChanged)
-
     /*! \brief Last finite value of airspaceAltitudeLimit */
     Q_PROPERTY(Units::Distance lastValidAirspaceAltitudeLimit READ lastValidAirspaceAltitudeLimit NOTIFY lastValidAirspaceAltitudeLimitChanged)
 
@@ -245,12 +242,6 @@ public:
      * @returns Property hideGlidingSectors
      */
     [[nodiscard]] auto hideGlidingSectors() const -> bool { return m_settings.value(QStringLiteral("Map/hideGlidingSectors"), true).toBool(); }
-
-    /*! \brief Getter function for property of the same name
-     *
-     * @returns Property ignoreSSLProblems
-     */
-    [[nodiscard]] auto ignoreSSLProblems() const -> bool { return m_settings.value(QStringLiteral("ignoreSSLProblems"), false).toBool(); }
 
     /*! \brief Getter function for property with the same name
      *
@@ -388,12 +379,6 @@ public:
      */
     void setFontSize(int newFontSize);
 
-    /*! \brief Setter function for property of the same name
-     *
-     * @param ignore Property ignoreSSLProblems
-     */
-    void setIgnoreSSLProblems(bool ignore);
-
     /*! \brief Getter function for property of the same name
      *
      * @param newLargeFonts Property largeFonts
@@ -483,9 +468,6 @@ signals:
 
     /*! \brief Notifier signal */
     void hideGlidingSectorsChanged();
-
-    /*! \brief Notifier signal */
-    void ignoreSSLProblemsChanged();
 
     /*! \brief Notifier signal */
     void lastValidAirspaceAltitudeLimitChanged();

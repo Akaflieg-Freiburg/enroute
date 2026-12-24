@@ -25,7 +25,6 @@
 
 #include "Downloadable_SingleFile.h"
 #include "GlobalObject.h"
-#include "GlobalSettings.h"
 #include "fileFormats/MBTILES.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -512,13 +511,6 @@ void DataManagement::Downloadable_SingleFile::downloadFileErrorReceiver(QNetwork
 
     // Stop the download
     stopDownload();
-
-    // Do not do anything about SSL errors; this has already been handled by the SSLErrorHandler
-    if ((code == QNetworkReply::SslHandshakeFailedError) &&
-        !GlobalObject::globalSettings()->ignoreSSLProblems())
-    {
-        return;
-    }
 
     // Come up with a message…
     QString message;

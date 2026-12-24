@@ -14,14 +14,13 @@ stated.
 
 ## Quick fixes
 
-Three issues are small enough to fix right away. The first is a user-visible
-bug found by reading the code, not yet reproduced in the app. A fourth, the
+Two issues are small enough to fix right away. The first is a user-visible
+bug found by reading the code, not yet reproduced in the app. A third, the
 Android version check in `Global.qml`, has been fixed since (`b0f014491`).
 
 | Issue | Where | Effect | Proposed fix |
 | --- | --- | --- | --- |
 | Read NOTAMs are reset after every app update | `NOTAMProvider.cpp:56` | The NOTAM cache is only accepted for the same `GIT_COMMIT`, and the read markings live in that cache. After an update, all NOTAMs show as unread again. | Use a format version instead of the commit, or store the read markings separately. |
-| "Ignore SSL problems" is global and permanent | `SSLErrorHandler.cpp:47` | Once enabled, TLS errors are ignored for all servers, including aviation data, NOTAMs and weather. | Accept a certificate problem per server and per session. |
 | Signing certificate hash hardcoded | `src/CMakeLists.txt:823` | The hash belongs to a certificate that expired on Nov 10, 2026, and is still in place; breaks on every renewal. | Read it from an environment variable or fastlane setting. |
 
 ## Architecture findings
@@ -31,7 +30,7 @@ service locator and the size of `GeoMapProvider`.
 
 | # | Area | Current decision | Problem | Proposed change |
 | --- | --- | --- | --- | --- |
-| 2 | Security | No checksum or signature for downloaded maps and aviation data | Tampering is undetected, especially with SSL checks off | SHA-256 per file in `maps.json`; a signature would need server changes |
+| 2 | Security | No checksum or signature for downloaded maps and aviation data | Tampering on the server is undetected | SHA-256 per file in `maps.json`; a signature would need server changes |
 | 3 | Services | `GlobalObject`: 21 lazily created static singletons, ~380 calls in 78 files | Hidden dependencies; start-up order depends on first access; shutdown order implicit | Keep `GlobalObject` as the one place that wires services; pass dependencies via constructors, module by module |
 | 4 | Services | `GeoMapProvider` (~1,490 lines) loads data, caches, generates GeoJSON, runs the tile server, raster maps, terrain and searches | Every change touches one central class | Split into aviation data store, map style + tile server, terrain |
 | 5 | Traffic | FLARM, GDL90 and XGPS parsers are methods of `TrafficDataSource_Abstract` | Every transport carries every parser and its state; a new protocol changes the base class | Separate parser classes used by the transports |
@@ -237,7 +236,7 @@ don't get faster; they are listed in the last column.
 | Settings through `GlobalSettings` (7) | 1–2 d | 2–4 h | Review |
 | Internal library, CMake cleanup, test setup (14) | 2–3 d | 0.5–1 d | CI on all 5 platforms |
 | Format versions for binary files (10) | 1–2 d | 2–4 h | Update test with old data |
-| SSL per server/session + checksums (2) | 2–5 d | 1–2 d | Server side for `maps.json` |
+| Checksums (2) | 2–5 d | 1–2 d | Server side for `maps.json` |
 | SQLite for structured user data, incl. import | 1–2 weeks | 2–4 d | Migration tests with real old installations |
 | Separate traffic parsers (5) | 1 week | 1–2 d | Tests with real receivers or recorded logs |
 | Result type instead of translated error strings (8) | 1–2 weeks | 2–4 d | Review |
@@ -259,7 +258,7 @@ help more than tooling.
 
 ## Proposed order
 
-1. Quick fixes: NOTAM read state, SSL scope, signing configuration.
+1. Quick fixes: NOTAM read state, signing configuration.
 2. Measure battery drain in a simulated flight; if confirmed, lower the render
    rate in flight (P1, P2).
 3. Internal library (14), then unit tests for pure logic beyond the flight log.

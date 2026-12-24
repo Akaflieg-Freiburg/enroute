@@ -232,7 +232,6 @@ Rectangle {
             color: "white"
             wrapMode: Text.Wrap
             horizontalAlignment:  Text.AlignHCenter
-            font.family: Global.instrumentFontFamily
 
             property leg staticLeg
 

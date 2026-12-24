@@ -48,7 +48,7 @@
 	<file alias="icons/material/ic_more_horiz.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/more_horiz_fill1_24px.svg</file>
     <file alias="icons/material/ic_more_vert.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/more_vert_fill1_24px.svg</file>
 	<file alias="icons/material/ic_my_location.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/my_location_fill1_24px.svg</file>
-	<file alias="icons/material/ic_new_releases.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/new_releases_fill1_24px.svg</file>
+	<file alias="icons/material/ic_new_releases.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/ic_new_releases_24px.svg</file>
 	<file alias="icons/material/ic_open_in_browser.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/open_in_browser_fill1_24px.svg</file>
     <file alias="icons/material/ic_refresh.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/refresh_fill1_24px.svg</file>
     <file alias="icons/material/ic_remove.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/remove_fill1_24px.svg</file>

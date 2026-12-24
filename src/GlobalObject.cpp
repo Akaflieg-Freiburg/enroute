@@ -40,7 +40,6 @@
 #include "platform/PlatformAdaptor.h"
 #include "positioning/PositionProvider.h"
 #include "traffic/FlarmnetDB.h"
-#include "traffic/PasswordDB.h"
 #include "traffic/TrafficDataProvider.h"
 #include "weather/WeatherDataProvider.h"
 
@@ -62,7 +61,6 @@ QPointer<Navigation::Navigator> g_navigator {};
 QPointer<NOTAM::NOTAMProvider> g_notamProvider {};
 QPointer<QNetworkAccessManager> g_networkAccessManager {};
 QPointer<Notifications::NotificationManager> g_notificationManager {};
-QPointer<Traffic::PasswordDB> g_passwordDB {};
 QPointer<Positioning::PositionProvider> g_positionProvider {};
 QPointer<GlobalSettings> g_globalSettings {};
 QPointer<Traffic::TrafficDataProvider> g_trafficDataProvider {};
@@ -122,7 +120,6 @@ void GlobalObject::clear()
     delete g_platformAdaptor;
     delete g_flightLog;
     delete g_navigator;
-    delete g_passwordDB;
     delete g_positionProvider;
     delete g_globalSettings;
     delete g_trafficDataProvider;
@@ -237,12 +234,6 @@ auto GlobalObject::notamProvider() -> NOTAM::NOTAMProvider*
 auto GlobalObject::notificationManager() -> Notifications::NotificationManager*
 {
     return allocateInternal<Notifications::NotificationManager>(g_notificationManager);
-}
-
-
-auto GlobalObject::passwordDB() -> Traffic::PasswordDB*
-{
-    return allocateInternal<Traffic::PasswordDB>(g_passwordDB);
 }
 
 

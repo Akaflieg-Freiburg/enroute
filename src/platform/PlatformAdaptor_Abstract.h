@@ -113,14 +113,6 @@ public:
      */
     Q_INVOKABLE static bool setClipboardText(const QString& text);
 
-    /*! \brief SSID of current Wi-Fi network
-     *
-     * @returns The SSID of the current Wi-Fi networks, an empty string if the
-     * device is not connected to a Wi-Fi or a generic string if the SSID cannot
-     * be determined.
-     */
-    Q_INVOKABLE virtual QString currentSSID() { return {}; }
-
     /*! \brief Disable the screen saver
      *
      * On platforms that support this, this method shall disable to screen

@@ -1,0 +1,15 @@
+### Changed
+
+- Distance, ETE and ETA are shown all the way to the destination. (#423, #660)
+- More legible font for flight data. (#451)
+
+### Fixed
+
+- NOTAMs near borders are no longer missing. Please mark read NOTAMs again.
+- Android: Saving routes no longer fails with "Unable to open file". (#713)
+
+### Removed
+
+- Traffic receivers that require an extra password are no longer supported.
+  (#709)
+- Option "Ignore Network Security Errors": secure connections are now required.

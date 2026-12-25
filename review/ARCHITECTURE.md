@@ -14,15 +14,12 @@ stated.
 
 ## Quick fixes
 
-One issue should be fixed before the next macOS release. Three others have been
-fixed since: the Android version check in `Global.qml` (`b0f014491`), the loss of
-the read markings of NOTAMs with every app update (`73ca945c9`), and the hardcoded
-hash of a signing certificate in `src/CMakeLists.txt`, which had no effect on the
-released app and was removed.
-
-| Issue | Where | Effect | Proposed fix |
-| --- | --- | --- | --- |
-| Mac App Store provisioning profile expired | `src/macos/enroute_for_Mac_App_Store.provisionprofile` | The profile expired on Oct 31, 2026, together with the only distribution certificate that it accepts. The next upload with `fastlane mac deployTestFlight` is expected to fail. | Renew the distribution certificate and, if not done yet, the installer certificate (the known one expired on Nov 2, 2026); create a new profile and commit it. |
+All issues found in this category have been fixed since: the Android version check
+in `Global.qml` (`b0f014491`), the loss of the read markings of NOTAMs with every
+app update (`73ca945c9`), the hardcoded hash of a signing certificate in
+`src/CMakeLists.txt`, which had no effect on the released app and was removed, and
+the expired provisioning profile for the Mac App Store, which was renewed together
+with its certificates. The new profile and certificates expire in December 2027.
 
 ## Architecture findings
 
@@ -258,17 +255,16 @@ help more than tooling.
 
 ## Proposed order
 
-1. Quick fix: renew the certificates and the provisioning profile for macOS.
-2. Measure battery drain in a simulated flight; if confirmed, lower the render
+1. Measure battery drain in a simulated flight; if confirmed, lower the render
    rate in flight (P1, P2).
-3. Internal library (14), then unit tests for pure logic beyond the flight log.
-4. Download checksums (2).
-5. Format versions (10), then structured user data into `userdata.db`.
-6. Settings (7), network layer (9) and error type (8) alongside the tests.
-7. Incrementally: `GlobalObject` (3), `GeoMapProvider` (4), traffic parsers (5),
+2. Internal library (14), then unit tests for pure logic beyond the flight log.
+3. Download checksums (2).
+4. Format versions (10), then structured user data into `userdata.db`.
+5. Settings (7), network layer (9) and error type (8) alongside the tests.
+6. Incrementally: `GlobalObject` (3), `GeoMapProvider` (4), traffic parsers (5),
    QML structure (12, 13), directory structure by feature together with the
    internal library (14).
-8. Only after measuring: main-thread load (11) and vector tiles (6).
+7. Only after measuring: main-thread load (11) and vector tiles (6).
 
 ## Questions to agree on
 

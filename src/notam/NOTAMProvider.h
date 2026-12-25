@@ -241,8 +241,10 @@ private:
     // Private Members and Member Computing Methods
     //
 
-    // List with identifiers of notams that have been marked as read
+    // List with identifiers of notams that have been marked as read, most
+    // recently marked first. The list holds at most maxReadNotams entries.
     QList<QString> m_readNotams;
+    static constexpr qsizetype maxReadNotams = 500;
 
     // List of pending network requests
     QList<QPointer<QNetworkReply>> m_networkReplies;

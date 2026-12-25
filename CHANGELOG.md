@@ -20,6 +20,8 @@
   number for copies of each other. For the same reason, a NOTAM could be shown
   as read, or removed as cancelled, because of a NOTAM of another country.
   NOTAMs that were marked as read need to be marked again after the update.
+- NOTAMs that are marked as read now stay marked when the app is updated. This
+  takes effect with the update after this one.
 
 ### Removed
 

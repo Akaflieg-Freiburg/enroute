@@ -166,21 +166,21 @@ public:
      */
     Q_REQUIRED_RESULT Q_INVOKABLE NOTAMList notams(const GeoMaps::Waypoint& waypoint);
 
-    /*! \brief Check if a NOTAM number is registred as read
+    /*! \brief Check if a NOTAM is registred as read
      *
-     *  @param number Notam number
+     *  @param identifier Notam identifier, as in NOTAM::identifier
      *
      *  @returns True is notam is known as read
      */
-    Q_REQUIRED_RESULT Q_INVOKABLE bool isRead(const QString& number) const { return m_readNotamNumbers.contains(number); }
+    Q_REQUIRED_RESULT Q_INVOKABLE bool isRead(const QString& identifier) const { return m_readNotams.contains(identifier); }
 
-    /*! \brief Register NOTAM number as read or unread
+    /*! \brief Register NOTAM as read or unread
      *
-     *  @param number Notam number
+     *  @param identifier Notam identifier, as in NOTAM::identifier
      *
      *  @param read True if notam is to be registred as read
      */
-    Q_INVOKABLE void setRead(const QString& number, bool read);
+    Q_INVOKABLE void setRead(const QString& identifier, bool read);
 
 signals:
     /*! \brief Notification signal for property with the same name */
@@ -241,8 +241,8 @@ private:
     // Private Members and Member Computing Methods
     //
 
-    // List with numbers of notams that have been marked as read
-    QList<QString> m_readNotamNumbers;
+    // List with identifiers of notams that have been marked as read
+    QList<QString> m_readNotams;
 
     // List of pending network requests
     QList<QPointer<QNetworkReply>> m_networkReplies;

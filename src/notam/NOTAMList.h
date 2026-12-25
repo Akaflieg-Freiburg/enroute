@@ -61,10 +61,10 @@ public:
      *
      *  @param region Geographic region covered by this notam list
      *
-     *  @param cancelledNotamNumbers Pointer to a set where numbers of cancelled
+     *  @param cancelledNotams Pointer to a set where identifiers of cancelled
      *  Notams are added. The nullptr is allowed.
      */
-    NOTAMList(const QJsonDocument& jsonDoc, const QGeoCircle& region, QSet<QString>* cancelledNotamNumbers=nullptr);
+    NOTAMList(const QJsonDocument& jsonDoc, const QGeoCircle& region, QSet<QString>* cancelledNotams=nullptr);
 
 
     //
@@ -146,12 +146,12 @@ public:
 
     /*! \brief Sublist with expired and duplicated entries removed
      *
-     *  @param cancelledNotamNumbers Set with numbers of notams that are known
+     *  @param cancelledNotams Set with identifiers of notams that are known
      *  as cancelled
      *
      *  @returns Sublist with expired and duplicated entries removed.
      */
-    Q_REQUIRED_RESULT NOTAMList cleaned(const QSet<QString>& cancelledNotamNumbers) const;
+    Q_REQUIRED_RESULT NOTAMList cleaned(const QSet<QString>& cancelledNotams) const;
 
     /*! \brief Check if outdated
      *

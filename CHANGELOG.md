@@ -13,6 +13,14 @@
   B612, which was designed for legibility on cockpit screens. (#451)
 - Many icons have been updated to the current Material design.
 
+### Fixed
+
+- Near borders, NOTAMs could be missing. Offices in different countries use the
+  same NOTAM numbers, and the app mistook two different NOTAMs with the same
+  number for copies of each other. For the same reason, a NOTAM could be shown
+  as read, or removed as cancelled, because of a NOTAM of another country.
+  NOTAMs that were marked as read need to be marked again after the update.
+
 ### Removed
 
 - The app no longer connects to traffic receivers that require a password in

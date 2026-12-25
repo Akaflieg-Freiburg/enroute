@@ -33,6 +33,16 @@
 using namespace std::chrono_literals;
 using namespace Qt::Literals::StringLiterals;
 
+namespace {
+
+// First entry of the file notam.dat. Files that start with anything else are
+// ignored. The commit alone is not enough: it is empty in builds outside of a
+// git repository, and does not change with uncommitted edits. Increase the
+// number whenever the format of the file changes.
+const auto cacheMagicString = QStringLiteral(GIT_COMMIT "/2");
+
+} // namespace
+
 
 //
 // Constructor/Destructor
@@ -53,16 +63,16 @@ void NOTAM::NOTAMProvider::deferredInitialization()
         QDataStream inputStream(&inputFile);
         QString magicString;
         inputStream >> magicString;
-        if (magicString == QStringLiteral(GIT_COMMIT))
+        if (magicString == cacheMagicString)
         {
-            inputStream >> m_readNotamNumbers;
+            inputStream >> m_readNotams;
             inputStream >> newNotamLists;
             if (inputStream.status() != QDataStream::Ok)
             {
                 // Truncated or damaged cache: start empty rather than with
                 // partially read data.
                 qWarning() << "NOTAMProvider: discarding damaged cache file" << m_stdFileName;
-                m_readNotamNumbers.clear();
+                m_readNotams.clear();
                 newNotamLists.clear();
             }
         }
@@ -179,19 +189,19 @@ NOTAM::NOTAMList NOTAM::NOTAMProvider::notams(const GeoMaps::Waypoint& waypoint)
     return {};
 }
 
-void NOTAM::NOTAMProvider::setRead(const QString& number, bool read)
+void NOTAM::NOTAMProvider::setRead(const QString& identifier, bool read)
 {
     if (read)
     {
-        m_readNotamNumbers.prepend(number);
-        if (m_readNotamNumbers.size() > 50)
+        m_readNotams.prepend(identifier);
+        if (m_readNotams.size() > 50)
         {
-            m_readNotamNumbers.remove(50);
+            m_readNotams.remove(50);
         }
     }
     else
     {
-        m_readNotamNumbers.removeAll(number);
+        m_readNotams.removeAll(identifier);
     }
     save();
 }
@@ -340,8 +350,8 @@ void NOTAM::NOTAMProvider::save() const
     QByteArray data;
     {
         QDataStream outputStream(&data, QIODeviceBase::WriteOnly);
-        outputStream << QStringLiteral(GIT_COMMIT);
-        outputStream << m_readNotamNumbers;
+        outputStream << cacheMagicString;
+        outputStream << m_readNotams;
         outputStream << m_notamLists.value();
         if (outputStream.status() != QDataStream::Ok)
         {

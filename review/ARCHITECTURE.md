@@ -12,15 +12,6 @@ Basis: reading the code on `main` (commit `c6ff5f280`), rechecked against
 `2d02555e3`. Nothing was measured or reproduced in the running app unless
 stated.
 
-## Quick fixes
-
-All issues found in this category have been fixed since: the Android version check
-in `Global.qml` (`b0f014491`), the loss of the read markings of NOTAMs with every
-app update (`73ca945c9`), the hardcoded hash of a signing certificate in
-`src/CMakeLists.txt`, which had no effect on the released app and was removed, and
-the expired provisioning profile for the Mac App Store, which was renewed together
-with its certificates. The new profile and certificates expire in December 2027.
-
 ## Architecture findings
 
 Fifteen decisions are worth revisiting. The most important are the global

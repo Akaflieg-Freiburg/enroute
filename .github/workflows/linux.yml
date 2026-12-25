@@ -62,10 +62,11 @@ jobs:
         wget -q https://github.com/linuxdeploy/linuxdeploy-plugin-appimage/releases/download/continuous/linuxdeploy-plugin-appimage-x86_64.AppImage
         chmod +x *.AppImage
         echo "$RUNNER_TEMP/linuxdeploy" >> "$GITHUB_PATH"
+    # Qt Multimedia links against libva and libva-drm since Qt 6.12
     - name: Install Additional Software
       run: |
         sudo apt-get update
-        sudo apt-get install -y appstream extra-cmake-modules fuse libgl1-mesa-dri libudev-dev libxcb-cursor0 ninja-build patchelf spirv-tools xvfb
+        sudo apt-get install -y appstream extra-cmake-modules fuse libgl1-mesa-dri libudev-dev libva2 libva-drm2 libxcb-cursor0 ninja-build patchelf spirv-tools xvfb
     - name: ccache
       uses: hendrikmuhs/ccache-action@v1.2.26
       with:

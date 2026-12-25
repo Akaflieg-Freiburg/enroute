@@ -62,7 +62,7 @@ public:
         /*! \brief Current position is further than Leg::nearThreshold nm away from route */
         OffRoute,
 
-        /*! \brief Current position is closer than Leg::nearThreshold to destination */
+        /*! \brief Not in flight, and current position is closer than Leg::nearThreshold to destination */
         NearDestination,
 
         /*! \brief Currently travelling along the route */

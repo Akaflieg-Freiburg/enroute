@@ -244,9 +244,11 @@ void Navigation::Navigator::updateRemainingRouteInfo()
         return;
     }
 
-    // If we are closer than 3 nm from endpoint, then we do not give a remaining route info
+    // If we are close to the endpoint and not in flight, then we do not give a remaining route info. In flight, the
+    // info continues all the way to the endpoint. Note that the flight status is "Unknown" and not "Ground" before
+    // the first take-off.
     const auto &finalCoordinate = geoPath[geoPath.size() - 1];
-    if (Units::Distance::fromM(finalCoordinate.distanceTo(info.coordinate())) < Leg::nearThreshold)
+    if ((m_flightStatus != Flight) && Units::Distance::fromM(finalCoordinate.distanceTo(info.coordinate())) < Leg::nearThreshold)
     {
         RemainingRouteInfo rrInfo;
         rrInfo.status = RemainingRouteInfo::NearDestination;

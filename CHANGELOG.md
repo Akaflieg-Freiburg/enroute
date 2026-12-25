@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed
+
+- During flight, distance, ETE, ETA and the line to the next waypoint are now
+  shown all the way to the destination. Previously, they disappeared five
+  nautical miles before the destination, and the app only showed the words
+  "Near destination." On round trips, the information was also missing for the
+  first miles after take-off. (#423, #660)
+
 ### Removed
 
 - The app no longer connects to traffic receivers that require a password in

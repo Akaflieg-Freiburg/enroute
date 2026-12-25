@@ -322,7 +322,7 @@ QString NOTAM::NOTAM::richText(bool expandAbbreviations, const QDateTime& now) c
 
     if ((m_minimumFL.size() == 3) && (m_maximumFL.size() == 3) && !(m_minimumFL == u"000"_s && m_maximumFL == u"999"_s))
     {
-        result += u"<strong>FL%1-FL%2</strong>"_s.arg(m_minimumFL, m_maximumFL).replace(u"FL000"_s, u"GND"_s);
+        result += u"<strong>FL%1-FL%2</strong>"_s.arg(m_minimumFL, m_maximumFL).replace(u"FL000"_s, u"GND"_s).replace(u"FL999"_s, u"UNL"_s);
     }
 
     if (!m_schedule.isEmpty())

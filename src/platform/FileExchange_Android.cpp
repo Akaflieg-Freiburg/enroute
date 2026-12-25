@@ -32,6 +32,8 @@
 
 using namespace Qt::Literals::StringLiterals;
 
+Q_DECLARE_JNI_CLASS(ContentFile, "de/akaflieg_freiburg/enroute/ContentFile")
+
 
 Platform::FileExchange::FileExchange(QObject *parent)
     : Platform::FileExchange_Abstract(parent)
@@ -193,22 +195,13 @@ void Platform::FileExchange::onCreateFileResult(const QString& uriString)
         return;
     }
 
-    QFile file(uriString);
-    if (!file.open(QIODevice::WriteOnly))
+    // Do not use QFile here, because it fails if the file name contains
+    // parentheses. See the comment in DataFileAbstract.cpp.
+    if (!QtJniTypes::ContentFile::callStaticMethod<bool>("write",
+                                                         QNativeInterface::QAndroidApplication::context(),
+                                                         uriString,
+                                                         content))
     {
-        emit saveContentResult(tr("Unable to open file <strong>%1</strong>.").arg(uriString));
-        return;
-    }
-    bool ok = file.write(content) == content.size();
-    ok = file.flush() && ok;
-    // The user may have chosen to overwrite an existing document. Qt opens
-    // content URIs in "w" mode, whose truncation behavior depends on the
-    // document provider, so cut off leftover bytes explicitly.
-    file.resize(content.size());
-    file.close();
-    if (!ok)
-    {
-        file.remove(); // Do not leave a corrupt document behind
         emit saveContentResult(tr("Unable to write to file <strong>%1</strong>.").arg(uriString));
         return;
     }

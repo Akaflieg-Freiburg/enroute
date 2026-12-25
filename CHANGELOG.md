@@ -22,6 +22,10 @@
   NOTAMs that were marked as read need to be marked again after the update.
 - NOTAMs that are marked as read now stay marked when the app is updated. This
   takes effect with the update after this one.
+- Android: Saving a flight route no longer fails with the message "Unable to
+  open file". The error occurred in most folders when the file name contained
+  parentheses, as in the names that the app suggests for most routes. Files
+  with such names can now also be imported. (#713)
 
 ### Removed
 

@@ -14,13 +14,12 @@ stated.
 
 ## Quick fixes
 
-Two issues are small enough to fix right away. The first is a user-visible
-bug found by reading the code, not yet reproduced in the app. A third, the
-Android version check in `Global.qml`, has been fixed since (`b0f014491`).
+One issue is small enough to fix right away. Two others have been fixed since:
+the Android version check in `Global.qml` (`b0f014491`), and the loss of the
+read markings of NOTAMs with every app update (`73ca945c9`).
 
 | Issue | Where | Effect | Proposed fix |
 | --- | --- | --- | --- |
-| Read NOTAMs are reset after every app update | `NOTAMProvider.cpp:56` | The NOTAM cache is only accepted for the same `GIT_COMMIT`, and the read markings live in that cache. After an update, all NOTAMs show as unread again. | Use a format version instead of the commit, or store the read markings separately. |
 | Signing certificate hash hardcoded | `src/CMakeLists.txt:823` | The hash belongs to a certificate that expired on Nov 10, 2026, and is still in place; breaks on every renewal. | Read it from an environment variable or fastlane setting. |
 
 ## Architecture findings
@@ -231,7 +230,6 @@ don't get faster; they are listed in the last column.
 
 | Item | Manual | With Claude Code | Stays manual |
 | --- | --- | --- | --- |
-| Read NOTAMs reset after updates | 1 h | 15 min | Testing an update |
 | Signing certificate configuration | 2 h | 30 min | One test release |
 | Settings through `GlobalSettings` (7) | 1–2 d | 2–4 h | Review |
 | Internal library, CMake cleanup, test setup (14) | 2–3 d | 0.5–1 d | CI on all 5 platforms |
@@ -258,7 +256,7 @@ help more than tooling.
 
 ## Proposed order
 
-1. Quick fixes: NOTAM read state, signing configuration.
+1. Quick fix: signing configuration.
 2. Measure battery drain in a simulated flight; if confirmed, lower the render
    rate in flight (P1, P2).
 3. Internal library (14), then unit tests for pure logic beyond the flight log.

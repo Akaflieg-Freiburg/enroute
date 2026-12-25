@@ -102,6 +102,56 @@ public class ContentFile {
     return true;
   }
 
+  /**
+   * Append a suffix to the name of a document, unless the name already ends with it.
+   *
+   * Call this method only after the content has been written. The URI may become invalid, and on
+   * Android 9 renameDocument() renames the document, but then throws an exception instead of
+   * returning the new URI. Failure is not an error: at worst, the document keeps its name.
+   *
+   * @param context the application context.
+   *
+   * @param uriString content URI of the document.
+   *
+   * @param suffix file name suffix, without the leading dot.
+   */
+  public static void appendSuffix(Context context, String uriString, String suffix) {
+    Uri uri = Uri.parse(uriString);
+    String name = displayName(context, uri);
+    String dotSuffix = "." + suffix;
+    if (name == null
+        || name.regionMatches(
+            true, name.length() - dotSuffix.length(), dotSuffix, 0, dotSuffix.length())) {
+      return;
+    }
+
+    // If the new name is taken, the provider for local folders chooses a similar one. That for the
+    // folder 'Downloads' throws an IllegalStateException instead, so add a number here. The limit is
+    // the one that Android itself uses.
+    for (int i = 0; i <= 32; i++) {
+      String newName = name + ((i == 0) ? "" : " (" + i + ")") + dotSuffix;
+      try {
+        DocumentsContract.renameDocument(context.getContentResolver(), uri, newName);
+        return;
+      } catch (IllegalStateException e) {
+        Log.w(TAG, "Unable to rename document, trying another name: " + e);
+      } catch (Exception e) {
+        Log.w(TAG, "Unable to rename document: " + e);
+        return;
+      }
+    }
+  }
+
+  /** Returns the file name of the document, or null if the name is not known. */
+  private static String displayName(Context context, Uri uri) {
+    String[] projection = {OpenableColumns.DISPLAY_NAME};
+    try (Cursor cursor = context.getContentResolver().query(uri, projection, null, null, null)) {
+      return (cursor != null && cursor.moveToFirst()) ? cursor.getString(0) : null;
+    } catch (Exception e) {
+      return null;
+    }
+  }
+
   /** Returns true only if the document is known to have size zero. */
   private static boolean isEmpty(Context context, Uri uri) {
     String[] projection = {OpenableColumns.SIZE};

@@ -129,8 +129,9 @@ public slots:
     /*! \brief Called with the result of the Android 'create document' dialog
      *
      *  Invoked (via QMetaObject::invokeMethod from JNI code) once the system
-     *  file dialog opened by saveContent() closes. Writes the pending content
-     *  and emits saveContentResult().
+     *  file dialog opened by saveContent() closes. Writes the pending content,
+     *  appends the file name suffix if the user left it out, and emits
+     *  saveContentResult().
      *
      *  @param uriString content:// URI of the created document, or an empty
      *  string if the user cancelled the dialog.
@@ -157,8 +158,9 @@ private:
     QString pendingReceiveOpenFileRequestUnmingledName;
 
     // Content waiting to be written once the 'create document' dialog opened
-    // by saveContent() reports its result.
+    // by saveContent() reports its result, and the suffix of the file name.
     QByteArray pendingSaveContent;
+    QString pendingSaveSuffix;
     bool savePending {false};
 };
 

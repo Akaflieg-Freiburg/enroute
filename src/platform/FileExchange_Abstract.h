@@ -143,7 +143,7 @@ public:
      * keeps the suffix.
      *
      * @param fileNameSuffix File name suffix (e.g. "geojson"), used when saving
-     * the file.
+     * the file. It is appended if the user enters a file name without it.
      *
      * @param fileNameTemplate A string of the form "EDTF - EDTG", without
      * suffix or path, used to suggest a file name in the file dialog.

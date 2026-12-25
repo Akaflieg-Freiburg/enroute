@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Android: Saved files keep their file name suffix, also if you rename them in
+  the file dialog. (#715)
+
+
 ## [3.5.19] - 2026-12-25
 
 ### Changed

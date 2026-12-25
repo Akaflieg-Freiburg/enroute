@@ -1,0 +1,17 @@
+### Added
+
+- Keyboard shortcuts: Esc goes back, Ctrl+F filters, Ctrl+N adds an entry
+  (replaces Ctrl+A), F1 opens the manual.
+
+### Changed
+
+- The updated privacy policy covers the Open Glider Network.
+- The app asks before it opens web sites or e-mail.
+- Traffic more than 1,500 m below you is no longer shown.
+
+### Fixed
+
+- GeoJSON points with elevation can be imported.
+- Damaged waypoint libraries are reported.
+- Imports no longer replace maps without asking.
+- Many smaller fixes. (#708)

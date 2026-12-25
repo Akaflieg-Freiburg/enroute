@@ -12,17 +12,6 @@ Basis: reading the code on `main` (commit `c6ff5f280`), rechecked against
 `2d02555e3`. Nothing was measured or reproduced in the running app unless
 stated.
 
-## Quick fixes
-
-Two issues are small enough to fix right away. The first is a user-visible
-bug found by reading the code, not yet reproduced in the app. A third, the
-Android version check in `Global.qml`, has been fixed since (`b0f014491`).
-
-| Issue | Where | Effect | Proposed fix |
-| --- | --- | --- | --- |
-| Read NOTAMs are reset after every app update | `NOTAMProvider.cpp:56` | The NOTAM cache is only accepted for the same `GIT_COMMIT`, and the read markings live in that cache. After an update, all NOTAMs show as unread again. | Use a format version instead of the commit, or store the read markings separately. |
-| Signing certificate hash hardcoded | `src/CMakeLists.txt:823` | The hash belongs to a certificate that expired on Nov 10, 2026, and is still in place; breaks on every renewal. | Read it from an environment variable or fastlane setting. |
-
 ## Architecture findings
 
 Fifteen decisions are worth revisiting. The most important are the global
@@ -231,7 +220,6 @@ don't get faster; they are listed in the last column.
 
 | Item | Manual | With Claude Code | Stays manual |
 | --- | --- | --- | --- |
-| Read NOTAMs reset after updates | 1 h | 15 min | Testing an update |
 | Signing certificate configuration | 2 h | 30 min | One test release |
 | Settings through `GlobalSettings` (7) | 1–2 d | 2–4 h | Review |
 | Internal library, CMake cleanup, test setup (14) | 2–3 d | 0.5–1 d | CI on all 5 platforms |
@@ -258,17 +246,16 @@ help more than tooling.
 
 ## Proposed order
 
-1. Quick fixes: NOTAM read state, signing configuration.
-2. Measure battery drain in a simulated flight; if confirmed, lower the render
+1. Measure battery drain in a simulated flight; if confirmed, lower the render
    rate in flight (P1, P2).
-3. Internal library (14), then unit tests for pure logic beyond the flight log.
-4. Download checksums (2).
-5. Format versions (10), then structured user data into `userdata.db`.
-6. Settings (7), network layer (9) and error type (8) alongside the tests.
-7. Incrementally: `GlobalObject` (3), `GeoMapProvider` (4), traffic parsers (5),
+2. Internal library (14), then unit tests for pure logic beyond the flight log.
+3. Download checksums (2).
+4. Format versions (10), then structured user data into `userdata.db`.
+5. Settings (7), network layer (9) and error type (8) alongside the tests.
+6. Incrementally: `GlobalObject` (3), `GeoMapProvider` (4), traffic parsers (5),
    QML structure (12, 13), directory structure by feature together with the
    internal library (14).
-8. Only after measuring: main-thread load (11) and vector tiles (6).
+7. Only after measuring: main-thread load (11) and vector tiles (6).
 
 ## Questions to agree on
 

@@ -1,13 +1,4 @@
 #
-# Google Material Icons
-#
-
-set(material-design-icons_SOURCE_DIR
-    ${CMAKE_CURRENT_SOURCE_DIR}/material-design-icons
-    CACHE INTERNAL "" FORCE)
-
-
-#
 # KDSingleApplication
 #
 

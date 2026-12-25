@@ -21,6 +21,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QtGlobal>
+#include <algorithm>
 
 #include "notam/NOTAMList.h"
 #include "notam/NOTAMProvider.h"
@@ -28,10 +29,8 @@
 using namespace Qt::Literals::StringLiterals;
 
 
-NOTAM::NOTAMList::NOTAMList(const QJsonDocument& jsonDoc, const QGeoCircle& region, QSet<QString>* cancelledNotamNumbers)
+NOTAM::NOTAMList::NOTAMList(const QJsonDocument& jsonDoc, const QGeoCircle& region, QSet<QString>* cancelledNotams)
 {
-    QSet<QString> numbersSeen;
-
     const auto items = jsonDoc[u"items"_s].toArray();
     for(const auto item : items)
     {
@@ -44,9 +43,9 @@ NOTAM::NOTAMList::NOTAMList(const QJsonDocument& jsonDoc, const QGeoCircle& regi
         }
         if (notam.cancels() != u""_s)
         {
-            if (cancelledNotamNumbers != nullptr)
+            if (cancelledNotams != nullptr)
             {
-                cancelledNotamNumbers->insert(notam.cancels());
+                cancelledNotams->insert(notam.cancelledIdentifier());
             }
             continue;
         }
@@ -64,14 +63,14 @@ NOTAM::NOTAMList::NOTAMList(const QJsonDocument& jsonDoc, const QGeoCircle& regi
         }
 
         // Ignore duplicated entries. It turns out that the FAA duplicates NOTAMS, with multiple
-        // FIR entries, providing one copy for each FIR.
-        if (numbersSeen.contains(notam.number()))
+        // FIR entries, providing one copy for each FIR. The number alone does not identify a
+        // NOTAM: offices in different countries use the same numbers.
+        if (std::any_of(m_notams.cbegin(), m_notams.cend(), [&notam](const NOTAM& other) { return notam.isCopyOf(other); }))
         {
             continue;
         }
 
         m_notams.append(notam);
-        numbersSeen += notam.number();
     }
 
     m_retrieved = QDateTime::currentDateTimeUtc();
@@ -122,7 +121,7 @@ Units::Timespan NOTAM::NOTAMList::age() const
 }
 
 
-NOTAM::NOTAMList NOTAM::NOTAMList::cleaned(const QSet<QString>& cancelledNotamNumbers) const
+NOTAM::NOTAMList NOTAM::NOTAMList::cleaned(const QSet<QString>& cancelledNotams) const
 {
     NOTAMList result;
     result.m_region = m_region;
@@ -138,7 +137,7 @@ NOTAM::NOTAMList NOTAM::NOTAMList::cleaned(const QSet<QString>& cancelledNotamNu
         {
             continue;
         }
-        if (cancelledNotamNumbers.contains(notam.number()))
+        if (cancelledNotams.contains(notam.identifier()))
         {
             continue;
         }
@@ -190,8 +189,8 @@ NOTAM::NOTAMList NOTAM::NOTAMList::restricted(const GeoMaps::Waypoint& waypoint)
     std::sort(result.m_notams.begin(), result.m_notams.end(),
               [](const NOTAM& first, const NOTAM& second)
     {
-        auto aRead = GlobalObject::notamProvider()->isRead(first.number());
-        auto bRead = GlobalObject::notamProvider()->isRead(second.number());
+        auto aRead = GlobalObject::notamProvider()->isRead(first.identifier());
+        auto bRead = GlobalObject::notamProvider()->isRead(second.identifier());
         if (aRead != bRead)
         {
             return !aRead;

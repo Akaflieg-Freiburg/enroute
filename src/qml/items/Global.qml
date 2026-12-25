@@ -45,6 +45,10 @@ Item {
     readonly property bool isAndroidOrIos: isAndroid || isIos
     readonly property bool isDesktop: !isAndroidOrIos
 
+    // Font family for flight instrument readouts. The font files are installed
+    // in main.cpp. Only the weights Regular and Bold are available.
+    readonly property string instrumentFontFamily: "B612"
+
     // Open an external web site, or the e-mail app for a "mailto:" link. Asks
     // the user for consent first, unless the user has turned these questions
     // off. The privacy policy promises this, so never call

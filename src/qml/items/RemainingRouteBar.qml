@@ -89,6 +89,7 @@ Rectangle {
             Layout.alignment: Qt.AlignHCenter
             Layout.fillWidth: true
             visible: baseRect.rri.status === RemainingRouteInfo.OnRoute
+            font.family: Global.instrumentFontFamily
             font.pixelSize: dummyControl.font.pixelSize*0.9
         }
         Label {
@@ -96,6 +97,7 @@ Rectangle {
             color: "white"
             Layout.alignment: Qt.AlignHCenter
             visible: baseRect.tcVisible && (baseRect.rri.status === RemainingRouteInfo.OnRoute)
+            font.family: Global.instrumentFontFamily
             font.pixelSize: dummyControl.font.pixelSize*0.9
         }
         Label {
@@ -103,6 +105,7 @@ Rectangle {
             color: "white"
             Layout.alignment: Qt.AlignHCenter
             visible: baseRect.rri.status === RemainingRouteInfo.OnRoute
+            font.family: Global.instrumentFontFamily
             font.pixelSize: dummyControl.font.pixelSize*0.9
         }
         Label {
@@ -110,6 +113,7 @@ Rectangle {
             color: "white"
             Layout.alignment: Qt.AlignHCenter
             visible: baseRect.rri.status === RemainingRouteInfo.OnRoute
+            font.family: Global.instrumentFontFamily
             font.pixelSize: dummyControl.font.pixelSize*0.9
         }
         Label {
@@ -117,6 +121,7 @@ Rectangle {
             color: "white"
             Layout.alignment: Qt.AlignHCenter
             visible: baseRect.rri.status === RemainingRouteInfo.OnRoute
+            font.family: Global.instrumentFontFamily
             font.pixelSize: dummyControl.font.pixelSize*0.9
         }
 
@@ -128,6 +133,7 @@ Rectangle {
             Layout.maximumWidth: implicitWidth
             visible: baseRect.rri.status === RemainingRouteInfo.OnRoute
             font.weight: Font.Bold
+            font.family: Global.instrumentFontFamily
             font.pixelSize: dummyControl.font.pixelSize*1.3
         }
         Label {
@@ -140,6 +146,7 @@ Rectangle {
             Layout.minimumWidth: implicitWidth
             visible: baseRect.tcVisible && (baseRect.rri.status === RemainingRouteInfo.OnRoute)
             font.weight: Font.Bold
+            font.family: Global.instrumentFontFamily
             font.pixelSize: dummyControl.font.pixelSize*1.3
         }
         Label {
@@ -149,6 +156,7 @@ Rectangle {
             Layout.minimumWidth: implicitWidth
             visible: baseRect.rri.status === RemainingRouteInfo.OnRoute
             font.weight: Font.Bold
+            font.family: Global.instrumentFontFamily
             font.pixelSize: dummyControl.font.pixelSize*1.3
         }
         Label {
@@ -158,6 +166,7 @@ Rectangle {
             Layout.minimumWidth: implicitWidth
             visible: baseRect.rri.status === RemainingRouteInfo.OnRoute
             font.weight: Font.Bold
+            font.family: Global.instrumentFontFamily
             font.pixelSize: dummyControl.font.pixelSize*1.3
         }
         Label {
@@ -167,6 +176,7 @@ Rectangle {
             Layout.minimumWidth: implicitWidth
             visible: baseRect.rri.status === RemainingRouteInfo.OnRoute
             font.weight: Font.Bold
+            font.family: Global.instrumentFontFamily
             font.pixelSize: dummyControl.font.pixelSize*1.3
         }
 
@@ -178,6 +188,7 @@ Rectangle {
             Layout.maximumWidth: implicitWidth
             visible: (baseRect.rri.status === RemainingRouteInfo.OnRoute) && baseRect.rri.finalWP.isValid
             font.weight: Font.Bold
+            font.family: Global.instrumentFontFamily
             font.pixelSize: dummyControl.font.pixelSize*1.3
         }
         Item {
@@ -190,6 +201,7 @@ Rectangle {
             Layout.minimumWidth: implicitWidth
             visible: (baseRect.rri.status === RemainingRouteInfo.OnRoute) && baseRect.rri.finalWP.isValid
             font.weight: Font.Bold
+            font.family: Global.instrumentFontFamily
             font.pixelSize: dummyControl.font.pixelSize*1.3
         }
         Label {
@@ -199,6 +211,7 @@ Rectangle {
             Layout.minimumWidth: implicitWidth
             visible: (baseRect.rri.status === RemainingRouteInfo.OnRoute) && baseRect.rri.finalWP.isValid
             font.weight: Font.Bold
+            font.family: Global.instrumentFontFamily
             font.pixelSize: dummyControl.font.pixelSize*1.3
         }
         Label {
@@ -208,6 +221,7 @@ Rectangle {
             Layout.minimumWidth: implicitWidth
             visible: (baseRect.rri.status === RemainingRouteInfo.OnRoute) && baseRect.rri.finalWP.isValid
             font.weight: Font.Bold
+            font.family: Global.instrumentFontFamily
             font.pixelSize: dummyControl.font.pixelSize*1.3
         }
 

@@ -22,10 +22,40 @@
 #include <QSaveFile>
 #include <QTemporaryFile>
 #include <QUrl>
+#if defined(Q_OS_ANDROID)
+#include <QCoreApplication>
+#include <QJniObject>
+#endif
 
 #include "fileFormats/DataFileAbstract.h"
 
 using namespace Qt::Literals::StringLiterals;
+
+#if defined(Q_OS_ANDROID)
+Q_DECLARE_JNI_CLASS(ContentFile, "de/akaflieg_freiburg/enroute/ContentFile")
+#endif
+
+
+namespace {
+
+// Opens an Android content URL for reading. QFile must not be used with content
+// URLs: Qt decodes and re-encodes the URL. If the file name contains one of the
+// characters ()!'*, the new URL differs from the one that the app has permission
+// for, and Android denies access. See issue #713.
+bool openContentURL(QFile& file, const QString& url)
+{
+#if defined(Q_OS_ANDROID)
+    const auto fileDescriptor = QtJniTypes::ContentFile::callStaticMethod<jint>("openForReading",
+                                                                               QNativeInterface::QAndroidApplication::context(),
+                                                                               url);
+    return (fileDescriptor >= 0) && file.open(fileDescriptor, QIODeviceBase::ReadOnly, QFileDevice::AutoCloseHandle);
+#else
+    file.setFileName(url);
+    return file.open(QIODeviceBase::ReadOnly);
+#endif
+}
+
+} // namespace
 
 
 QSharedPointer<QFile> FileFormats::DataFileAbstract::openFileURL(const QString& fileName)
@@ -43,11 +73,15 @@ QSharedPointer<QFile> FileFormats::DataFileAbstract::openFileURL(const QString& 
         auto* file = new QTemporaryFile();
         if (file->open())
         {
-            QFile contentFile(fileName);
-            if (contentFile.open(QIODeviceBase::ReadOnly))
+            QFile contentFile;
+            if (openContentURL(contentFile, fileName))
             {
                 auto buffer = contentFile.readAll();
                 file->write(buffer);
+            }
+            else
+            {
+                qWarning() << "openFileURL: unable to open" << fileName;
             }
             file->close();
         }

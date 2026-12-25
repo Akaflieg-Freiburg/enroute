@@ -19,7 +19,9 @@
  ***************************************************************************/
 
 #include <QCommandLineParser>
+#include <QDebug>
 #include <QFile>
+#include <QFontDatabase>
 #include <QGeoCoordinate>
 #include <QGuiApplication>
 #include <QIcon>
@@ -114,6 +116,15 @@ auto main(int argc, char *argv[]) -> int
     // that lacks the margins of Apple's icon grid
     QGuiApplication::setWindowIcon(QIcon(u":/icons/appIcon.png"_s));
 #endif
+
+    // Install the B612 fonts, see Global.instrumentFontFamily
+    for (const auto& fontFile : {u":/fonts/B612-Regular.ttf"_s, u":/fonts/B612-Bold.ttf"_s})
+    {
+        if (QFontDatabase::addApplicationFont(fontFile) < 0)
+        {
+            qWarning() << "Unable to load font" << fontFile;
+        }
+    }
 
     // Install translators
     auto preferredLanguage = GlobalObject::platformAdaptor()->language();

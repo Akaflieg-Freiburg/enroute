@@ -51,25 +51,41 @@ jobs:
         cache: 'true'
         cache-key-prefix: 'install-qt-action-macOS-host'
         version: ${{ env.QT_VERSION }}
-        modules: 'qtconnectivity qthttpserver qtimageformats qtlocation qtmultimedia qtpositioning qtshadertools qtspeech qtwebsockets qtwebview'
+        modules: 'qtconnectivity qthttpserver qtimageformats qtmultimedia qtpositioning qtshadertools qtspeech qtwebsockets qtwebview'
     - name: Set QT_HOST_PATH
       run: |
         echo QT_HOST_PATH=$QT_ROOT_DIR >> $GITHUB_ENV
-    - name: Install Qt for iOS
-      uses: jurplel/install-qt-action@v4
+    - name: Install Qt Location for Desktop
+      run: |
+        python3 enroute/.github/install_qtlocation.py clang_64 "$QT_ROOT_DIR"
+    # Since Qt 6.12, there are separate kits for simulator and device. They are not installed
+    # with install-qt-action, which would store the first kit in the cache twice.
+    - name: Cache Qt for iOS
+      id: cache-qt-ios
+      uses: actions/cache@v6
       with:
-        cache: 'true'
-        cache-key-prefix: 'install-qt-action-iOS'
-        target: 'ios'
-        version: ${{ env.QT_VERSION }}
-        modules: 'qtconnectivity qthttpserver qtimageformats qtlocation qtmultimedia qtpositioning qtshadertools qtsensors qtspeech qtwebsockets qtwebview'
+        path: |
+          ${{ runner.workspace }}/Qt/${{ env.QT_VERSION }}/ios_simulator_x86_64
+          ${{ runner.workspace }}/Qt/${{ env.QT_VERSION }}/ios_device
+        key: qt-ios-${{ env.QT_VERSION }}-${{ hashFiles('enroute/.github/workflows/ios.yml', 'enroute/.github/install_qtlocation.py') }}
+    # Version 3.3.0 of aqtinstall does not find the kits, hence the development version.
+    - name: Install Qt for iOS
+      if: steps.cache-qt-ios.outputs.cache-hit != 'true'
+      run: |
+        python3 -m pip install 'git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4'
+        for arch in ios_simulator_x86_64 ios_device; do
+          python3 -m aqt install-qt mac ios $QT_VERSION $arch \
+            --outputdir "$RUNNER_WORKSPACE/Qt" \
+            --modules qtconnectivity qthttpserver qtimageformats qtmultimedia qtpositioning qtshadertools qtsensors qtspeech qtwebsockets qtwebview
+          python3 enroute/.github/install_qtlocation.py $arch "$RUNNER_WORKSPACE/Qt/$QT_VERSION/$arch"
+        done
     - name: ccache
       uses: hendrikmuhs/ccache-action@v1.2.26
       with:
         key: ios
     - name: Compile Enroute Flight Navigation for Simulator
       run: |
-        $QT_ROOT_DIR/bin/qt-cmake \
+        $RUNNER_WORKSPACE/Qt/$QT_VERSION/ios_simulator_x86_64/bin/qt-cmake \
           -B build-enroute-simulator \
           -S enroute \
           -DCMAKE_OSX_SYSROOT=iphonesimulator \
@@ -81,7 +97,7 @@ jobs:
         cmake --build build-enroute-simulator -- -sdk iphonesimulator
     - name: Compile Enroute Flight Navigation for Device
       run: |
-        $QT_ROOT_DIR/bin/qt-cmake \
+        $RUNNER_WORKSPACE/Qt/$QT_VERSION/ios_device/bin/qt-cmake \
           -B build-enroute-device \
           -S enroute \
           -DCMAKE_OSX_SYSROOT=iphoneos \

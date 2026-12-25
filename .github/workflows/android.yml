@@ -74,12 +74,13 @@ jobs:
         echo ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/30.0.16248370 >> $GITHUB_ENV
     - name: Remove Unwanted Software
       run: |
-        # Remove whatever SDK extension platforms the runner image ships, without
-        # depending on their exact names
+        # Remove whatever SDK extension and preview platforms the runner image ships,
+        # without depending on their exact names. Qt builds against the latest platform,
+        # and Gradle does not accept names such as android-37.2-beta3.
         SDKMANAGER=${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager
-        EXT_PLATFORMS=$($SDKMANAGER --list_installed | awk '$1 ~ /^platforms;android-.*-ext/ {print $1}')
-        if [ -n "$EXT_PLATFORMS" ]; then
-          echo "y" | $SDKMANAGER --uninstall $EXT_PLATFORMS
+        UNWANTED=$($SDKMANAGER --list_installed | awk '$1 ~ /^platforms;/ && $1 !~ /^platforms;android-[0-9.]+$/ {print $1}')
+        if [ -n "$UNWANTED" ]; then
+          echo "y" | $SDKMANAGER --uninstall $UNWANTED
         fi
     - name: ccache
       uses: hendrikmuhs/ccache-action@v1.2.26

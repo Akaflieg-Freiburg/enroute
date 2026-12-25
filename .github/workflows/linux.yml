@@ -49,8 +49,11 @@ jobs:
         aqtversion: ==3.3.*
         arch: linux_gcc_64
         cache: 'true'
-        modules: 'qtconnectivity qthttpserver qtimageformats qtlocation qtmultimedia qtpositioning qtserialport qtshadertools qtspeech qttasktree qtwebsockets qtwebview'
+        modules: 'qtconnectivity qthttpserver qtimageformats qtmultimedia qtpositioning qtserialport qtshadertools qtspeech qttasktree qtwebsockets qtwebview'
         version: ${{ env.QT_VERSION }}
+    - name: Install Qt Location
+      run: |
+        python3 enroute/.github/install_qtlocation.py linux_gcc_64 "$QT_ROOT_DIR"
     - name: Install LinuxDeploy
       run: |
         mkdir -p "$RUNNER_TEMP/linuxdeploy"

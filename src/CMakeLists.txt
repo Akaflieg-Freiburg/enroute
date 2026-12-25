@@ -827,7 +827,6 @@ if ( QTDEPLOY )
         TARGET ${PROJECT_NAME}
         OUTPUT_SCRIPT deploy_script
         NO_UNSUPPORTED_PLATFORM_ERROR
-        MACOS_BUNDLE_POST_BUILD
     )
 
     # Call the deployment script on "cmake --install".

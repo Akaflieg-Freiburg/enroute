@@ -828,8 +828,6 @@ if ( QTDEPLOY )
         OUTPUT_SCRIPT deploy_script
         NO_UNSUPPORTED_PLATFORM_ERROR
         MACOS_BUNDLE_POST_BUILD
-        DEPLOY_TOOL_OPTIONS
-        "-sign-for-notarization=DEEDB93E3C9BC425A307D401366E336E732AFA7B"
     )
 
     # Call the deployment script on "cmake --install".

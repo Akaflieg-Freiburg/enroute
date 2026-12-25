@@ -14,13 +14,15 @@ stated.
 
 ## Quick fixes
 
-One issue is small enough to fix right away. Two others have been fixed since:
-the Android version check in `Global.qml` (`b0f014491`), and the loss of the
-read markings of NOTAMs with every app update (`73ca945c9`).
+One issue should be fixed before the next macOS release. Three others have been
+fixed since: the Android version check in `Global.qml` (`b0f014491`), the loss of
+the read markings of NOTAMs with every app update (`73ca945c9`), and the hardcoded
+hash of a signing certificate in `src/CMakeLists.txt`, which had no effect on the
+released app and was removed.
 
 | Issue | Where | Effect | Proposed fix |
 | --- | --- | --- | --- |
-| Signing certificate hash hardcoded | `src/CMakeLists.txt:823` | The hash belongs to a certificate that expired on Nov 10, 2026, and is still in place; breaks on every renewal. | Read it from an environment variable or fastlane setting. |
+| Mac App Store provisioning profile expired | `src/macos/enroute_for_Mac_App_Store.provisionprofile` | The profile expired on Oct 31, 2026, together with the only distribution certificate that it accepts. The next upload with `fastlane mac deployTestFlight` is expected to fail. | Renew the distribution certificate and, if not done yet, the installer certificate (the known one expired on Nov 2, 2026); create a new profile and commit it. |
 
 ## Architecture findings
 
@@ -256,7 +258,7 @@ help more than tooling.
 
 ## Proposed order
 
-1. Quick fix: signing configuration.
+1. Quick fix: renew the certificates and the provisioning profile for macOS.
 2. Measure battery drain in a simulated flight; if confirmed, lower the render
    rate in flight (P1, P2).
 3. Internal library (14), then unit tests for pure logic beyond the flight log.

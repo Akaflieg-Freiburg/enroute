@@ -95,7 +95,11 @@ endif()
 qt_standard_project_setup(I18N_TRANSLATED_LANGUAGES cs de es fr it pl)
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
-set(QT_QML_GENERATE_QMLLS_INI ON)
+# The per-ABI Android builds run in parallel and would all write src/.qmlls.ini,
+# which makes the build fail at random.
+if (NOT ANDROID)
+    set(QT_QML_GENERATE_QMLLS_INI ON)
+endif()
 # AUTOMOC/AUTOUIC are already enabled by qt_standard_project_setup(); only AUTORCC needs setting.
 set(CMAKE_AUTORCC ON)
 

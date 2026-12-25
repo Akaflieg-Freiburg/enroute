@@ -9,6 +9,9 @@
   nautical miles before the destination, and the app only showed the words
   "Near destination." On round trips, the information was also missing for the
   first miles after take-off. (#423, #660)
+- The navigation bar and the display of the remaining route now use the font
+  B612, which was designed for legibility on cockpit screens. (#451)
+- Many icons have been updated to the current Material design.
 
 ### Removed
 

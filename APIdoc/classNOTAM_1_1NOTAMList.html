@@ -79,8 +79,8 @@ document.addEventListener('DOMContentLoaded', codefold.init);
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a5d4373efea9b1ffb0af06607db042500" id="r_a5d4373efea9b1ffb0af06607db042500"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="#a5d4373efea9b1ffb0af06607db042500">NOTAMList</a> ()=default</td></tr>
 <tr class="memdesc:a5d4373efea9b1ffb0af06607db042500"><td class="mdescLeft">&#160;</td><td class="mdescRight">Constructs an empty <a class="el" href="classNOTAM_1_1NOTAMList.html" title="A list of NOTAMs.">NOTAMList</a>.  <br /></td></tr>
-<tr class="memitem:a20bb4fe6c7aee0062297313becd1d44b" id="r_a20bb4fe6c7aee0062297313becd1d44b"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="#a20bb4fe6c7aee0062297313becd1d44b">NOTAMList</a> (const QJsonDocument &amp;jsonDoc, const QGeoCircle &amp;region, QSet&lt; QString &gt; *cancelledNotamNumbers=nullptr)</td></tr>
-<tr class="memdesc:a20bb4fe6c7aee0062297313becd1d44b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Constructs a <a class="el" href="classNOTAM_1_1NOTAMList.html" title="A list of NOTAMs.">NOTAMList</a> from FAA GeoJSON data.  <br /></td></tr>
+<tr class="memitem:a833cdf542d36c231ef89b15155757428" id="r_a833cdf542d36c231ef89b15155757428"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="#a833cdf542d36c231ef89b15155757428">NOTAMList</a> (const QJsonDocument &amp;jsonDoc, const QGeoCircle &amp;region, QSet&lt; QString &gt; *cancelledNotams=nullptr)</td></tr>
+<tr class="memdesc:a833cdf542d36c231ef89b15155757428"><td class="mdescLeft">&#160;</td><td class="mdescRight">Constructs a <a class="el" href="classNOTAM_1_1NOTAMList.html" title="A list of NOTAMs.">NOTAMList</a> from FAA GeoJSON data.  <br /></td></tr>
 <tr class="memitem:a853a9cd9122a997a235af8487fccf8d4" id="r_a853a9cd9122a997a235af8487fccf8d4"><td class="memItemLeft">Q_REQUIRED_RESULT bool&#160;</td><td class="memItemRight"><a class="el" href="#a853a9cd9122a997a235af8487fccf8d4">isEmpty</a> () const</td></tr>
 <tr class="memdesc:a853a9cd9122a997a235af8487fccf8d4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Getter function for the property with the same name.  <br /></td></tr>
 <tr class="memitem:ac1db38897a4c50d382941f6f73ebf0a7" id="r_ac1db38897a4c50d382941f6f73ebf0a7"><td class="memItemLeft">Q_REQUIRED_RESULT bool&#160;</td><td class="memItemRight"><a class="el" href="#ac1db38897a4c50d382941f6f73ebf0a7">isValid</a> () const</td></tr>
@@ -95,8 +95,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:afe1c9873b78ba01c1ca706b6982fb7ae"><td class="mdescLeft">&#160;</td><td class="mdescRight">Getter function for the property with the same name.  <br /></td></tr>
 <tr class="memitem:a474289b79af2061b3ccca89e5c1a9710" id="r_a474289b79af2061b3ccca89e5c1a9710"><td class="memItemLeft">Q_REQUIRED_RESULT <a class="el" href="classUnits_1_1Timespan.html">Units::Timespan</a>&#160;</td><td class="memItemRight"><a class="el" href="#a474289b79af2061b3ccca89e5c1a9710">age</a> () const</td></tr>
 <tr class="memdesc:a474289b79af2061b3ccca89e5c1a9710"><td class="mdescLeft">&#160;</td><td class="mdescRight">Time span between retrieved and now.  <br /></td></tr>
-<tr class="memitem:a32094b8d1de4c1057cfed8b1cbb448f7" id="r_a32094b8d1de4c1057cfed8b1cbb448f7"><td class="memItemLeft">Q_REQUIRED_RESULT <a class="el" href="#a5d4373efea9b1ffb0af06607db042500">NOTAMList</a>&#160;</td><td class="memItemRight"><a class="el" href="#a32094b8d1de4c1057cfed8b1cbb448f7">cleaned</a> (const QSet&lt; QString &gt; &amp;cancelledNotamNumbers) const</td></tr>
-<tr class="memdesc:a32094b8d1de4c1057cfed8b1cbb448f7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sublist with expired and duplicated entries removed.  <br /></td></tr>
+<tr class="memitem:af8f35709467b780a3a2484497d2f3763" id="r_af8f35709467b780a3a2484497d2f3763"><td class="memItemLeft">Q_REQUIRED_RESULT <a class="el" href="#a5d4373efea9b1ffb0af06607db042500">NOTAMList</a>&#160;</td><td class="memItemRight"><a class="el" href="#af8f35709467b780a3a2484497d2f3763">cleaned</a> (const QSet&lt; QString &gt; &amp;cancelledNotams) const</td></tr>
+<tr class="memdesc:af8f35709467b780a3a2484497d2f3763"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sublist with expired and duplicated entries removed.  <br /></td></tr>
 <tr class="memitem:ae2fd14d5ad8a13b8bcea59b2f3304716" id="r_ae2fd14d5ad8a13b8bcea59b2f3304716"><td class="memItemLeft">Q_REQUIRED_RESULT bool&#160;</td><td class="memItemRight"><a class="el" href="#ae2fd14d5ad8a13b8bcea59b2f3304716">isOutdated</a> () const</td></tr>
 <tr class="memdesc:ae2fd14d5ad8a13b8bcea59b2f3304716"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check if outdated.  <br /></td></tr>
 <tr class="memitem:a1537782d708a1cec5f8f38b227505711" id="r_a1537782d708a1cec5f8f38b227505711"><td class="memItemLeft">Q_REQUIRED_RESULT bool&#160;</td><td class="memItemRight"><a class="el" href="#a1537782d708a1cec5f8f38b227505711">needsUpdate</a> () const</td></tr>
@@ -172,8 +172,8 @@ Friends</h2></td></tr>
 
 </div>
 </div>
-<a id="a20bb4fe6c7aee0062297313becd1d44b" name="a20bb4fe6c7aee0062297313becd1d44b"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a20bb4fe6c7aee0062297313becd1d44b">&#9670;&#160;</a></span>NOTAMList() <span class="overload">[2/2]</span></h2>
+<a id="a833cdf542d36c231ef89b15155757428" name="a833cdf542d36c231ef89b15155757428"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a833cdf542d36c231ef89b15155757428">&#9670;&#160;</a></span>NOTAMList() <span class="overload">[2/2]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -191,7 +191,7 @@ Friends</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">QSet&lt; QString &gt; *</td>          <td class="paramname"><span class="paramname"><em>cancelledNotamNumbers</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>&#160;)</td>
+          <td class="paramtype">QSet&lt; QString &gt; *</td>          <td class="paramname"><span class="paramname"><em>cancelledNotams</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>&#160;)</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -202,7 +202,7 @@ Friends</h2></td></tr>
   <table class="params">
     <tr><td class="paramname">jsonDoc</td><td>JSON dociment, as provided by the FAA</td></tr>
     <tr><td class="paramname">region</td><td>Geographic region covered by this notam list</td></tr>
-    <tr><td class="paramname">cancelledNotamNumbers</td><td>Pointer to a set where numbers of cancelled Notams are added. The nullptr is allowed. </td></tr>
+    <tr><td class="paramname">cancelledNotams</td><td>Pointer to a set where identifiers of cancelled Notams are added. The nullptr is allowed. </td></tr>
   </table>
   </dd>
 </dl>
@@ -230,8 +230,8 @@ Friends</h2></td></tr>
 
 </div>
 </div>
-<a id="a32094b8d1de4c1057cfed8b1cbb448f7" name="a32094b8d1de4c1057cfed8b1cbb448f7"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a32094b8d1de4c1057cfed8b1cbb448f7">&#9670;&#160;</a></span>cleaned()</h2>
+<a id="af8f35709467b780a3a2484497d2f3763" name="af8f35709467b780a3a2484497d2f3763"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af8f35709467b780a3a2484497d2f3763">&#9670;&#160;</a></span>cleaned()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -239,7 +239,7 @@ Friends</h2></td></tr>
         <tr>
           <td class="memname">Q_REQUIRED_RESULT <a class="el" href="#a5d4373efea9b1ffb0af06607db042500">NOTAMList</a> NOTAM::NOTAMList::cleaned </td>
           <td>(</td>
-          <td class="paramtype">const QSet&lt; QString &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>cancelledNotamNumbers</em></span></td><td>)</td>
+          <td class="paramtype">const QSet&lt; QString &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>cancelledNotams</em></span></td><td>)</td>
           <td> const</td>
         </tr>
       </table>
@@ -248,7 +248,7 @@ Friends</h2></td></tr>
 <p>Sublist with expired and duplicated entries removed. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">cancelledNotamNumbers</td><td>Set with numbers of notams that are known as cancelled</td></tr>
+    <tr><td class="paramname">cancelledNotams</td><td>Set with identifiers of notams that are known as cancelled</td></tr>
   </table>
   </dd>
 </dl>

@@ -52,6 +52,9 @@ public:
     // Properties
     //
 
+    /*! \brief Account of the office that issued this NOTAM, as given by the FAA */
+    Q_PROPERTY(QString accountId READ accountId CONSTANT)
+
     /*! \brief Flight Information Region of this NOTAM */
     Q_PROPERTY(QString affectedFIR READ affectedFIR CONSTANT)
 
@@ -88,10 +91,22 @@ public:
     /*! \brief ICAO location of this NOTAM */
     Q_PROPERTY(QString icaoLocation READ icaoLocation CONSTANT)
 
+    /*! \brief Identifier of this NOTAM
+     *
+     *  NOTAM numbers are unique only per issuing office. This string combines
+     *  the number with the accountId. Should the accountId be empty, then the
+     *  icaoLocation is used in its place. Use this property, and not the
+     *  number, to refer to a NOTAM.
+     */
+    Q_PROPERTY(QString identifier READ identifier CONSTANT)
+
     /*! \brief Validity of this NOTAM */
     Q_PROPERTY(bool isValid READ isValid CONSTANT)
 
-    /*! \brief Number of this NOTAM */
+    /*! \brief Number of this NOTAM
+     *
+     *  The number is unique only per issuing office, see identifier.
+     */
     Q_PROPERTY(QString number READ number CONSTANT)
 
     /*! \brief Region where this NOTAM is valid */
@@ -118,6 +133,12 @@ public:
     //
     // Getter Methods
     //
+
+    /*! \brief Getter function for the property with the same name
+     *
+     *  @returns Property accountId
+     */
+    Q_REQUIRED_RESULT QString accountId() const { return m_accountId; }
 
     /*! \brief Getter function for the property with the same name
      *
@@ -163,6 +184,12 @@ public:
 
     /*! \brief Getter function for the property with the same name
      *
+     *  @returns Property identifier
+     */
+    Q_REQUIRED_RESULT QString identifier() const { return identifierForNumber(m_number); }
+
+    /*! \brief Getter function for the property with the same name
+     *
      *  @returns Property isValid
      */
     Q_REQUIRED_RESULT bool isValid() const;
@@ -197,6 +224,13 @@ public:
     // Methods
     //
 
+    /*! \brief Identifier of the NOTAM that is cancelled by this one
+     *
+     *  @returns If this is a cancel notam, the identifier of the notam that is
+     *  to be cancelled. Otherwise, an empty string.
+     */
+    Q_REQUIRED_RESULT QString cancelledIdentifier() const;
+
     /*! \brief Category of this NOTAM for map icon selection
      *
      *  Returns a category string based on the ICAO Q-code (selectionCode).
@@ -216,6 +250,19 @@ public:
      *  @returns True on equality.
      */
     Q_REQUIRED_RESULT [[nodiscard]] Q_INVOKABLE bool operator==(const NOTAM& rhs) const = default;
+
+    /*! \brief Check if this NOTAM and another one are copies of each other
+     *
+     *  The FAA delivers one copy of a NOTAM for each FIR concerned. The copies
+     *  differ in their icaoLocation. Usually, they agree in their identifier.
+     *  Occasionally, offices issue the same NOTAM under different accounts;
+     *  these copies agree in number, text, coordinate and effective times.
+     *
+     *  @param other Other NOTAM
+     *
+     *  @returns True if the two NOTAMs are copies of each other
+     */
+    Q_REQUIRED_RESULT bool isCopyOf(const NOTAM& other) const;
 
     /*! \brief Check if effectiveEnd is valid and earlier than currentTime
      *
@@ -250,7 +297,11 @@ public:
     void updateSectionTitle();
 
 private:
+    /* Identifier of the NOTAM with the given number, issued by the same office as this one */
+    Q_REQUIRED_RESULT QString identifierForNumber(const QString& number) const;
+
     /* NOTAM members, as described by the FAA */
+    QString         m_accountId;
     QString         m_affectedFIR;
     QGeoCoordinate  m_coordinate;
     QString         m_effectiveEndString;

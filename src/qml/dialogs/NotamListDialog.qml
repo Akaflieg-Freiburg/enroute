@@ -51,7 +51,7 @@ CenteringDialog {
             width: parent ? parent.width : undefined
 
             required property var model
-            property bool read: NOTAMProvider.isRead(delItem.model.modelData.number)
+            property bool read: NOTAMProvider.isRead(delItem.model.modelData.identifier)
 
             contentItem: Label {
                 id: lbl
@@ -96,7 +96,7 @@ CenteringDialog {
             onClicked: {
                 PlatformAdaptor.vibrateBrief()
                 read = !read
-                NOTAMProvider.setRead(delItem.model.modelData.number, read)
+                NOTAMProvider.setRead(delItem.model.modelData.identifier, read)
                 if (read)
                     seqA.start()
             }

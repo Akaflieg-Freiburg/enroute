@@ -335,51 +335,6 @@ Page {
                 }
             }
 
-            WordWrappingSwitchDelegate {
-                id: ignoreSSL
-                text: qsTr("Ignore Network Security Errors")
-                icon.source: "/icons/material/ic_lock.svg"
-                Layout.fillWidth: true
-                visible: GlobalSettings.ignoreSSLProblems
-                Component.onCompleted: {
-                    ignoreSSL.checked = GlobalSettings.ignoreSSLProblems
-                }
-                onToggled: {
-                    GlobalSettings.ignoreSSLProblems = ignoreSSL.checked
-                }
-            }
-            ToolButton {
-                icon.source: "/icons/material/ic_info_outline.svg"
-                visible: GlobalSettings.ignoreSSLProblems
-                onClicked: {
-                    PlatformAdaptor.vibrateBrief()
-                    helpDialog.title = qsTr("Ignore Network Security Errors")
-                    helpDialog.text = "<p>" + qsTr("This entry is visible if you have asked the app to download data via insecure internet connections after a secure connection attempt failed. Uncheck this item to revert to the standard policy, which enforces secure connections.") + "</p>"
-                    helpDialog.open()
-                }
-            }
-
-            WordWrappingItemDelegate {
-                Layout.fillWidth: true
-                icon.source: "/icons/material/ic_lock.svg"
-                text: qsTr("Clear Password Storage")
-                onClicked: {
-                    PlatformAdaptor.vibrateBrief()
-                    clearPasswordDialog.open()
-                }
-                visible: !PasswordDB.empty
-            }
-            ToolButton {
-                icon.source: "/icons/material/ic_info_outline.svg"
-                visible: !PasswordDB.empty
-                onClicked: {
-                    PlatformAdaptor.vibrateBrief()
-                    helpDialog.title = qsTr("Clear Password Storage")
-                    helpDialog.text = "<p>" + qsTr("This entry is visible if you have connected to a traffic data receiver that requires a password in addition to the Wi-Fi password and if you have asked the app to remember the password. Tap on this entry to clear the password storage.") + "</p>"
-                    helpDialog.open()
-                }
-            }
-
             Label {
                 Layout.leftMargin: settingsPage.font.pixelSize
                 Layout.columnSpan: 2
@@ -424,35 +379,6 @@ Page {
         modal: true
 
         standardButtons: Dialog.Ok
-    }
-
-    LongTextDialog {
-        id: clearPasswordDialog
-
-        title: qsTr("Clear Password Storage?")
-        modal: true
-
-        text: qsTr("Once the storage is cleared, the passwords can no longer be retrieved.")
-
-        footer: DialogButtonBox {
-            Button {
-                flat: true
-                text: qsTr("Clear")
-                DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
-            }
-            Button {
-                flat: true
-                text: qsTr("Cancel")
-                DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
-            }
-
-        }
-
-        onAccepted: {
-            PasswordDB.clear()
-            Global.toast.doToast(qsTr("Password storage cleared"))
-        }
-
     }
 
     CenteringDialog {

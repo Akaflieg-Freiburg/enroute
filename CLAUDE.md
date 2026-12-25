@@ -14,8 +14,13 @@ ctest --test-dir build/claude --output-on-failure  # unit tests (tests/), built 
 # NOTE: the unit tests cover only a few classes without dependencies on the rest of the
 # app (so far: the flight detector, the automatic recording of flights with its track
 # recorder and its IGC files, the rules of the flight editor, the export formats of
-# the flight log, JSON and ForeFlight CSV, and what Flight.h defines of a flight). For
+# the flight log, JSON and ForeFlight CSV, what Flight.h defines of a flight, and the
+# patch of MapLibre for the airspace labels). For
 # everything else, verify via build + qmllint (and, if needed, by launching the app).
+# zlib, libzip and QMapLibre are submodules in 3rdParty and are built with the app; nothing
+# needs to be installed into the Qt kit. After cloning or switching branches, run
+#   git submodule update --init --recursive
+# QMapLibre and MapLibre Native are forks with patches for enroute, see doc/maplibre.md.
 # The flight log (src/flightlog, FlightLogPage.qml) is work in progress and hidden in
 # default builds. Add -DFLIGHTLOG=ON to the configure line to work on it. The option is
 # cached in build/claude, so pass -DFLIGHTLOG=OFF/ON explicitly when the state matters.
@@ -50,5 +55,6 @@ ctest --test-dir build/claude --output-on-failure  # unit tests (tests/), built 
   under test (so far: FlightDetector, FlightSession, FlightRecorder, FlightEdit,
   FlightLogExportJSON, FlightLogExportForeFlight, and of Flight what its header
   defines) must not use GlobalObject, the clock or other parts of the app;
-  they take what they need as arguments. A test for a known defect states the wanted
+  they take what they need as arguments. The exception is tst_MapLibreLabels, which
+  links QMapLibre. A test for a known defect states the wanted
   behaviour and is marked QEXPECT_FAIL until the fix.

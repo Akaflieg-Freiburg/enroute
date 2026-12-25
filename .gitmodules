@@ -1,7 +1,3 @@
-[submodule "3rdParty/material-design-icons"]
-	path = 3rdParty/material-design-icons
-	url = https://github.com/google/material-design-icons.git
-	branch = 3.0.1
 [submodule "3rdParty/android_openssl"]
 	path = 3rdParty/android_openssl
 	url = https://github.com/KDAB/android_openssl.git
@@ -35,3 +31,10 @@
 [submodule "3rdParty/spriteGenerator"]
 	path = 3rdParty/spriteGenerator
 	url = https://github.com/Akaflieg-Freiburg/spriteGenerator.git
+[submodule "3rdParty/zlib"]
+	path = 3rdParty/zlib
+	url = https://github.com/madler/zlib.git
+	ignore = dirty
+[submodule "3rdParty/maplibre-native-qt"]
+	path = 3rdParty/maplibre-native-qt
+	url = https://github.com/Akaflieg-Freiburg/maplibre-native-qt.git

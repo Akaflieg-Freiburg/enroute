@@ -21,3 +21,5 @@
 * There is extensive [API documentation](https://akaflieg-freiburg.github.io/enroute/APIdoc) for the C++ classes.
 
 * Developers will find automatically generated experimental builds for a variety of platforms [here](https://github.com/Akaflieg-Freiburg/enroute/releases/tag/developerBuilds).
+
+* The app is built with CMake against Qt, see the file [.github/qt-version](.github/qt-version) for the version used. All other libraries are submodules and are built together with the app. Clone the repository with `git clone --recurse-submodules --shallow-submodules`; without the second option, the history of the map library is downloaded as well, which takes several gigabytes.

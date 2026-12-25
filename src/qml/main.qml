@@ -1184,6 +1184,12 @@ AppWindow {
         target: SSLErrorHandler
 
         function onSslError(message) {
+            // Weather data and NOTAMs are requested again every few minutes, so
+            // that a persistent problem is reported over and over. Show the
+            // dialog only once per session, and never in flight.
+            if (sslErrorDialog.shown || (Navigator.flightStatus === Navigator.Flight))
+                return
+            sslErrorDialog.shown = true
             sslErrorDialog.text = message
             sslErrorDialog.open()
         }
@@ -1193,44 +1199,12 @@ AppWindow {
     LongTextDialog {
         id: sslErrorDialog
 
-        standardButtons: Dialog.Close|Dialog.Ignore
+        // True once the dialog has been shown in this session
+        property bool shown: false
+
+        standardButtons: Dialog.Close
 
         title: qsTr("Network security error")
-
-        onAccepted: {
-            sslErrorDialog.close()
-            GlobalSettings.ignoreSSLProblems = true
-            sslErrorConfirmation.open()
-        }
-
-        LongTextDialogMD {
-            id: sslErrorConfirmation
-            standardButtons: Dialog.Ok
-
-            title: qsTr("Network security settings")
-            text: qsTr("You have chosen to ignore network security errors in the future.") + " **" +
-                  qsTr("This poses a security risk.") + "** " +
-                  qsTr("Go to the 'Settings' page if you wish to restore the original, safe, behavior of this app.")
-        }
-    }
-
-    Connections { // TrafficDataProvider
-        target: TrafficDataProvider
-
-        function onPasswordRequest(ssid) {
-            dialogLoader.active = false
-            dialogLoader.dialogArgs = ssid
-            dialogLoader.source = "dialogs/PasswordDialog.qml"
-            dialogLoader.active = true
-        }
-
-        function onPasswordStorageRequest(ssid, password) {
-            dialogLoader.active = false
-            dialogLoader.dialogArgs = ssid
-            dialogLoader.text = password
-            dialogLoader.source = "dialogs/PasswordStorageDialog.qml"
-            dialogLoader.active = true
-        }
     }
 
     Connections { // PlatformAdaptor

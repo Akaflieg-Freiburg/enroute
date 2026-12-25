@@ -142,7 +142,6 @@ set(SOURCES
     traffic/ConnectionScanner_Bluetooth.h
     traffic/ConnectionScanner_SerialPort.h
     traffic/FlarmnetDB.h
-    traffic/PasswordDB.h
     traffic/TrafficDataSource_Abstract.h
     traffic/TrafficDataSource_AbstractSocket.h
     traffic/TrafficDataSource_BluetoothClassic.h
@@ -261,7 +260,6 @@ set(SOURCES
     traffic/ConnectionScanner_Bluetooth.cpp
     traffic/ConnectionScanner_SerialPort.cpp
     traffic/FlarmnetDB.cpp
-    traffic/PasswordDB.cpp
     traffic/TrafficDataSource_Abstract.cpp
     traffic/TrafficDataSource_Abstract_FLARM.cpp
     traffic/TrafficDataSource_Abstract_GDL90.cpp
@@ -373,10 +371,10 @@ if(ANDROID)
 
     # Configure files
     configure_file(AndroidManifest.xml.in android/AndroidManifest.xml)
-    configure_file(${CMAKE_SOURCE_DIR}/3rdParty/material-design-icons/action/drawable-hdpi/ic_info_black_24dp.png ${CMAKE_CURRENT_BINARY_DIR}/android/res/drawable/ic_info.png COPYONLY)
-    configure_file(${CMAKE_SOURCE_DIR}/3rdParty/material-design-icons/file/drawable-hdpi/ic_file_download_black_24dp.png ${CMAKE_CURRENT_BINARY_DIR}/android/res/drawable/ic_file_download.png COPYONLY)
-    configure_file(${CMAKE_SOURCE_DIR}/3rdParty/material-design-icons/alert/drawable-hdpi/ic_error_black_24dp.png ${CMAKE_CURRENT_BINARY_DIR}/android/res/drawable/ic_error.png COPYONLY)
-    configure_file(${CMAKE_SOURCE_DIR}/3rdParty/material-design-icons/alert/drawable-hdpi/ic_warning_black_24dp.png ${CMAKE_CURRENT_BINARY_DIR}/android/res/drawable/ic_warning.png COPYONLY)
+    configure_file(${CMAKE_SOURCE_DIR}/3rdParty/material-icons/ic_info_black_24dp.png ${CMAKE_CURRENT_BINARY_DIR}/android/res/drawable/ic_info.png COPYONLY)
+    configure_file(${CMAKE_SOURCE_DIR}/3rdParty/material-icons/ic_file_download_black_24dp.png ${CMAKE_CURRENT_BINARY_DIR}/android/res/drawable/ic_file_download.png COPYONLY)
+    configure_file(${CMAKE_SOURCE_DIR}/3rdParty/material-icons/ic_error_black_24dp.png ${CMAKE_CURRENT_BINARY_DIR}/android/res/drawable/ic_error.png COPYONLY)
+    configure_file(${CMAKE_SOURCE_DIR}/3rdParty/material-icons/ic_warning_black_24dp.png ${CMAKE_CURRENT_BINARY_DIR}/android/res/drawable/ic_warning.png COPYONLY)
     configure_file(android/src/de/akaflieg_freiburg/enroute/ShareActivity.java android/src/de/akaflieg_freiburg/enroute COPYONLY)
     configure_file(android/src/de/akaflieg_freiburg/enroute/MobileAdaptor.java android/src/de/akaflieg_freiburg/enroute COPYONLY)
 
@@ -400,7 +398,7 @@ if(ANDROID)
         Qt6::WebView
     )
     add_android_openssl_libraries(${PROJECT_NAME})
-    qmaplibre_location_setup_plugins(${PROJECT_NAME})
+    enroute_setup_maplibre_plugins(${PROJECT_NAME})
     set_target_properties(${PROJECT_NAME} PROPERTIES
         QT_ANDROID_PACKAGE_NAME "de.akaflieg_freiburg.enroute"
         QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_BINARY_DIR}/android"
@@ -462,6 +460,8 @@ target_precompile_headers(${PROJECT_NAME}
     <QQmlEngine>
 )
 
+enroute_setup_maplibre_plugins(${PROJECT_NAME})
+
 # Install (the executable itself is installed by the shared rule near the end of this file)
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/3rdParty/enrouteManual DESTINATION ${CMAKE_INSTALL_DOCDIR} PATTERN ".git*" EXCLUDE)
 endif()
@@ -472,8 +472,6 @@ endif()
 #
 
 if (CMAKE_SYSTEM_NAME STREQUAL "Darwin")
-    set(CMAKE_OSX_DEPLOYMENT_TARGET "14.0")
-    message("CMAKE_OSX_DEPLOYMENT_TARGET: ${CMAKE_OSX_DEPLOYMENT_TARGET}")
     set(app_icon_macos "${CMAKE_CURRENT_SOURCE_DIR}/macos/enroute.icns")
     set_source_files_properties(${app_icon_macos} PROPERTIES
         MACOSX_PACKAGE_LOCATION "Resources")
@@ -521,6 +519,7 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Darwin")
         Qt6::WebView
         Qt6::Widgets
     )
+    enroute_setup_maplibre_plugins(${PROJECT_NAME})
 endif()
 
 
@@ -578,7 +577,7 @@ if (IOS)
     )
     set_source_files_properties(
         PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
-    qmaplibre_location_setup_plugins(${PROJECT_NAME})
+    enroute_setup_maplibre_plugins(${PROJECT_NAME})
     target_include_directories(${PROJECT_NAME}
         PRIVATE
         ios/mapLibreDependencies
@@ -641,10 +640,13 @@ qt_add_qml_module(${PROJECT_NAME}
     URI akaflieg_freiburg.enroute
     VERSION 1.0
     NO_RESOURCE_TARGET_PATH
+    # Where qmllint, qmlcachegen and androiddeployqt find the module MapLibre
+    IMPORT_PATH ${ENROUTE_MAPLIBRE_QML_DIR}
     DEPENDENCIES
     QtPositioning
     QtQuick
     QtTextToSpeech
+    MapLibre
     QML_FILES
     qml/main.qml
     qml/dialogs/AddBTDeviceDialog.qml
@@ -656,11 +658,8 @@ qt_add_qml_module(${PROJECT_NAME}
     qml/dialogs/ErrorDialog.qml
     qml/dialogs/FirstRunDialog.qml
     qml/dialogs/FlightRouteSaveDialog.qml
-    qml/dialogs/LongTextDialogMD.qml
     qml/dialogs/MetarTafDialog.qml
     qml/dialogs/NotamListDialog.qml
-    qml/dialogs/PasswordDialog.qml
-    qml/dialogs/PasswordStorageDialog.qml
     qml/dialogs/PrivacyWarning.qml
     qml/dialogs/RenameVACDialog.qml
     qml/dialogs/WaypointDescription.qml
@@ -812,15 +811,22 @@ if ((CMAKE_SYSTEM_NAME STREQUAL "Darwin") OR (CMAKE_SYSTEM_NAME STREQUAL "Linux"
     )
 endif()
 
+# QMapLibre used to be installed into the Qt kit. The deployment tools would find such an
+# old copy there and ship it, in addition to the one that is linked into the app. On
+# Android, every build is deployed. On iOS, the old headers and static libraries in the kit
+# could get mixed with the ones that are built here.
+if ((QTDEPLOY OR ANDROID OR IOS) AND EXISTS "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_QML}/MapLibre")
+    message(FATAL_ERROR
+        "The Qt kit ${QT6_INSTALL_PREFIX} contains an installed copy of QMapLibre, which could "
+        "end up in the app. Remove it, see doc/maplibre.md.")
+endif()
+
 if ( QTDEPLOY )
     # Generate the deployment script for the target MyApp.
     qt_generate_deploy_qml_app_script(
         TARGET ${PROJECT_NAME}
         OUTPUT_SCRIPT deploy_script
         NO_UNSUPPORTED_PLATFORM_ERROR
-        MACOS_BUNDLE_POST_BUILD
-        DEPLOY_TOOL_OPTIONS
-        "-sign-for-notarization=DEEDB93E3C9BC425A307D401366E336E732AFA7B"
     )
 
     # Call the deployment script on "cmake --install".

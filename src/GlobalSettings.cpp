@@ -49,6 +49,10 @@ GlobalSettings::GlobalSettings(QObject *parent)
         }
         m_settings.remove(QStringLiteral("Map/hideUpperAirspaces"));
     }
+
+    // Versions up to 3.5.18 allowed users to ignore SSL errors. This is no longer
+    // possible, so remove the setting.
+    m_settings.remove(QStringLiteral("ignoreSSLProblems"));
 }
 
 
@@ -182,17 +186,6 @@ void GlobalSettings::setHideGlidingSectors(bool hide)
     }
     m_settings.setValue(QStringLiteral("Map/hideGlidingSectors"), hide);
     emit hideGlidingSectorsChanged();
-}
-
-
-void GlobalSettings::setIgnoreSSLProblems(bool ignore)
-{
-    if (ignore == ignoreSSLProblems())
-    {
-        return;
-    }
-    m_settings.setValue(QStringLiteral("ignoreSSLProblems"), ignore);
-    emit ignoreSSLProblemsChanged();
 }
 
 

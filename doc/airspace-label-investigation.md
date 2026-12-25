@@ -180,9 +180,13 @@ only renames and clang-tidy. The parity tracking issue maplibre-native#2445 list
 all `text-offset/line-*` render tests as failing, so the gap is known but nobody
 has ported it. Updating QMapLibre or maplibre-native therefore does not help.
 
-## Local patch (implemented 2026-11-14, uncommitted in enrouteDependencies)
+## Local patch (implemented 2026-11-14)
 
-Three hunks in `maplibre-native-qt-flat/vendor/maplibre-native/src/mbgl/text/`,
+Since December 2026, the patch is a commit in our fork of MapLibre Native, and the unit
+test `MapLibreLabels` checks it. See [maplibre.md](maplibre.md). The paths below that
+refer to `enrouteDependencies` describe the situation before.
+
+Three hunks in `vendor/maplibre-native/src/mbgl/text/` of QMapLibre,
 8 lines added and 1 changed:
 
 - `collision_feature.hpp`: `CollisionBox` gets a member `lineNormal`.
@@ -217,6 +221,5 @@ and Bad Ditzenbach. One of the two PJE labels there disappears as well, apparent
 because its text touches the airfield name; that cause was not checked.
 
 Limits: the x component of `text-offset` is not handled, and the vertex gaps of
-#2170 remain. Only the macOS kit carries the patch; the other platforms need the
-enrouteDependencies builds. A full port of the GL JS approach would also need
+#2170 remain. A full port of the GL JS approach would also need
 dynamic circle generation along the projected path, which native lacks entirely.

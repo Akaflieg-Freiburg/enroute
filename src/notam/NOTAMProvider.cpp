@@ -33,6 +33,17 @@
 using namespace std::chrono_literals;
 using namespace Qt::Literals::StringLiterals;
 
+namespace {
+
+// First entry of the file notam.dat. In files that start with anything else, the
+// NOTAM lists are ignored. The read markings, which come next in the file, are
+// always read; their format must therefore not change. The commit alone is not enough: it is empty in builds outside of a
+// git repository, and does not change with uncommitted edits. Increase the
+// number whenever the format of the NOTAM lists changes.
+const auto cacheMagicString = QStringLiteral(GIT_COMMIT "/2");
+
+} // namespace
+
 
 //
 // Constructor/Destructor
@@ -53,19 +64,30 @@ void NOTAM::NOTAMProvider::deferredInitialization()
         QDataStream inputStream(&inputFile);
         QString magicString;
         inputStream >> magicString;
-        if (magicString == QStringLiteral(GIT_COMMIT))
+
+        // The read markings are user data and must survive app updates. Read
+        // them no matter which version of the app wrote the file.
+        inputStream >> m_readNotams;
+        if (inputStream.status() != QDataStream::Ok)
         {
-            inputStream >> m_readNotamNumbers;
+            qWarning() << "NOTAMProvider: discarding damaged cache file" << m_stdFileName;
+            m_readNotams.clear();
+        }
+        else if (magicString == cacheMagicString)
+        {
             inputStream >> newNotamLists;
             if (inputStream.status() != QDataStream::Ok)
             {
                 // Truncated or damaged cache: start empty rather than with
                 // partially read data.
-                qWarning() << "NOTAMProvider: discarding damaged cache file" << m_stdFileName;
-                m_readNotamNumbers.clear();
+                qWarning() << "NOTAMProvider: discarding damaged NOTAM lists in cache file" << m_stdFileName;
                 newNotamLists.clear();
             }
         }
+
+        // Versions up to 3.5.18 stored bare NOTAM numbers, which do not identify
+        // a NOTAM. Identifiers contain a space, see NOTAM::identifier.
+        m_readNotams.removeIf([](const QString& identifier) { return !identifier.contains(u' '); });
     }
     m_notamLists = cleaned(newNotamLists);
 
@@ -179,19 +201,19 @@ NOTAM::NOTAMList NOTAM::NOTAMProvider::notams(const GeoMaps::Waypoint& waypoint)
     return {};
 }
 
-void NOTAM::NOTAMProvider::setRead(const QString& number, bool read)
+void NOTAM::NOTAMProvider::setRead(const QString& identifier, bool read)
 {
     if (read)
     {
-        m_readNotamNumbers.prepend(number);
-        if (m_readNotamNumbers.size() > 50)
+        m_readNotams.prepend(identifier);
+        if (m_readNotams.size() > maxReadNotams)
         {
-            m_readNotamNumbers.remove(50);
+            m_readNotams.resize(maxReadNotams);
         }
     }
     else
     {
-        m_readNotamNumbers.removeAll(number);
+        m_readNotams.removeAll(identifier);
     }
     save();
 }
@@ -340,8 +362,8 @@ void NOTAM::NOTAMProvider::save() const
     QByteArray data;
     {
         QDataStream outputStream(&data, QIODeviceBase::WriteOnly);
-        outputStream << QStringLiteral(GIT_COMMIT);
-        outputStream << m_readNotamNumbers;
+        outputStream << cacheMagicString;
+        outputStream << m_readNotams;
         outputStream << m_notamLists.value();
         if (outputStream.status() != QDataStream::Ok)
         {

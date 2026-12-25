@@ -114,6 +114,7 @@ NOTAM::NOTAM::NOTAM(const QJsonObject& jsonObject)
 {
     auto notamObject = jsonObject[u"properties"_s][u"coreNOTAMData"_s][u"notam"_s].toObject();
 
+    m_accountId = notamObject[u"accountId"_s].toString();
     m_affectedFIR = notamObject[u"affectedFIR"_s].toString();
     m_coordinate = interpretNOTAMCoordinates(notamObject[u"coordinates"_s].toString());
     m_effectiveEndString = notamObject[u"effectiveEnd"_s].toString();
@@ -197,6 +198,17 @@ bool NOTAM::NOTAM::isValid() const
 // Methods
 //
 
+QString NOTAM::NOTAM::cancelledIdentifier() const
+{
+    const auto number = cancels();
+    if (number.isEmpty())
+    {
+        return {};
+    }
+    return identifierForNumber(number);
+}
+
+
 QString NOTAM::NOTAM::category() const
 {
     // Categorize by ICAO Q-code (selectionCode), 2nd+3rd letter = subject.
@@ -228,6 +240,29 @@ QString NOTAM::NOTAM::category() const
     }
 
     return u"NOTAM"_s;
+}
+
+
+QString NOTAM::NOTAM::identifierForNumber(const QString& number) const
+{
+    return (m_accountId.isEmpty() ? m_icaoLocation : m_accountId) + u' ' + number;
+}
+
+
+bool NOTAM::NOTAM::isCopyOf(const NOTAM& other) const
+{
+    if (m_number != other.m_number)
+    {
+        return false;
+    }
+    if (identifier() == other.identifier())
+    {
+        return true;
+    }
+    return (m_text == other.m_text)
+           && (m_coordinate == other.m_coordinate)
+           && (m_effectiveStartString == other.m_effectiveStartString)
+           && (m_effectiveEndString == other.m_effectiveEndString);
 }
 
 
@@ -287,7 +322,7 @@ QString NOTAM::NOTAM::richText(bool expandAbbreviations, const QDateTime& now) c
 
     if ((m_minimumFL.size() == 3) && (m_maximumFL.size() == 3) && !(m_minimumFL == u"000"_s && m_maximumFL == u"999"_s))
     {
-        result += u"<strong>FL%1-FL%2</strong>"_s.arg(m_minimumFL, m_maximumFL).replace(u"FL000"_s, u"GND"_s);
+        result += u"<strong>FL%1-FL%2</strong>"_s.arg(m_minimumFL, m_maximumFL).replace(u"FL000"_s, u"GND"_s).replace(u"FL999"_s, u"UNL"_s);
     }
 
     if (!m_schedule.isEmpty())
@@ -312,7 +347,7 @@ QString NOTAM::NOTAM::richText(bool expandAbbreviations, const QDateTime& now) c
 
 void NOTAM::NOTAM::updateSectionTitle()
 {
-    if (GlobalObject::notamProvider()->isRead(m_number))
+    if (GlobalObject::notamProvider()->isRead(identifier()))
     {
         m_sectionTitle = u"Marked as read"_s;
         return;
@@ -393,6 +428,7 @@ QGeoCoordinate NOTAM::interpretNOTAMCoordinates(const QString& string)
 
 QDataStream& NOTAM::operator<<(QDataStream& stream, const NOTAM& notam)
 {
+    stream << notam.m_accountId;
     stream << notam.m_affectedFIR;
     stream << notam.m_coordinate;
     stream << notam.m_effectiveEnd;
@@ -417,6 +453,7 @@ QDataStream& NOTAM::operator<<(QDataStream& stream, const NOTAM& notam)
 
 QDataStream& NOTAM::operator>>(QDataStream& stream, NOTAM& notam)
 {
+    stream >> notam.m_accountId;
     stream >> notam.m_affectedFIR;
     stream >> notam.m_coordinate;
     stream >> notam.m_effectiveEnd;

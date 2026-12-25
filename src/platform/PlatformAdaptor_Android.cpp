@@ -177,15 +177,6 @@ void Platform::PlatformAdaptor::deferredInitialization()
 // Methods
 //
 
-auto Platform::PlatformAdaptor::currentSSID() -> QString
-{
-    QJniObject const stringObject
-        = QJniObject::callStaticObjectMethod("de/akaflieg_freiburg/enroute/MobileAdaptor",
-                                             "getSSID",
-                                             "()Ljava/lang/String;");
-    return stringObject.toString();
-}
-
 void Platform::PlatformAdaptor::disableScreenSaver()
 {
     bool const on = true;

@@ -418,27 +418,6 @@ signals:
     /*! \brief Notifier signal */
     void dataSourcesChanged();
 
-    /*! \brief Password request
-     *
-     *  This signal is emitted whenever one of the traffic data sources
-     *  asks for a password. Note that this is not the WiFi-Password.
-     *
-     *  @param SSID Name of the WiFi network that is currently in use.
-     */
-    void passwordRequest(const QString& SSID);
-
-    /*! \brief Password storage request
-     *
-     *  This signal is emitted whenever one of the traffic data sources has
-     *  verified a password that was not yet in the database. The GUI should
-     *  connect to this signal and open a "Store Password …?" dialog.
-     *
-     *  @param SSID Name of the WiFi network that is currently in use.
-     *
-     *  @param password Password that has been verified.
-     */
-    void passwordStorageRequest(const QString& SSID, const QString& password);
-
     /*! \brief Notifier signal */
     void receivingHeartbeatChanged();
 
@@ -466,18 +445,6 @@ public slots:
      * This method stops any ongoing connection or connection attempt.
      */
     void disconnectFromTrafficReceiver();
-
-    /*! \brief Send password to the traffic data sources
-     *
-     *  This method will send a password/ssid combination to all traffic data
-     *  source. If a source is waiting for a password with the given SSID, then
-     *  it will send the password to the traffic data receiver.
-     *
-     *  @param SSID Network where the receiver should be connected
-     *
-     *  @param password Password that is sent to the receiver
-     */
-    void setPassword(const QString& SSID, const QString &password);
 
 private slots:
     // Identical to addDataSource, but handles Bluetooth Classic connections only.

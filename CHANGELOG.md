@@ -4,38 +4,19 @@
 
 ### Changed
 
-- During flight, distance, ETE, ETA and the line to the next waypoint are now
-  shown all the way to the destination. Previously, they disappeared five
-  nautical miles before the destination, and the app only showed the words
-  "Near destination." On round trips, the information was also missing for the
-  first miles after take-off. (#423, #660)
-- The navigation bar and the display of the remaining route now use the font
-  B612, which was designed for legibility on cockpit screens. (#451)
-- Many icons have been updated to the current Material design.
+- Distance, ETE and ETA are shown all the way to the destination. (#423, #660)
+- More legible font for flight data. (#451)
 
 ### Fixed
 
-- Near borders, NOTAMs could be missing. Offices in different countries use the
-  same NOTAM numbers, and the app mistook two different NOTAMs with the same
-  number for copies of each other. For the same reason, a NOTAM could be shown
-  as read, or removed as cancelled, because of a NOTAM of another country.
-  NOTAMs that were marked as read need to be marked again after the update.
-- NOTAMs that are marked as read now stay marked when the app is updated. This
-  takes effect with the update after this one.
-- Android: Saving a flight route no longer fails with the message "Unable to
-  open file". The error occurred in most folders when the file name contained
-  parentheses, as in the names that the app suggests for most routes. Files
-  with such names can now also be imported. (#713)
+- NOTAMs near borders are no longer missing. Please mark read NOTAMs again.
+- Android: Saving routes no longer fails with "Unable to open file". (#713)
 
 ### Removed
 
-- The app no longer connects to traffic receivers that require a password in
-  addition to the Wi-Fi password. Receivers that ask for a password, but
-  deliver data without one, continue to work. Passwords that were stored by
-  earlier versions are deleted. (#709)
-- The option "Ignore Network Security Errors" is gone. The app now always
-  requires secure connections when it downloads maps, weather data and NOTAMs.
-  If a secure connection fails, the app explains the most likely causes.
+- Traffic receivers that require an extra password are no longer supported.
+  (#709)
+- Option "Ignore Network Security Errors": secure connections are now required.
 
 
 ## [3.5.18] - 2026-12-20

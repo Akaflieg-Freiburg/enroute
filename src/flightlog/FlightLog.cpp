@@ -112,6 +112,11 @@ void Flightlog::FlightLog::deferredInitialization()
     connect(GlobalObject::globalSettings(), &GlobalSettings::autoFlightDetectionChanged,
             this, [this]() { onAutoFlightDetectionChanged(true); });
 
+    // Detection in the background is a setting of its own. It changes what
+    // the platform is asked for, and nothing about the detection itself.
+    connect(GlobalObject::globalSettings(), &GlobalSettings::backgroundFlightDetectionChanged,
+            this, [this]() { m_background->onSettingsChanged(true); });
+
     // The settings decide whether the live track is shown, see
     // displayedTrackPath().
     connect(GlobalObject::globalSettings(), &GlobalSettings::trackRecordingChanged,
@@ -812,7 +817,7 @@ void Flightlog::FlightLog::onAutoFlightDetectionChanged(bool userInitiated)
 {
     // First, what the platform needs for detection in the background. On
     // iOS, background location updates are set up before positioning starts.
-    m_background->onAutoFlightDetectionChanged(userInitiated);
+    m_background->onSettingsChanged(userInitiated);
 
     // Ensure the satellite GPS source is running whenever auto-detection is
     // enabled, without relying on the UI. QML starts it when the location

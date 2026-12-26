@@ -320,6 +320,40 @@ AppWindow {
                     color: "teal"
                 }
 
+                // Detection of flights goes on in the background only if the
+                // platform is asked for it, see Flightlog::FlightLogBackground.
+                // That costs battery, and on iOS it needs "Always" location
+                // access, so the pilot decides. The setting takes effect only
+                // while "Automatic Flight Detection" is on, on the settings
+                // page. A desktop app is not suspended in the
+                // background, so the entry has no effect there. It is shown
+                // all the same, for development. Unlike the other entries, it
+                // leaves the drawer open: the pilot sees what was set.
+                SwitchDelegate { // Detect flights in background
+                    Layout.fillWidth: true
+
+                    leftPadding: 16+SafeInsets.left
+
+                    text: qsTr("Detect flights in background")
+                    icon.source: "/icons/material/ic_my_location.svg"
+                    visible: GlobalSettings.flightLogEnabled
+                    enabled: GlobalSettings.autoFlightDetection
+                    checked: GlobalSettings.autoFlightDetection && GlobalSettings.backgroundFlightDetection
+
+                    onToggled: {
+                        PlatformAdaptor.vibrateBrief()
+                        GlobalSettings.backgroundFlightDetection = checked
+                    }
+                }
+
+                Rectangle {
+                    Layout.preferredHeight: 1
+                    Layout.fillWidth: true
+
+                    visible: GlobalSettings.flightLogEnabled
+                    color: Global.dividerColor
+                }
+
                 ItemDelegate { // Aircraft
                     Layout.fillWidth: true
 

@@ -297,8 +297,9 @@ public class FlightLogService extends Service {
      * Start the foreground service, if Android allows it.
      *
      * Called from C++ via JNI (QJniObject::callStaticMethod) whenever automatic
-     * flight detection is enabled, and again whenever the app window regains
-     * focus. Calling it while the service runs is cheap and does nothing.
+     * flight detection in the background is enabled, and again whenever the app
+     * window regains focus. Calling it while the service runs is cheap and does
+     * nothing.
      *
      * Once startForegroundService() has been called, the service must reach
      * startForeground() or Android crashes the app. The location permission is
@@ -347,10 +348,10 @@ public class FlightLogService extends Service {
     /**
      * Stop the foreground service.
      *
-     * Called from C++ via JNI when the user disables the "Automatic flight
-     * detection" setting, and when the app has been in the background for
-     * long without a flight. This removes the notification and allows Android
-     * to suspend the app normally.
+     * Called from C++ via JNI when the user disables the setting "Automatic
+     * Flight Detection" or "Detect flights in background", and when the app has
+     * been in the background for long without a flight. This removes the
+     * notification and allows Android to suspend the app normally.
      */
     public static void stop(Context context) {
         Intent intent = new Intent(context, FlightLogService.class);

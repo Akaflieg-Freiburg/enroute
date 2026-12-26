@@ -114,6 +114,18 @@ public:
      */
     Q_PROPERTY(bool autoFlightDetection READ autoFlightDetection WRITE setAutoFlightDetection NOTIFY autoFlightDetectionChanged)
 
+    /*! \brief Go on detecting flights while the app is in the background
+     *
+     *  This setting takes effect only while autoFlightDetection is true. When
+     *  both are true, the flight log keeps the app and its position data
+     *  running while the pilot uses another app or has switched the screen
+     *  off: with a foreground service on Android, with background location
+     *  updates on iOS. When false, flights are detected only while the app is
+     *  in front. The setting has no effect on other platforms. Default is
+     *  true.
+     */
+    Q_PROPERTY(bool backgroundFlightDetection READ backgroundFlightDetection WRITE setBackgroundFlightDetection NOTIFY backgroundFlightDetectionChanged)
+
     /*! \brief Should we expand notam abbreviations */
     Q_PROPERTY(bool expandNotamAbbreviations READ expandNotamAbbreviations WRITE setExpandNotamAbbreviations NOTIFY expandNotamAbbreviationsChanged)
 
@@ -122,7 +134,8 @@ public:
      *  Set by the CMake option FLIGHTLOG. While the flight log is work in
      *  progress, release builds leave the option off: the flight log menu entry
      *  is hidden, and autoFlightDetection always reads as false, so the Android
-     *  foreground service and background location on iOS are never started.
+     *  foreground service and background location on iOS are never started,
+     *  whatever backgroundFlightDetection says.
      */
     Q_PROPERTY(bool flightLogEnabled READ flightLogEnabled CONSTANT)
 
@@ -218,6 +231,12 @@ public:
      * @returns Property autoFlightDetection
      */
     [[nodiscard]] auto autoFlightDetection() const -> bool;
+
+    /*! \brief Getter function for property of the same name
+     *
+     * @returns Property backgroundFlightDetection
+     */
+    [[nodiscard]] auto backgroundFlightDetection() const -> bool { return m_settings.value(QStringLiteral("FlightLog/backgroundFlightDetection"), true).toBool(); }
 
     /*! \brief Getter function for property of the same name
      *
@@ -363,6 +382,12 @@ public:
 
     /*! \brief Setter function for property of the same name
      *
+     * @param newBackgroundFlightDetection Property backgroundFlightDetection
+     */
+    void setBackgroundFlightDetection(bool newBackgroundFlightDetection);
+
+    /*! \brief Setter function for property of the same name
+     *
      * @param newExpandNotamAbbreviations Property expandNotamAbbreviations
      */
     void setExpandNotamAbbreviations(bool newExpandNotamAbbreviations);
@@ -459,6 +484,9 @@ signals:
 
     /*! \brief Notifier signal */
     void autoFlightDetectionChanged();
+
+    /*! \brief Notifier signal */
+    void backgroundFlightDetectionChanged();
 
     /*! \brief Notifier signal */
     void expandNotamAbbreviationsChanged();

@@ -27,21 +27,29 @@ namespace Flightlog {
 
 /*! \brief Automatic flight detection while the app is in the background
  *
- *  Automatic flight detection has to go on while the pilot uses another app
- *  or has switched the screen off. What that takes depends on the platform,
- *  and this class holds all of it, for FlightLog.
+ *  Automatic flight detection can go on while the pilot uses another app or
+ *  has switched the screen off. What that takes depends on the platform, and
+ *  this class holds all of it, for FlightLog.
  *
- *  - **Android**: While automatic flight detection is on, the foreground
+ *  Two settings decide whether flights are detected in the background:
+ *  GlobalSettings::autoFlightDetection and
+ *  GlobalSettings::backgroundFlightDetection. Both have to be on. "Detection
+ *  in the background is on" means just that below. If only
+ *  autoFlightDetection is on, flights are detected while the app is in front,
+ *  and this class does nothing.
+ *
+ *  - **Android**: While detection in the background is on, the foreground
  *    service FlightLogService keeps the app running. Starting the service
  *    needs location access, which this class requests when the user switches
- *    detection on. A notification warns when detection is on but no position
- *    data arrives. The service keeps the processor and the satellite receiver
- *    awake, which costs battery. This class therefore stops it when the app
- *    has been in the background for two hours without a flight in progress,
- *    and tells the pilot with a notification. Detection is paused from then
- *    on, and goes on when the pilot opens the app. The service is never
- *    stopped during a flight.
- *  - **iOS**: While automatic flight detection is on, the position provider
+ *    detection in the background on. A notification warns when it is on but
+ *    no position data arrives. The service keeps the processor and the
+ *    satellite receiver awake, which costs battery. This class therefore
+ *    stops it when the app has been in the background for two hours without
+ *    a flight in progress, and tells the pilot with a notification. Detection
+ *    is paused from then on, and goes on when the pilot opens the app. The
+ *    service is never stopped during a flight, unless the pilot switches
+ *    detection in the background off.
+ *  - **iOS**: While detection in the background is on, the position provider
  *    delivers location updates in the background.
  *  - **Other platforms**: This class does nothing.
  *
@@ -77,16 +85,18 @@ public:
      */
     void initialize();
 
-    /*! \brief Adjust to the setting for automatic flight detection
+    /*! \brief Adjust to the settings for automatic flight detection
      *
-     *  Call this when the setting has changed, and once at startup if the
-     *  setting is on. The method reads the setting from GlobalSettings.
+     *  Call this when GlobalSettings::autoFlightDetection or
+     *  GlobalSettings::backgroundFlightDetection has changed, and once at
+     *  startup if automatic flight detection is on. The method reads the
+     *  settings from GlobalSettings.
      *
-     *  @param userInitiated True if the user has just changed the setting,
-     *  false for the persisted setting at startup. Only a user-initiated
+     *  @param userInitiated True if the user has just changed a setting,
+     *  false for the persisted settings at startup. Only a user-initiated
      *  change may show a permission dialog.
      */
-    void onAutoFlightDetectionChanged(bool userInitiated);
+    void onSettingsChanged(bool userInitiated);
 
     /*! \brief Tell this class whether the flight detector is idle
      *
@@ -113,11 +123,12 @@ private:
     Q_DISABLE_COPY_MOVE(FlightLogBackground)
 
 #ifdef Q_OS_ANDROID
-    // Posted after a grace period when auto-detection is on but no position
-    // data is arriving. Cancelled when GPS resumes or detection is disabled.
+    // Posted after a grace period when detection in the background is on but
+    // no position data is arriving. Cancelled when GPS resumes or detection
+    // in the background is disabled.
     void onReceivingPositionInfoChanged(bool receiving);
 
-    // Start or stop the Android foreground service to match the setting.
+    // Start or stop the Android foreground service to match the settings.
     // Starting fails without location permission (Android 14+). Then, if
     // userInitiated, request the permission and explain if it is declined;
     // otherwise stay silent and retry when the window regains focus.
@@ -141,8 +152,9 @@ private:
     bool m_foregroundServiceRunning {false};
 
     // Fires after a grace period to post the "no GPS" notification. Started
-    // when auto-detection is enabled with no position data; cancelled when
-    // position arrives or auto-detection is disabled.
+    // when detection in the background is enabled with no position data;
+    // cancelled when position arrives or detection in the background is
+    // disabled.
     QTimer m_noGPSTimer;
 
     // Last state of the flight detector, see setDetectorIdle()

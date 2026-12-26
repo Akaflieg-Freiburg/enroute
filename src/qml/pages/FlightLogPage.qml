@@ -226,13 +226,13 @@ Page {
                     headerMenuX.open()
                 }
 
-                // Menu texts: actions in Title Case ("Clear Flight Log…"), the
-                // checkable settings in sentence case ("Record GPS track"). An
-                // ellipsis marks an action that opens a dialog, a file picker or
-                // a submenu. Submenu entries continue the submenu title, as in
-                // the route editor ("Share…" → "… to GPX file"). The menu is
-                // only shown outside selection mode, so its actions operate on
-                // the whole flight log.
+                // Menu texts: actions in Title Case ("Clear Flight Log…"). The
+                // menu has no settings: those of the flight log are on the
+                // settings page. An ellipsis marks an action that opens a
+                // dialog, a file picker or a submenu. Submenu entries continue
+                // the submenu title, as in the route editor ("Share…" → "… to
+                // GPX file"). The menu is only shown outside selection mode,
+                // so its actions operate on the whole flight log.
                 AutoSizingMenu {
                     id: headerMenuX
                     cascade: true
@@ -240,40 +240,6 @@ Page {
                     // The 'Save…' submenu applies to Android only. Submenu entries
                     // cannot be hidden declaratively, so remove it on other platforms.
                     Component.onCompleted: if (!Global.isAndroid) headerMenuX.removeMenu(headerSaveMenu)
-
-                    MenuItem {
-                        text: qsTr("Automatic flight detection")
-                        checkable: true
-                        checked: GlobalSettings.autoFlightDetection
-                        onTriggered: {
-                            PlatformAdaptor.vibrateBrief()
-                            GlobalSettings.autoFlightDetection = checked
-                        }
-                    }
-
-                    MenuItem {
-                        text: qsTr("Record GPS track")
-                        checkable: true
-                        enabled: GlobalSettings.autoFlightDetection
-                        checked: GlobalSettings.autoFlightDetection && GlobalSettings.trackRecording
-                        onTriggered: {
-                            PlatformAdaptor.vibrateBrief()
-                            GlobalSettings.trackRecording = checked
-                        }
-                    }
-
-                    MenuItem {
-                        text: qsTr("Show live flight trace on map")
-                        checkable: true
-                        enabled: GlobalSettings.autoFlightDetection && GlobalSettings.trackRecording
-                        checked: GlobalSettings.autoFlightDetection && GlobalSettings.trackRecording && GlobalSettings.showCurrentFlightTrace
-                        onTriggered: {
-                            PlatformAdaptor.vibrateBrief()
-                            GlobalSettings.showCurrentFlightTrace = checked
-                        }
-                    }
-
-                    MenuSeparator {}
 
                     // Formats in submenus, as in the route editor
                     ExportFormatMenu {
@@ -368,7 +334,7 @@ Page {
         ]
 
         // In selection mode: the actions on the selection, as icons. The
-        // other entries of the ⋮ menu (settings, import, hide track) do not
+        // other entries of the ⋮ menu (import, hide track) do not
         // depend on the selection.
         selectionActions: [
             SelectionActionButton {
@@ -520,12 +486,17 @@ Page {
 
             textFormat: Text.RichText
             wrapMode: Text.Wrap
+            onLinkActivated: (link) => {
+                // The only link of the text leads to the settings page
+                PlatformAdaptor.vibrateBrief()
+                Global.stackView.push("SettingsPage.qml")
+            }
             text: {
                 if (flightFilter.filter !== "")
                     return qsTr("<h3>Sorry!</h3><p>No flights match your filter.</p>")
                 if (GlobalSettings.autoFlightDetection)
                     return qsTr("<h3>No flights recorded</h3><p>Flights will be automatically recorded when takeoff and landing are detected near airfields. You can also add flights manually using the button below.</p>")
-                return qsTr("<h3>No flights recorded</h3><p>Add flights using the button below.</p><p>The app can also record flights by itself, when it detects takeoff and landing near airfields. To use this, turn on \u201CAutomatic flight detection\u201D in the menu at the top right.</p>")
+                return qsTr("<h3>No flights recorded</h3><p>Add flights using the button below.</p><p>The app can also record flights by itself, when it detects takeoff and landing near airfields. To use this, turn on \u201CAutomatic Flight Detection\u201D in the <a href='settings'>settings</a>.</p>")
             }
         }
     }

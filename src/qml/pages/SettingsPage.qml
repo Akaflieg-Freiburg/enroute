@@ -170,6 +170,98 @@ Page {
                 }
             }
 
+            // The flight log is hidden in builds without it, see
+            // GlobalSettings.flightLogEnabled, and so are its settings.
+            //
+            // The three switches depend on each other: without detection no
+            // track is recorded, and without a recorded track there is no
+            // trace to show. A switch that has no effect is disabled and
+            // shown as off, whatever its own setting is. The bindings of
+            // 'checked' stay in place when the user toggles a switch, and
+            // onToggled writes the setting that they read.
+            Label {
+                Layout.leftMargin: settingsPage.font.pixelSize
+                Layout.columnSpan: 2
+                visible: GlobalSettings.flightLogEnabled
+                text: qsTr("Flight Log")
+                font.pixelSize: settingsPage.font.pixelSize*1.2
+                font.bold: true
+            }
+
+            WordWrappingSwitchDelegate {
+                id: autoFlightDetection
+                text: qsTr("Automatic Flight Detection")
+                icon.source: "/icons/material/ic_flight_log.svg"
+                Layout.fillWidth: true
+                visible: GlobalSettings.flightLogEnabled
+                checked: GlobalSettings.autoFlightDetection
+                onToggled: {
+                    GlobalSettings.autoFlightDetection = autoFlightDetection.checked
+                }
+            }
+            ToolButton {
+                icon.source: "/icons/material/ic_info_outline.svg"
+                visible: GlobalSettings.flightLogEnabled
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    helpDialog.title = qsTr("Automatic Flight Detection")
+                    helpDialog.text = "<p>" + qsTr("When this option is on, Enroute Flight Navigation follows your position, speed and altitude, and writes your flights into the flight log by itself. It enters a flight when you take off, and completes the entry with the landing time and the airfield when you land.") + "</p>"
+                            + "<p>" + qsTr("The detection is made for powered aircraft. A takeoff is detected only within 5 km of an airfield that is shown on the moving map, so the maps of the region need to be installed. To tell rolling from flying, the app uses the minimum speed of your aircraft, as set on the page “Aircraft”.") + "</p>"
+                            + "<p>" + qsTr("If you switch this option off during a flight, the app no longer follows that flight. Its entry stays in the flight log with the takeoff time, for you to complete. The track recorded so far is discarded.") + "</p>"
+                            + "<p>" + qsTr("Whether this option is on or off, you can always add and edit flights by hand.") + "</p>"
+                    helpDialog.open()
+                }
+            }
+
+            WordWrappingSwitchDelegate {
+                id: trackRecording
+                text: qsTr("Record GPS Track")
+                icon.source: "/icons/material/ic_timeline.svg"
+                Layout.fillWidth: true
+                visible: GlobalSettings.flightLogEnabled
+                enabled: GlobalSettings.autoFlightDetection
+                checked: GlobalSettings.autoFlightDetection && GlobalSettings.trackRecording
+                onToggled: {
+                    GlobalSettings.trackRecording = trackRecording.checked
+                }
+            }
+            ToolButton {
+                icon.source: "/icons/material/ic_info_outline.svg"
+                visible: GlobalSettings.flightLogEnabled
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    helpDialog.title = qsTr("Record GPS Track")
+                    helpDialog.text = "<p>" + qsTr("When this option is on, Enroute Flight Navigation records the track of every flight that it detects, from the takeoff roll to the landing, and stores it with the flight. In the flight log, you can show the track of a flight on the moving map and export it as an IGC file.") + "</p>"
+                            + "<p>" + qsTr("The track is stored when the flight ends. If this option is off at that moment, no track is kept for the flight.") + "</p>"
+                            + "<p>" + qsTr("This option is available while “Automatic Flight Detection” is on.") + "</p>"
+                    helpDialog.open()
+                }
+            }
+
+            WordWrappingSwitchDelegate {
+                id: showCurrentFlightTrace
+                text: qsTr("Show Live Flight Trace on Map")
+                icon.source: "/icons/material/ic_map.svg"
+                Layout.fillWidth: true
+                visible: GlobalSettings.flightLogEnabled
+                enabled: GlobalSettings.autoFlightDetection && GlobalSettings.trackRecording
+                checked: GlobalSettings.autoFlightDetection && GlobalSettings.trackRecording && GlobalSettings.showCurrentFlightTrace
+                onToggled: {
+                    GlobalSettings.showCurrentFlightTrace = showCurrentFlightTrace.checked
+                }
+            }
+            ToolButton {
+                icon.source: "/icons/material/ic_info_outline.svg"
+                visible: GlobalSettings.flightLogEnabled
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    helpDialog.title = qsTr("Show Live Flight Trace on Map")
+                    helpDialog.text = "<p>" + qsTr("When this option is on, the moving map shows the track of the flight in progress while it is recorded. If you choose to show the track of an earlier flight on the moving map, the map shows that track instead.") + "</p>"
+                            + "<p>" + qsTr("This option is available while “Automatic Flight Detection” and “Record GPS Track” are on.") + "</p>"
+                    helpDialog.open()
+                }
+            }
+
             Label {
                 Layout.leftMargin: settingsPage.font.pixelSize
                 Layout.columnSpan: 2

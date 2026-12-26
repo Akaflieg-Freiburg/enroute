@@ -122,8 +122,9 @@ that could not be run is marked `n/a` with the reason.
     * Result: `[ ] pass  [ ] fail`  Notes: ________
 
 * **G-09 Flight detection idle** — 4.0.0 feature
-    * Setup: Flight Log page: "Automatic flight detection", "Record GPS
-      track" and "Show live flight trace on map" all on.
+    * Setup: Settings page, section "Flight Log": "Automatic Flight
+      Detection", "Record GPS Track" and "Show Live Flight Trace on Map" all
+      on. Main menu: "Detect flights in background" on.
     * Expected: status idle, no "Takeoff detected" while parked.
     * Result: `[ ] pass  [ ] fail`  Notes: ________
 

@@ -39,6 +39,19 @@ using namespace Qt::Literals::StringLiterals;
 // where this code comes from and where the translations are. Use
 // FlightLog::tr(), not tr().
 
+namespace {
+
+// True if flights are to be detected while the app is in the background.
+// Everything in this file that keeps the app or its position data running in
+// the background, or that warns about it, reads this function.
+[[maybe_unused]] auto backgroundDetectionWanted() -> bool
+{
+    const auto* settings = GlobalObject::globalSettings();
+    return settings->autoFlightDetection() && settings->backgroundFlightDetection();
+}
+
+} // namespace
+
 #ifdef Q_OS_ANDROID
 namespace {
 
@@ -127,12 +140,16 @@ void Flightlog::FlightLogBackground::initialize()
 #endif
 
 #ifdef Q_OS_ANDROID
-    // After a 30-second grace period, post a notification if auto-detection is
-    // on but still no position data (e.g. GPS disabled, no traffic receiver).
+    // After a 30-second grace period, post a notification if detection in the
+    // background is on but still no position data (e.g. GPS disabled, no
+    // traffic receiver). Without detection in the background, there is no
+    // such warning: position data is expected to stop when the app leaves
+    // the front, and while the app is in front it shows the missing position
+    // by itself.
     m_noGPSTimer.setInterval(30000);
     m_noGPSTimer.setSingleShot(true);
     connect(&m_noGPSTimer, &QTimer::timeout, this, []() {
-        if (!GlobalObject::globalSettings()->autoFlightDetection()) {
+        if (!backgroundDetectionWanted()) {
             return;
         }
         if (GlobalObject::positionProvider()->receivingPositionInfo()) {
@@ -153,7 +170,7 @@ void Flightlog::FlightLogBackground::initialize()
     // state does not change around a dialog.
     connect(GlobalObject::platformAdaptor(), &Platform::PlatformAdaptor_Abstract::windowFocusGained,
             this, [this]() {
-                if (GlobalObject::globalSettings()->autoFlightDetection()) {
+                if (backgroundDetectionWanted()) {
                     updateForegroundService(false);
                 }
             });
@@ -175,16 +192,16 @@ void Flightlog::FlightLogBackground::initialize()
 }
 
 
-void Flightlog::FlightLogBackground::onAutoFlightDetectionChanged([[maybe_unused]] bool userInitiated)
+void Flightlog::FlightLogBackground::onSettingsChanged([[maybe_unused]] bool userInitiated)
 {
 #ifdef Q_OS_IOS
     GlobalObject::positionProvider()->setBackgroundUpdates(
         u"flightlog"_s,
-        GlobalObject::globalSettings()->autoFlightDetection());
+        backgroundDetectionWanted());
 #endif
 
 #ifdef Q_OS_ANDROID
-    bool enabled = GlobalObject::globalSettings()->autoFlightDetection();
+    const bool enabled = backgroundDetectionWanted();
 
     updateForegroundService(userInitiated);
 
@@ -194,8 +211,8 @@ void Flightlog::FlightLogBackground::onAutoFlightDetectionChanged([[maybe_unused
         // arrive within 30 seconds (avoids false alarm at startup).
         m_noGPSTimer.start();
     } else {
-        // Detection disabled or GPS already available: stop any pending timer
-        // and cancel an existing notification.
+        // Detection in the background disabled or GPS already available:
+        // stop any pending timer and cancel an existing notification.
         m_noGPSTimer.stop();
         cancelAndroidNotification(NOTIFICATION_ID_NO_GPS);
     }
@@ -216,17 +233,17 @@ void Flightlog::FlightLogBackground::setDetectorIdle([[maybe_unused]] bool idle)
 void Flightlog::FlightLogBackground::updateForegroundService(bool userInitiated)
 {
     // This method runs when the app is in front: at startup, when the window
-    // regains focus and when the user changes the setting. That ends a pause.
+    // regains focus and when the user changes a setting. That ends a pause.
     if (m_pausedInBackground) {
         m_pausedInBackground = false;
         cancelAndroidNotification(NOTIFICATION_ID_PAUSED);
-        if (GlobalObject::globalSettings()->autoFlightDetection()
+        if (backgroundDetectionWanted()
             && !GlobalObject::positionProvider()->receivingPositionInfo()) {
             m_noGPSTimer.start();
         }
     }
 
-    if (!GlobalObject::globalSettings()->autoFlightDetection()) {
+    if (!backgroundDetectionWanted()) {
         if (m_foregroundServiceRunning) {
             stopFlightLogService();
             m_foregroundServiceRunning = false;
@@ -252,8 +269,9 @@ void Flightlog::FlightLogBackground::updateForegroundService(bool userInitiated)
         return;
     }
 
-    // The user just switched detection on, but Android does not allow the
-    // service, typically because location permission is missing. Ask for it.
+    // The user just switched detection in the background on, but Android does
+    // not allow the service, typically because location permission is
+    // missing. Ask for it.
     // Use the same settings as the QML LocationPermission in Global.qml.
     // Decide by the outcome of start(), not by the status Qt reports: Qt
     // reports "approximate only" as denied for a precise request, but
@@ -262,7 +280,7 @@ void Flightlog::FlightLogBackground::updateForegroundService(bool userInitiated)
     permission.setAccuracy(QLocationPermission::Precise);
     permission.setAvailability(QLocationPermission::WhenInUse);
     qApp->requestPermission(permission, this, [this]() {
-        if (!GlobalObject::globalSettings()->autoFlightDetection()) {
+        if (!backgroundDetectionWanted()) {
             return;
         }
         updateForegroundService(false);
@@ -316,10 +334,10 @@ void Flightlog::FlightLogBackground::onReceivingPositionInfoChanged(bool receivi
         m_noGPSTimer.stop();
         cancelAndroidNotification(NOTIFICATION_ID_NO_GPS);
     } else {
-        // Position lost — start the grace-period timer if auto-detection is
-        // on. Not while detection is paused in the background: position data
-        // is expected to stop then.
-        if (GlobalObject::globalSettings()->autoFlightDetection() && !m_pausedInBackground) {
+        // Position lost — start the grace-period timer if detection in the
+        // background is on. Not while detection is paused in the background:
+        // position data is expected to stop then.
+        if (backgroundDetectionWanted() && !m_pausedInBackground) {
             m_noGPSTimer.start();
         }
     }

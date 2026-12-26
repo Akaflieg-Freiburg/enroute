@@ -468,9 +468,11 @@ signals:
      *
      *  Automatic flight detection may not continue reliably while the app
      *  is in the background. On iOS, the user needs to grant "Always"
-     *  location access. On Android, the user switched detection on but did
-     *  not grant location access, so Android does not allow the foreground
-     *  service that keeps detection running in the background.
+     *  location access. On Android, the user switched detection in the
+     *  background on but did not grant location access, so Android does not
+     *  allow the foreground service that keeps detection running in the
+     *  background. The signal is emitted only while
+     *  GlobalSettings::backgroundFlightDetection is on.
      *
      *  @param message Human-readable description, suitable for display
      */
@@ -483,10 +485,11 @@ private slots:
     // The session reports a new state of the flight detector
     void onDetectionStateChanged();
 
-    // Handle auto-detection setting change — manages Android foreground service.
-    // userInitiated is true when the user changed the setting, and false for
-    // the persisted setting at startup. Only a user-initiated change may show
-    // a permission dialog.
+    // Handle auto-detection setting change: starts positioning or ends the
+    // detection, and has FlightLogBackground adjust what runs in the
+    // background. userInitiated is true when the user changed the setting,
+    // and false for the persisted setting at startup. Only a user-initiated
+    // change may show a permission dialog.
     void onAutoFlightDetectionChanged(bool userInitiated);
 
     // The session reports a takeoff. The entry of the flight is in the log.

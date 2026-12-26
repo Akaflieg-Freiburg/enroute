@@ -244,6 +244,11 @@ platform :mac do
 
   desc "Upload to TestFlight"
   lane :deployTestFlight do
+    # The CI logs in with an App Store Connect API key, because the Apple ID needs
+    # two-factor authentication. The action reads the key from the environment
+    # variables APP_STORE_CONNECT_API_KEY_KEY_ID, _ISSUER_ID and _KEY.
+    app_store_connect_api_key unless ENV['APP_STORE_CONNECT_API_KEY_KEY_ID'].to_s.empty?
+
     # Fetch the latest build number from TestFlight
     latest_build = latest_testflight_build_number(
       username: ENV['FASTLANE_USER'],
@@ -276,7 +281,9 @@ platform :mac do
     ## Validate the package for upload to the App Store
     upload_to_testflight(
       app_identifier: "de.akafliegfreiburg.enroute",
-      pkg: "build/enroute.pkg"
+      pkg: "build/enroute.pkg",
+      # Processing takes long, and on the CI the runner would idle meanwhile
+      skip_waiting_for_build_processing: is_ci
     )
   end
 end

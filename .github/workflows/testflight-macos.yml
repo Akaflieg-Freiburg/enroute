@@ -1,0 +1,115 @@
+name: TestFlight macOS
+
+# Builds a release for macOS and uploads it to TestFlight, with the lane
+# "fastlane mac deployTestFlight". Runs for every tag "v*", which
+# "fastlane gitHubRelease" creates, and can be started by hand.
+#
+# Secrets:
+#   APP_STORE_CONNECT_API_KEY_KEY_ID     Key ID of the App Store Connect API key
+#   APP_STORE_CONNECT_API_KEY_ISSUER_ID  Issuer ID of the key
+#   APP_STORE_CONNECT_API_KEY_KEY        Content of the .p8 file
+#   MAC_CERTIFICATES_P12                 Base64 of a .p12 with the identities
+#                                        "Apple Distribution" and "... Installer ..."
+#   MAC_CERTIFICATES_P12_PASSWORD        Password of the .p12
+
+on:
+  push:
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  macos:
+    if: github.repository == 'Akaflieg-Freiburg/enroute'  # not in forks
+    runs-on: macos-latest
+    timeout-minutes: 180
+
+    steps:
+    - name: Checkout Enroute
+      uses: actions/checkout@v7
+      with:
+        path: enroute
+        fetch-depth: 0
+    # Not left to the checkout action, which would fetch the submodules with their
+    # history as well. That of MapLibre Native alone has more than 6 GB.
+    - name: Checkout submodules
+      run: |
+        git -C enroute submodule update --init --recursive --depth 1 --jobs 8
+    # TestFlight shows the version from CMakeLists.txt, not the tag
+    - name: Check that the tag matches the version
+      if: github.ref_type == 'tag'
+      run: |
+        version=$(sed -nE 's/^project[[:space:]]*\([[:space:]]*enroute[[:space:]]+VERSION[[:space:]]+([0-9.]+).*/\1/p' enroute/CMakeLists.txt)
+        if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+          echo "::error::Tag $GITHUB_REF_NAME does not match version $version in CMakeLists.txt"
+          exit 1
+        fi
+    - name: Read Qt version
+      run: echo "QT_VERSION=$(cat enroute/.github/qt-version)" >> "$GITHUB_ENV"
+    - name: Install Ninja
+      run: brew install ninja
+    - name: Install Qt
+      uses: jurplel/install-qt-action@v4
+      with:
+        cache: 'true'
+        version: ${{ env.QT_VERSION }}
+        modules: 'qtconnectivity qthttpserver qtimageformats qtmultimedia qtpositioning qtserialport qtshadertools qtspeech qtwebsockets qtwebview'
+    - name: Install Qt Location
+      run: |
+        python3 enroute/.github/install_qtlocation.py clang_64 "$QT_ROOT_DIR"
+    - name: ccache
+      uses: hendrikmuhs/ccache-action@v1.2.26
+      with:
+        key: macos-release
+    - name: Install fastlane
+      uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: '3.4'
+        bundler-cache: true
+        working-directory: enroute
+    # A keychain of its own, so that codesign and productbuild find the identities
+    # without asking for a password
+    - name: Import signing certificates
+      env:
+        P12: ${{ secrets.MAC_CERTIFICATES_P12 }}
+        P12_PASSWORD: ${{ secrets.MAC_CERTIFICATES_P12_PASSWORD }}
+      run: |
+        keychain="$RUNNER_TEMP/signing.keychain-db"
+        password=$(uuidgen)
+        security create-keychain -p "$password" "$keychain"
+        security set-keychain-settings -lut 21600 "$keychain"
+        security unlock-keychain -p "$password" "$keychain"
+        echo "$P12" | base64 --decode > "$RUNNER_TEMP/certificates.p12"
+        security import "$RUNNER_TEMP/certificates.p12" -k "$keychain" -P "$P12_PASSWORD" \
+          -T /usr/bin/codesign -T /usr/bin/productbuild
+        rm "$RUNNER_TEMP/certificates.p12"
+        # Intermediate certificate of the Apple identities, in case the runner lacks it
+        curl -fsSL https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer -o "$RUNNER_TEMP/wwdr.cer"
+        security import "$RUNNER_TEMP/wwdr.cer" -k "$keychain"
+        security set-key-partition-list -S apple-tool:,apple: -k "$password" "$keychain" > /dev/null
+        security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+        # The lane takes the name of the installer identity from this variable
+        installer=$(security find-identity -v -p basic "$keychain" | sed -nE 's/.*"(.*Installer.*)"/\1/p' | head -1)
+        if [ -z "$installer" ]; then
+          echo "::error::MAC_CERTIFICATES_P12 contains no installer identity"
+          exit 1
+        fi
+        echo "MAC_INSTALLER_SIGNING_IDENTITY=$installer" >> "$GITHUB_ENV"
+    - name: Build and upload to TestFlight
+      working-directory: enroute
+      env:
+        Qt6_DIR_MACOS: ${{ env.QT_ROOT_DIR }}
+        APP_STORE_CONNECT_API_KEY_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_KEY_ID }}
+        APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
+        APP_STORE_CONNECT_API_KEY_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY_KEY }}
+      run: |
+        bundle exec fastlane mac deployTestFlight
+    - name: Remove keychain
+      if: always()
+      run: |
+        security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true

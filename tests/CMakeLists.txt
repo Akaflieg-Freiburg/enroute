@@ -98,3 +98,14 @@ qt_add_executable(tst_MapLibreLabels
 target_include_directories(tst_MapLibreLabels SYSTEM PRIVATE $<TARGET_PROPERTY:mbgl-core,INCLUDE_DIRECTORIES>)
 target_link_libraries(tst_MapLibreLabels PRIVATE QMapLibre::Core Qt6::Core Qt6::Test)
 add_test(NAME MapLibreLabels COMMAND tst_MapLibreLabels)
+
+qt_add_executable(tst_GlideRange
+    tst_GlideRange.cpp
+    ${CMAKE_SOURCE_DIR}/src/navigation/GlideRange.cpp
+    ${CMAKE_SOURCE_DIR}/src/navigation/GlideRange.h
+    ${CMAKE_SOURCE_DIR}/src/navigation/TerrainGrid.cpp
+    ${CMAKE_SOURCE_DIR}/src/navigation/TerrainGrid.h
+)
+target_include_directories(tst_GlideRange PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_GlideRange PRIVATE Qt6::Core Qt6::Positioning Qt6::Test)
+add_test(NAME GlideRange COMMAND tst_GlideRange)

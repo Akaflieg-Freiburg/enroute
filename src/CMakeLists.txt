@@ -105,6 +105,8 @@ set(SOURCES
     navigation/BaroCache.h
     navigation/Clock.h
     navigation/FlightRoute.h
+    navigation/GlideRange.h
+    navigation/TerrainGrid.h
     flightlog/Flight.h
     flightlog/FlightDetector.h
     flightlog/FlightEdit.h
@@ -238,9 +240,11 @@ set(SOURCES
     navigation/FlightRoute_FPL.cpp
     navigation/FlightRoute_GPX.cpp
     navigation/FlightRoute_PLN.cpp
+    navigation/GlideRange.cpp
     navigation/Leg.cpp
     navigation/Navigator.cpp
     navigation/RemainingRouteInfo.cpp
+    navigation/TerrainGrid.cpp
     notam/NOTAM.cpp
     notam/NOTAMList.cpp
     notam/NOTAMProvider.cpp
@@ -735,6 +739,8 @@ qt_add_qml_module(${PROJECT_NAME}
     SOURCES
     ui/DistanceSortProxyModel.h
     ui/DistanceSortProxyModel.cpp
+    ui/GlideRangeOverlay.h
+    ui/GlideRangeOverlay.cpp
     ui/NameFilterProxyModel.h
     ui/NameFilterProxyModel.cpp
     ui/WaypointSearchModel.h

@@ -26,6 +26,7 @@
 #include <QImage>
 #include <QProperty>
 #include <QQmlEngine>
+#include <QSet>
 #include <QStandardPaths>
 #include <QTemporaryFile>
 #include <QTimer>
@@ -528,7 +529,12 @@ private:
     Q_OBJECT_BINDABLE_PROPERTY(GeoMaps::GeoMapProvider, QStringList, m_oversizedMaps, &GeoMaps::GeoMapProvider::oversizedMapsChanged)
 
     // TerrainImageCache
-    QCache<qint64,QImage> terrainTileCache {6}; // Hold 6 tiles, roughly 1.2MB
+    // A computation over an area, such as the glide range, needs several tiles
+    // at once, including those of lower zoom levels that fill gaps
+    QCache<qint64,QImage> terrainTileCache {16}; // Hold 16 tiles, roughly 3.2MB
+    // Tiles that no terrain map contains; looking them up again in every map
+    // costs several database queries for each coordinate
+    QSet<qint64> missingTerrainTiles;
 
     // GeoJSON file
     QString geoJSONCache {QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + u"/aviationData.json"_s};

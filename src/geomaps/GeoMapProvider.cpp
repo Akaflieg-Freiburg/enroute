@@ -499,6 +499,10 @@ Units::Distance GeoMaps::GeoMapProvider::terrainElevationAMSL(const QGeoCoordina
                 return decodeImageData(tileImg, intraTileX, intraTileY);
             }
         }
+        if (missingTerrainTiles.contains(key))
+        {
+            continue;
+        }
 
         foreach(auto mbtPtr, m_terrainMapTiles)
         {
@@ -524,6 +528,7 @@ Units::Distance GeoMaps::GeoMapProvider::terrainElevationAMSL(const QGeoCoordina
             terrainTileCache.insert(key, tileImg);
             return decodeImageData(tileImg, intraTileX, intraTileY);
         }
+        missingTerrainTiles.insert(key);
     }
 
     return {};
@@ -748,6 +753,7 @@ void GeoMaps::GeoMapProvider::onAviationMapsChanged()
 void GeoMaps::GeoMapProvider::onMBTILESChanged()
 {
     terrainTileCache.clear();
+    missingTerrainTiles.clear();
 
     QList<QSharedPointer<FileFormats::MBTILES>> newBaseMapRasterTiles;
     for (auto* downloadableX : GlobalObject::dataManager()->baseMapsRaster()->downloadables())

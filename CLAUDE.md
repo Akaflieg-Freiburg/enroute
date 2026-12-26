@@ -14,8 +14,8 @@ ctest --test-dir build/claude --output-on-failure  # unit tests (tests/), built 
 # NOTE: the unit tests cover only a few classes without dependencies on the rest of the
 # app (so far: the flight detector, the automatic recording of flights with its track
 # recorder and its IGC files, the rules of the flight editor, the export formats of
-# the flight log, JSON and ForeFlight CSV, what Flight.h defines of a flight, and the
-# patch of MapLibre for the airspace labels). For
+# the flight log, JSON and ForeFlight CSV, what Flight.h defines of a flight, the
+# glide range over terrain, and the patch of MapLibre for the airspace labels). For
 # everything else, verify via build + qmllint (and, if needed, by launching the app).
 # zlib, libzip and QMapLibre are submodules in 3rdParty and are built with the app; nothing
 # needs to be installed into the Qt kit. After cloning or switching branches, run
@@ -53,8 +53,8 @@ ctest --test-dir build/claude --output-on-failure  # unit tests (tests/), built 
   begin/endRemoveRows, dataChanged); beginResetModel only for bulk replacement.
 - A test in tests/ compiles the sources it tests directly, without the app. Classes
   under test (so far: FlightDetector, FlightSession, FlightRecorder, FlightEdit,
-  FlightLogExportJSON, FlightLogExportForeFlight, and of Flight what its header
-  defines) must not use GlobalObject, the clock or other parts of the app;
-  they take what they need as arguments. The exception is tst_MapLibreLabels, which
+  FlightLogExportJSON, FlightLogExportForeFlight, GlideRange, TerrainGrid, and of
+  Flight what its header defines) must not use GlobalObject, the clock or other
+  parts of the app; they take what they need as arguments. The exception is tst_MapLibreLabels, which
   links QMapLibre. A test for a known defect states the wanted
   behaviour and is marked QEXPECT_FAIL until the fix.

@@ -118,6 +118,17 @@ Map {
         pixelPer10km: flightMap.pixelPer10km
     }
 
+    // Proof of concept: in flight only. An invalid position yields an empty range.
+    GlideRangeOverlay {
+        id: glideRange
+
+        readonly property positionInfo info: PositionProvider.positionInfo
+        readonly property bool airborne: info.isValid() && (info.trueAltitudeAGL().toM() > 150)
+
+        position: airborne ? info.coordinate() : QtPositioning.coordinate()
+        altitudeAMSL: airborne ? info.trueAltitudeAMSL().toM() : NaN
+    }
+
     // Not animated while the map is hidden: Qt renders at full frame rate while
     // any animation runs, even an invisible one.
     property geoCoordinate animatedCoordinate: ownshipCoordinate.coordinate
@@ -189,6 +200,14 @@ Map {
         }
 
         SourceParameter {
+            id: glideRangeSource
+
+            styleId: "glideRange"
+            type: "geojson"
+            property string data: glideRange.geoJSON
+        }
+
+        SourceParameter {
             id: rasterTiles
 
             styleId: "rasterTiles"
@@ -199,6 +218,42 @@ Map {
 
 
         // Map layers, sorted according to importance, from low to high
+
+        // Glide range: faint and blurred, as the terrain data permits no precise
+        // boundary. Without antialiasing, the seams between the rectangles of
+        // the area stay invisible.
+        LayerParameter {
+            id: glideRangeArea
+            styleId: "glideRangeArea"
+            type: "fill"
+            property string source: "glideRange"
+            property var filter: ["==", "$type", "Polygon"]
+
+            paint: {
+                "fill-color": "green",
+                "fill-opacity": 0.08,
+                "fill-antialias": false
+            }
+        }
+
+        LayerParameter {
+            id: glideRangeBoundary
+            styleId: "glideRangeBoundary"
+            type: "line"
+            property string source: "glideRange"
+            property var filter: ["==", "$type", "LineString"]
+
+            layout: {
+                "line-cap": "round",
+                "line-join": "round"
+            }
+            paint: {
+                "line-color": "green",
+                "line-opacity": 0.6,
+                "line-width": 8,
+                "line-blur": 6
+            }
+        }
 
         LayerParameter {
             id: fis

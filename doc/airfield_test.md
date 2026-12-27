@@ -124,7 +124,7 @@ that could not be run is marked `n/a` with the reason.
 * **G-09 Flight detection idle** — 4.0.0 feature
     * Setup: Settings page, section "Flight Log": "Automatic Flight
       Detection", "Record GPS Track" and "Show Live Flight Trace on Map" all
-      on. Main menu: "Detect flights in background" on.
+      on. Main menu: "Monitor Flight in Background" on.
     * Expected: status idle, no "Takeoff detected" while parked.
     * Result: `[ ] pass  [ ] fail`  Notes: ________
 

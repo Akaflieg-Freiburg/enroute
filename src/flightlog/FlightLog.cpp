@@ -110,12 +110,14 @@ void Flightlog::FlightLog::deferredInitialization()
             this, &Flightlog::FlightLog::onPositionUpdated);
 
     connect(GlobalObject::globalSettings(), &GlobalSettings::autoFlightDetectionChanged,
-            this, [this]() { onAutoFlightDetectionChanged(true); });
+            this, &Flightlog::FlightLog::onAutoFlightDetectionChanged);
 
-    // Detection in the background is a setting of its own. It changes what
-    // the platform is asked for, and nothing about the detection itself.
-    connect(GlobalObject::globalSettings(), &GlobalSettings::backgroundFlightDetectionChanged,
-            this, [this]() { m_background->onSettingsChanged(true); });
+    // Monitoring in the background is a setting of its own, and does not
+    // depend on automatic flight detection. It changes what the platform is
+    // asked for, and nothing about the detection itself. The user has just
+    // changed the setting, so a permission dialog may be shown.
+    connect(GlobalObject::globalSettings(), &GlobalSettings::backgroundFlightMonitoringChanged,
+            this, [this]() { m_background->onSettingChanged(true); });
 
     // The settings decide whether the live track is shown, see
     // displayedTrackPath().
@@ -136,11 +138,19 @@ void Flightlog::FlightLog::deferredInitialization()
     // Take up a flight that was in progress when the app ended
     m_session->resumeFlightInProgress();
 
-    // If auto-detection was already enabled (persisted setting), start the service now.
-    // Do not show a permission dialog here: main.qml requests location access at
-    // startup, and Android ignores a second concurrent request.
+    // If monitoring in the background was already enabled (persisted
+    // setting), start the service now. This comes first: on iOS, background
+    // location updates are set up before positioning starts. Do not show a
+    // permission dialog here: main.qml requests location access at startup,
+    // and Android ignores a second concurrent request.
+    if (GlobalObject::globalSettings()->backgroundFlightMonitoring()) {
+        m_background->onSettingChanged(false);
+    }
+
+    // If auto-detection was already enabled (persisted setting), start
+    // positioning now.
     if (GlobalObject::globalSettings()->autoFlightDetection()) {
-        onAutoFlightDetectionChanged(false);
+        onAutoFlightDetectionChanged();
     }
 }
 
@@ -812,13 +822,8 @@ void Flightlog::FlightLog::onPositionUpdated()
 }
 
 
-// userInitiated is only used on Android, see FlightLogBackground.
-void Flightlog::FlightLog::onAutoFlightDetectionChanged(bool userInitiated)
+void Flightlog::FlightLog::onAutoFlightDetectionChanged()
 {
-    // First, what the platform needs for detection in the background. On
-    // iOS, background location updates are set up before positioning starts.
-    m_background->onSettingsChanged(userInitiated);
-
     // Ensure the satellite GPS source is running whenever auto-detection is
     // enabled, without relying on the UI. QML starts it when the location
     // permission is known (Global.qml); detection must not depend on the

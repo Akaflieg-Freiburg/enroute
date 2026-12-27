@@ -466,13 +466,13 @@ signals:
 
     /*! \brief Emitted when background location access is missing or insufficient
      *
-     *  Automatic flight detection may not continue reliably while the app
-     *  is in the background. On iOS, the user needs to grant "Always"
-     *  location access. On Android, the user switched detection in the
-     *  background on but did not grant location access, so Android does not
-     *  allow the foreground service that keeps detection running in the
-     *  background. The signal is emitted only while
-     *  GlobalSettings::backgroundFlightDetection is on.
+     *  The app may not go on monitoring the flight reliably while it is in
+     *  the background. On iOS, the user needs to grant "Always" location
+     *  access. On Android, the user switched monitoring in the background on
+     *  but did not grant location access, so Android does not allow the
+     *  foreground service that keeps the app running in the background. The
+     *  signal is emitted only while
+     *  GlobalSettings::backgroundFlightMonitoring is on.
      *
      *  @param message Human-readable description, suitable for display
      */
@@ -486,11 +486,10 @@ private slots:
     void onDetectionStateChanged();
 
     // Handle auto-detection setting change: starts positioning or ends the
-    // detection, and has FlightLogBackground adjust what runs in the
-    // background. userInitiated is true when the user changed the setting,
-    // and false for the persisted setting at startup. Only a user-initiated
-    // change may show a permission dialog.
-    void onAutoFlightDetectionChanged(bool userInitiated);
+    // detection. Also called once at startup if the setting is on. What runs
+    // in the background does not depend on this setting, see
+    // FlightLogBackground.
+    void onAutoFlightDetectionChanged();
 
     // The session reports a takeoff. The entry of the flight is in the log.
     void onTakeoffDetected(const QString& departureICAO, const QDateTime& startTime);
@@ -581,8 +580,8 @@ private:
     // destroyed first.
     std::unique_ptr<FlightSession> m_session;
 
-    // What the platform needs to go on detecting flights while the app is in
-    // the background: Android foreground service, permissions, notifications
+    // What the platform needs to go on monitoring the flight while the app is
+    // in the background: Android foreground service, permissions, notifications
     // (owned by this object)
     std::unique_ptr<FlightLogBackground> m_background;
 };

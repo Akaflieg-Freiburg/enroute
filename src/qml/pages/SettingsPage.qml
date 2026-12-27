@@ -207,6 +207,7 @@ Page {
                     helpDialog.title = qsTr("Automatic Flight Detection")
                     helpDialog.text = "<p>" + qsTr("When this option is on, Enroute Flight Navigation follows your position, speed and altitude, and writes your flights into the flight log by itself. It enters a flight when you take off, and completes the entry with the landing time and the airfield when you land.") + "</p>"
                             + "<p>" + qsTr("The detection is made for powered aircraft. A takeoff is detected only within 5 km of an airfield that is shown on the moving map, so the maps of the region need to be installed. To tell rolling from flying, the app uses the minimum speed of your aircraft, as set on the page “Aircraft”.") + "</p>"
+                            + "<p>" + qsTr("Flights are detected while the app is in front. To have them detected also while you use another app or while the screen is off, switch on “Monitor Flight in Background” in the main menu before the flight.") + "</p>"
                             + "<p>" + qsTr("If you switch this option off during a flight, the app no longer follows that flight. Its entry stays in the flight log with the takeoff time, for you to complete. The track recorded so far is discarded.") + "</p>"
                             + "<p>" + qsTr("Whether this option is on or off, you can always add and edit flights by hand.") + "</p>"
                     helpDialog.open()

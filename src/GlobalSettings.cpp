@@ -75,16 +75,28 @@ auto GlobalSettings::airspaceAltitudeLimit() const -> Units::Distance
 
 auto GlobalSettings::autoFlightDetection() const -> bool
 {
-    // Single choke point for the flight log's background activity. Every path
-    // of the flight log that starts the Android foreground service, requests
-    // "always" location on iOS or feeds the flight detector reads this getter.
-    // The setting backgroundFlightDetection only narrows what this one allows.
-    // Builds without the flight log must never do any of that, even if a test
-    // build has persisted the setting as true.
+    // Single choke point for the flight detector. Every path of the flight
+    // log that feeds the detector reads this getter. Builds without the
+    // flight log must never do that, even if a test build has persisted the
+    // setting as true. See also backgroundFlightMonitoring().
     if (!flightLogEnabled()) {
         return false;
     }
     return m_settings.value(QStringLiteral("FlightLog/autoFlightDetection"), false).toBool();
+}
+
+
+auto GlobalSettings::backgroundFlightMonitoring() const -> bool
+{
+    // Single choke point for the activity in the background. Every path that
+    // starts the Android foreground service or requests "always" location on
+    // iOS reads this getter, see Flightlog::FlightLogBackground. Builds
+    // without the flight log must never do any of that, even if a test build
+    // has persisted the setting as true.
+    if (!flightLogEnabled()) {
+        return false;
+    }
+    return m_settings.value(QStringLiteral("backgroundFlightMonitoring"), false).toBool();
 }
 
 
@@ -250,15 +262,17 @@ void GlobalSettings::setAutoFlightDetection(bool newAutoFlightDetection)
 }
 
 
-void GlobalSettings::setBackgroundFlightDetection(bool newBackgroundFlightDetection)
+void GlobalSettings::setBackgroundFlightMonitoring(bool newBackgroundFlightMonitoring)
 {
-    if (newBackgroundFlightDetection == backgroundFlightDetection())
+    // Without the flight log, the setting is read-only false, as
+    // autoFlightDetection.
+    if (!flightLogEnabled() || (newBackgroundFlightMonitoring == backgroundFlightMonitoring()))
     {
         return;
     }
 
-    m_settings.setValue(QStringLiteral("FlightLog/backgroundFlightDetection"), newBackgroundFlightDetection);
-    emit backgroundFlightDetectionChanged();
+    m_settings.setValue(QStringLiteral("backgroundFlightMonitoring"), newBackgroundFlightMonitoring);
+    emit backgroundFlightMonitoringChanged();
 }
 
 

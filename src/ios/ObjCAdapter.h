@@ -29,4 +29,32 @@ class ObjCAdapter {
          */
         static bool enableBackgroundLocation();
         static void disableBackgroundLocation();
+
+        /*! \brief Ask for the permission to show notifications
+         *
+         *  iOS shows its dialog only while the app is in front, and only
+         *  once: once the user has answered, this method does nothing.
+         *  Only the permission for alerts is requested; the notifications
+         *  of the app are without sound.
+         */
+        static void requestNotificationPermission();
+
+        /*! \brief Show a notification, without sound
+         *
+         *  The notification is shown only if the user has granted the
+         *  permission, see requestNotificationPermission(), and only while
+         *  the app is not in front. A notification with the same
+         *  identifier is replaced.
+         *
+         *  @param identifier Name of the notification, for cancelNotification()
+         *  @param title Title of the notification
+         *  @param message Text of the notification
+         */
+        static void postNotification(const QString& identifier, const QString& title, const QString& message);
+
+        /*! \brief Remove a notification
+         *
+         *  @param identifier Name that was given to postNotification()
+         */
+        static void cancelNotification(const QString& identifier);
 };

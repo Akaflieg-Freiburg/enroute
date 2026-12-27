@@ -320,29 +320,31 @@ AppWindow {
                     color: "teal"
                 }
 
-                // Detection of flights goes on in the background only if the
+                // The app goes on working in the background only if the
                 // platform is asked for it, see Flightlog::FlightLogBackground.
                 // That costs battery, and on iOS it needs "Always" location
-                // access, so the pilot decides. The setting takes effect only
-                // while "Automatic Flight Detection" is on, on the settings
-                // page. A desktop app is not suspended in the
-                // background, so the entry has no effect there. It is shown
-                // all the same, for development. Unlike the other entries, it
-                // leaves the drawer open: the pilot sees what was set.
-                SwitchDelegate { // Detect flights in background
+                // access. The pilot therefore switches it on after boarding
+                // and off after parking, which is why the switch is here and
+                // not on the settings page. It does not depend on "Automatic
+                // Flight Detection": warnings and voice notifications go on
+                // in the background as well. A desktop app is not suspended
+                // in the background, so the entry has no effect there. It is
+                // shown all the same, for development. Unlike the other
+                // entries, it leaves the drawer open: the pilot sees what was
+                // set.
+                SwitchDelegate { // Monitor Flight in Background
                     Layout.fillWidth: true
 
                     leftPadding: 16+SafeInsets.left
 
-                    text: qsTr("Detect flights in background")
+                    text: qsTr("Monitor Flight in Background")
                     icon.source: "/icons/material/ic_my_location.svg"
                     visible: GlobalSettings.flightLogEnabled
-                    enabled: GlobalSettings.autoFlightDetection
-                    checked: GlobalSettings.autoFlightDetection && GlobalSettings.backgroundFlightDetection
+                    checked: GlobalSettings.backgroundFlightMonitoring
 
                     onToggled: {
                         PlatformAdaptor.vibrateBrief()
-                        GlobalSettings.backgroundFlightDetection = checked
+                        GlobalSettings.backgroundFlightMonitoring = checked
                     }
                 }
 

@@ -39,11 +39,13 @@ import android.os.PowerManager;
 import android.util.Log;
 
 /**
- * Foreground service that keeps the app alive while recording a flight.
+ * Foreground service that keeps the app alive while monitoring a flight.
  *
  * When the user switches to another app, Android normally suspends our process
  * and GPS updates stop. This foreground service with a persistent notification
- * prevents that, allowing automatic flight detection to continue working.
+ * prevents that, so that the app goes on working: automatic flight detection,
+ * warnings, voice notifications. The pilot switches it on and off with "Monitor
+ * Flight in Background" in the main menu.
  */
 public class FlightLogService extends Service {
 
@@ -75,7 +77,7 @@ public class FlightLogService extends Service {
     // cancel individual notifications independently.
     // 1002 was used for takeoff and landing; do not reuse it.
     public static final int NOTIFICATION_ID_NO_GPS = 1004; // no position data warning
-    public static final int NOTIFICATION_ID_PAUSED = 1005; // detection paused in the background
+    public static final int NOTIFICATION_ID_PAUSED = 1005; // monitoring paused in the background
 
     // Used only internally (notifyRestart / start).
     private static final int NOTIFICATION_ID_RESTART = 1003;
@@ -105,8 +107,8 @@ public class FlightLogService extends Service {
         // When Android kills the process and START_STICKY causes the service to
         // restart, it delivers a null intent. In that state the Qt application
         // is NOT running — only this Java service is alive. GPS processing and
-        // flight detection are inactive. Alert the user so they know to reopen
-        // the app and resume recording.
+        // flight monitoring are inactive. Alert the user so they know to reopen
+        // the app and resume monitoring.
         //
         // Do not promote the service in that state: there is nothing to keep
         // alive, and on Android 14+ promotion would throw if the user revoked
@@ -246,7 +248,7 @@ public class FlightLogService extends Service {
      *
      * All notifications of the app use one channel without sound: the
      * persistent notification of the service, and the warnings that flight
-     * recording does not work or is paused. Since Android 8, sound and
+     * monitoring does not work or is paused. Since Android 8, sound and
      * heads-up banner are settings of the channel, and the persistent
      * notification must not make noise whenever the service starts. The pilot
      * should not be called to the phone during a flight anyway.
@@ -296,9 +298,9 @@ public class FlightLogService extends Service {
     /**
      * Start the foreground service, if Android allows it.
      *
-     * Called from C++ via JNI (QJniObject::callStaticMethod) whenever automatic
-     * flight detection in the background is enabled, and again whenever the app
-     * window regains focus. Calling it while the service runs is cheap and does
+     * Called from C++ via JNI (QJniObject::callStaticMethod) whenever
+     * monitoring of the flight in the background is enabled, and again whenever
+     * the app window regains focus. Calling it while the service runs is cheap and does
      * nothing.
      *
      * Once startForegroundService() has been called, the service must reach
@@ -348,9 +350,9 @@ public class FlightLogService extends Service {
     /**
      * Stop the foreground service.
      *
-     * Called from C++ via JNI when the user disables the setting "Automatic
-     * Flight Detection" or "Detect flights in background", and when the app has
-     * been in the background for long without a flight. This removes the
+     * Called from C++ via JNI when the user disables the setting "Monitor
+     * Flight in Background", and when the app has been in the background for
+     * long without a flight. This removes the
      * notification and allows Android to suspend the app normally.
      */
     public static void stop(Context context) {
@@ -413,13 +415,13 @@ public class FlightLogService extends Service {
 
     /**
      * Post a notification warning that Android killed the app and
-     * flight recording is no longer active. Uses NOTIFICATION_ID_RESTART
+     * flight monitoring is no longer active. Uses NOTIFICATION_ID_RESTART
      * so it can be dismissed independently of the other notifications.
      *
      * This is called from onStartCommand() when intent == null, which is the
      * signal that Android restarted the service via START_STICKY after killing
      * the process. In that state Qt is not running: there is no GPS processing
-     * and no flight detection. The user must reopen the app to resume.
+     * and no flight monitoring. The user must reopen the app to resume.
      */
     private void notifyRestart() {
         postNotification(this, NOTIFICATION_ID_RESTART,

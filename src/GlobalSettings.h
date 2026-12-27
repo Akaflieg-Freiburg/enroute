@@ -114,17 +114,22 @@ public:
      */
     Q_PROPERTY(bool autoFlightDetection READ autoFlightDetection WRITE setAutoFlightDetection NOTIFY autoFlightDetectionChanged)
 
-    /*! \brief Go on detecting flights while the app is in the background
+    /*! \brief Go on monitoring the flight while the app is in the background
      *
-     *  This setting takes effect only while autoFlightDetection is true. When
-     *  both are true, the flight log keeps the app and its position data
-     *  running while the pilot uses another app or has switched the screen
-     *  off: with a foreground service on Android, with background location
-     *  updates on iOS. When false, flights are detected only while the app is
-     *  in front. The setting has no effect on other platforms. Default is
-     *  true.
+     *  When true, the app and its position data keep running while the pilot
+     *  uses another app or has switched the screen off: with a foreground
+     *  service on Android, with background location updates on iOS, see
+     *  Flightlog::FlightLogBackground. Whatever the app does with position
+     *  data then goes on: the detection of flights and the recording of
+     *  tracks if these are switched on, warnings, voice notifications. The
+     *  setting does not depend on autoFlightDetection. When false, all this
+     *  works only while the app is in front. That costs battery, so the pilot
+     *  switches it on for a flight and off afterwards, in the main menu. The
+     *  setting has no effect on other platforms. Default is false.
+     *
+     *  Always false in builds without the flight log, see flightLogEnabled.
      */
-    Q_PROPERTY(bool backgroundFlightDetection READ backgroundFlightDetection WRITE setBackgroundFlightDetection NOTIFY backgroundFlightDetectionChanged)
+    Q_PROPERTY(bool backgroundFlightMonitoring READ backgroundFlightMonitoring WRITE setBackgroundFlightMonitoring NOTIFY backgroundFlightMonitoringChanged)
 
     /*! \brief Should we expand notam abbreviations */
     Q_PROPERTY(bool expandNotamAbbreviations READ expandNotamAbbreviations WRITE setExpandNotamAbbreviations NOTIFY expandNotamAbbreviationsChanged)
@@ -133,9 +138,10 @@ public:
      *
      *  Set by the CMake option FLIGHTLOG. While the flight log is work in
      *  progress, release builds leave the option off: the flight log menu entry
-     *  is hidden, and autoFlightDetection always reads as false, so the Android
-     *  foreground service and background location on iOS are never started,
-     *  whatever backgroundFlightDetection says.
+     *  and its settings are hidden, and autoFlightDetection and
+     *  backgroundFlightMonitoring always read as false, so the flight detector
+     *  is never fed, and the Android foreground service and background
+     *  location on iOS are never started.
      */
     Q_PROPERTY(bool flightLogEnabled READ flightLogEnabled CONSTANT)
 
@@ -234,9 +240,9 @@ public:
 
     /*! \brief Getter function for property of the same name
      *
-     * @returns Property backgroundFlightDetection
+     * @returns Property backgroundFlightMonitoring
      */
-    [[nodiscard]] auto backgroundFlightDetection() const -> bool { return m_settings.value(QStringLiteral("FlightLog/backgroundFlightDetection"), true).toBool(); }
+    [[nodiscard]] auto backgroundFlightMonitoring() const -> bool;
 
     /*! \brief Getter function for property of the same name
      *
@@ -382,9 +388,9 @@ public:
 
     /*! \brief Setter function for property of the same name
      *
-     * @param newBackgroundFlightDetection Property backgroundFlightDetection
+     * @param newBackgroundFlightMonitoring Property backgroundFlightMonitoring
      */
-    void setBackgroundFlightDetection(bool newBackgroundFlightDetection);
+    void setBackgroundFlightMonitoring(bool newBackgroundFlightMonitoring);
 
     /*! \brief Setter function for property of the same name
      *
@@ -486,7 +492,7 @@ signals:
     void autoFlightDetectionChanged();
 
     /*! \brief Notifier signal */
-    void backgroundFlightDetectionChanged();
+    void backgroundFlightMonitoringChanged();
 
     /*! \brief Notifier signal */
     void expandNotamAbbreviationsChanged();

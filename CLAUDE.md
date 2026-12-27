@@ -17,8 +17,9 @@ ctest --test-dir build/claude --output-on-failure  # unit tests (tests/), built 
 # the flight log, JSON and ForeFlight CSV, what Flight.h defines of a flight, and the
 # patch of MapLibre for the airspace labels). For
 # everything else, verify via build + qmllint (and, if needed, by launching the app).
-# zlib, libzip and QMapLibre are submodules in 3rdParty and are built with the app; nothing
-# needs to be installed into the Qt kit. After cloning or switching branches, run
+# libzip and QMapLibre are submodules in 3rdParty and are built with the app; nothing
+# needs to be installed into the Qt kit. zlib comes from the system or the SDK; on Linux,
+# install zlib1g-dev. After cloning or switching branches, run
 #   git submodule update --init --recursive
 # QMapLibre and MapLibre Native are forks with patches for enroute, see doc/maplibre.md.
 # The flight log (src/flightlog, FlightLogPage.qml) is work in progress and hidden in

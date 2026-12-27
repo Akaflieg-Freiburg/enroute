@@ -45,10 +45,16 @@ struct GridFrame
     [[nodiscard]] QGeoCoordinate coordinate(double x, double y) const;
     [[nodiscard]] std::pair<double, double> cell(const QGeoCoordinate& coordinate) const;
 
+    [[nodiscard]] bool contains(int x, int y) const { return (x >= 0) && (y >= 0) && (x < side) && (y < side); }
+    [[nodiscard]] size_t index(int x, int y) const { return (static_cast<size_t>(y) * side) + x; }
+    [[nodiscard]] size_t cellCount() const { return static_cast<size_t>(side) * side; }
+
     // Size of a cell in metres: the same north–south everywhere, east–west
     // shrinking towards the poles
     [[nodiscard]] double northSize() const;
     [[nodiscard]] double eastSize(int y) const;
+
+    bool operator==(const GridFrame&) const = default;
 };
 
 
@@ -82,13 +88,20 @@ public:
     // Of a cell of the window
     [[nodiscard]] float elevation(int x, int y) const
     {
-        return m_elevations[(static_cast<size_t>(y) * m_frame.side) + x];
+        return m_elevations[m_frame.index(x, y)];
     }
 
     // Cells looked up by the last update
     [[nodiscard]] size_t lookups() const { return m_lookups; }
 
 private:
+    [[nodiscard]] bool mustStartOver(const QGeoCoordinate& position, double cellSize) const;
+    void startOver(const QGeoCoordinate& position, double cellSize);
+    [[nodiscard]] GridFrame windowAround(const QGeoCoordinate& position, int halfWidth) const;
+    [[nodiscard]] std::vector<float> elevationsOf(const GridFrame& window);
+    void fillBlock(const GridFrame& window, int firstX, int firstY, int blockSize, std::vector<float>& elevations);
+    [[nodiscard]] float elevationOf(const GridFrame& window, int x, int y);
+
     Elevation m_elevation;
     double m_cellSize {0.0};
     GridFrame m_frame;

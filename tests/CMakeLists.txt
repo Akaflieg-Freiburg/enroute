@@ -103,6 +103,8 @@ qt_add_executable(tst_GlideRange
     tst_GlideRange.cpp
     ${CMAKE_SOURCE_DIR}/src/navigation/GlideRange.cpp
     ${CMAKE_SOURCE_DIR}/src/navigation/GlideRange.h
+    ${CMAKE_SOURCE_DIR}/src/navigation/GlideRangeGeoJSON.cpp
+    ${CMAKE_SOURCE_DIR}/src/navigation/GlideRangeGeoJSON.h
     ${CMAKE_SOURCE_DIR}/src/navigation/TerrainGrid.cpp
     ${CMAKE_SOURCE_DIR}/src/navigation/TerrainGrid.h
 )

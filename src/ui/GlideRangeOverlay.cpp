@@ -23,12 +23,13 @@
 #include "GeoMapProvider.h"
 #include "GlobalObject.h"
 #include "navigation/GlideRange.h"
+#include "navigation/GlideRangeGeoJSON.h"
 #include "ui/GlideRangeOverlay.h"
 
 namespace {
 
 // Fixed for the proof of concept: a typical glider, and a safe arrival height
-constexpr double glideRatio = 50.0;
+constexpr double glideRatio = 12.0;
 constexpr double marginAGL = 150.0;
 constexpr double cellSize = 250.0;
 
@@ -92,7 +93,7 @@ void GlideRangeOverlay::compute()
     m_sinceComputation.start();
 
     const Navigation::GlideRange range(m_position, m_altitudeAMSL, glideRatio, marginAGL, cellSize, m_terrain);
-    m_geoJSON = range.geoJSON();
+    m_geoJSON = Navigation::toGeoJSON(range);
     qDebug() << "GlideRange PoC:" << m_sinceComputation.elapsed() << "ms," << m_terrain.lookups()
              << "terrain lookups," << m_geoJSON.size() << "bytes of GeoJSON";
     emit geoJSONChanged();

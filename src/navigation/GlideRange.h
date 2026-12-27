@@ -19,7 +19,6 @@
 
 #pragma once
 
-#include <QByteArray>
 #include <QGeoCoordinate>
 
 #include <vector>
@@ -34,7 +33,6 @@ namespace Navigation {
  *  cost nothing and there is no wind, so the aircraft may fly around terrain.
  *  A cell of a square grid around the position is reachable if a path leads
  *  there along which the aircraft stays more than marginAGL above the terrain.
- *  Dijkstra's algorithm finds the shortest such paths.
  *
  *  Terrain of unknown elevation is treated as an obstacle.
  */
@@ -47,10 +45,9 @@ public:
                double marginAGL, double cellSize, TerrainGrid& terrain);
 
     [[nodiscard]] bool isReachable(const QGeoCoordinate& coordinate) const;
+    [[nodiscard]] bool isCellReachable(int x, int y) const;
 
-    // The reachable cells as a GeoJSON FeatureCollection: the area as a
-    // MultiPolygon, its boundary as a MultiLineString
-    [[nodiscard]] QByteArray geoJSON() const;
+    [[nodiscard]] const GridFrame& frame() const { return m_frame; }
 
 private:
     GridFrame m_frame;

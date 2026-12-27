@@ -53,8 +53,8 @@ ctest --test-dir build/claude --output-on-failure  # unit tests (tests/), built 
   begin/endRemoveRows, dataChanged); beginResetModel only for bulk replacement.
 - A test in tests/ compiles the sources it tests directly, without the app. Classes
   under test (so far: FlightDetector, FlightSession, FlightRecorder, FlightEdit,
-  FlightLogExportJSON, FlightLogExportForeFlight, GlideRange, TerrainGrid, and of
-  Flight what its header defines) must not use GlobalObject, the clock or other
+  FlightLogExportJSON, FlightLogExportForeFlight, GlideRange, GlideRangeGeoJSON,
+  TerrainGrid, and of Flight what its header defines) must not use GlobalObject, the clock or other
   parts of the app; they take what they need as arguments. The exception is tst_MapLibreLabels, which
   links QMapLibre. A test for a known defect states the wanted
   behaviour and is marked QEXPECT_FAIL until the fix.

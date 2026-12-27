@@ -29,12 +29,13 @@
 #include <limits>
 
 #include "navigation/GlideRange.h"
+#include "navigation/GlideRangeGeoJSON.h"
 
 using namespace Qt::Literals::StringLiterals;
 using Navigation::GlideRange;
 using Navigation::TerrainGrid;
 
-/* Tests for GlideRange, on synthetic terrain
+/* Tests for GlideRange, TerrainGrid and the GeoJSON, on synthetic terrain
  *
  * Every test starts at 1150 m AMSL with a glide ratio of 10 and a margin of
  * 150 m, so that over terrain at sea level the range is 10 km.
@@ -106,10 +107,10 @@ private slots:
             QVERIFY2(range.isReachable(center.atDistanceAndAzimuth(9500.0, azimuth)), qPrintable(u"azimuth %1"_s.arg(azimuth)));
             QVERIFY2(!range.isReachable(center.atDistanceAndAzimuth(10500.0, azimuth)), qPrintable(u"azimuth %1"_s.arg(azimuth)));
         }
-        QVERIFY(range.geoJSON().contains("MultiPolygon"));
+        QVERIFY(Navigation::toGeoJSON(range).contains("MultiPolygon"));
 
         // The boundary is one closed ring
-        const auto features = QJsonDocument::fromJson(range.geoJSON())[u"features"_s].toArray();
+        const auto features = QJsonDocument::fromJson(Navigation::toGeoJSON(range))[u"features"_s].toArray();
         const auto lines = std::ranges::find_if(features, [](const QJsonValue& f) {
             return f[u"geometry"_s][u"type"_s] == u"MultiLineString"_s;
         });
@@ -209,8 +210,8 @@ private slots:
     {
         const auto range = glideRange(100.0, flat());
         QVERIFY(!range.isReachable(center));
-        QVERIFY(!range.geoJSON().contains("MultiPolygon"));
-        QVERIFY(!range.geoJSON().contains("MultiLineString"));
+        QVERIFY(!Navigation::toGeoJSON(range).contains("MultiPolygon"));
+        QVERIFY(!Navigation::toGeoJSON(range).contains("MultiLineString"));
     }
 };
 

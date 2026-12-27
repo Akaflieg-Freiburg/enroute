@@ -106,6 +106,7 @@ set(SOURCES
     navigation/Clock.h
     navigation/FlightRoute.h
     navigation/GlideRange.h
+    navigation/GlideRangeGeoJSON.h
     navigation/TerrainGrid.h
     flightlog/Flight.h
     flightlog/FlightDetector.h
@@ -241,6 +242,7 @@ set(SOURCES
     navigation/FlightRoute_GPX.cpp
     navigation/FlightRoute_PLN.cpp
     navigation/GlideRange.cpp
+    navigation/GlideRangeGeoJSON.cpp
     navigation/Leg.cpp
     navigation/Navigator.cpp
     navigation/RemainingRouteInfo.cpp

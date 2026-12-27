@@ -28,6 +28,16 @@ namespace {
 
 constexpr double metersPerDegree = 6371000.0 * M_PI / 180.0;
 
+// Smaller than a terrain tile (zoom 10, at least 19 km wide up to 60°
+// latitude), so that a block touches at most four tiles and the terrain lookup
+// does not decode the same tiles again for every row
+constexpr double blockLength = 12000.0;
+
+double metersPerDegreeLongitude(double latitude)
+{
+    return metersPerDegree * std::cos(qDegreesToRadians(latitude));
+}
+
 } // namespace
 
 
@@ -51,7 +61,7 @@ double Navigation::GridFrame::northSize() const
 
 double Navigation::GridFrame::eastSize(int y) const
 {
-    return longitudeStep * metersPerDegree * std::cos(qDegreesToRadians((originY + y) * latitudeStep));
+    return longitudeStep * metersPerDegreeLongitude((originY + y) * latitudeStep);
 }
 
 
@@ -64,53 +74,82 @@ Navigation::TerrainGrid::TerrainGrid(Elevation elevation)
 void Navigation::TerrainGrid::update(const QGeoCoordinate& position, double cellSize, int halfWidth)
 {
     m_lookups = 0;
-    const double eastSize = m_frame.longitudeStep * metersPerDegree * std::cos(qDegreesToRadians(position.latitude()));
-    if ((cellSize != m_cellSize) || (std::abs((eastSize / cellSize) - 1.0) > maxDistortion))
+    if (mustStartOver(position, cellSize))
     {
-        m_cellSize = cellSize;
-        m_frame = {cellSize / metersPerDegree,
-                   cellSize / (metersPerDegree * std::cos(qDegreesToRadians(position.latitude()))), 0, 0, 0};
-        m_elevations.clear();
+        startOver(position, cellSize);
     }
-
-    GridFrame next = m_frame;
-    next.originX = static_cast<int>(std::lround(position.longitude() / m_frame.longitudeStep)) - halfWidth;
-    next.originY = static_cast<int>(std::lround(position.latitude() / m_frame.latitudeStep)) - halfWidth;
-    next.side = (2 * halfWidth) + 1;
-    if ((next.originX == m_frame.originX) && (next.originY == m_frame.originY) && (next.side == m_frame.side))
+    const GridFrame window = windowAround(position, halfWidth);
+    if (window == m_frame)
     {
         return;
     }
+    m_elevations = elevationsOf(window);
+    m_frame = window;
+}
 
-    // In blocks of about 12 km, smaller than a terrain tile (zoom 10, at least
-    // 19 km wide up to 60° latitude), so that a block touches at most four tiles
-    // and the terrain lookup does not decode the same tiles again for every row
-    const int block = std::max(1, static_cast<int>(12000.0 / cellSize));
-    std::vector<float> elevations(static_cast<size_t>(next.side) * next.side);
-    for (int by = 0; by < next.side; by += block)
+
+bool Navigation::TerrainGrid::mustStartOver(const QGeoCoordinate& position, double cellSize) const
+{
+    const double eastSize = m_frame.longitudeStep * metersPerDegreeLongitude(position.latitude());
+    return (cellSize != m_cellSize) || (std::abs((eastSize / cellSize) - 1.0) > maxDistortion);
+}
+
+
+void Navigation::TerrainGrid::startOver(const QGeoCoordinate& position, double cellSize)
+{
+    m_cellSize = cellSize;
+    m_frame = {.latitudeStep = cellSize / metersPerDegree,
+               .longitudeStep = cellSize / metersPerDegreeLongitude(position.latitude())};
+    m_elevations.clear();
+}
+
+
+Navigation::GridFrame Navigation::TerrainGrid::windowAround(const QGeoCoordinate& position, int halfWidth) const
+{
+    GridFrame window = m_frame;
+    window.originX = static_cast<int>(std::lround(position.longitude() / m_frame.longitudeStep)) - halfWidth;
+    window.originY = static_cast<int>(std::lround(position.latitude() / m_frame.latitudeStep)) - halfWidth;
+    window.side = (2 * halfWidth) + 1;
+    return window;
+}
+
+
+std::vector<float> Navigation::TerrainGrid::elevationsOf(const GridFrame& window)
+{
+    const int blockSize = std::max(1, static_cast<int>(blockLength / m_cellSize));
+    std::vector<float> elevations(window.cellCount());
+    for (int firstY = 0; firstY < window.side; firstY += blockSize)
     {
-        for (int bx = 0; bx < next.side; bx += block)
+        for (int firstX = 0; firstX < window.side; firstX += blockSize)
         {
-            for (int wy = by; wy < std::min(by + block, next.side); ++wy)
-            {
-                for (int wx = bx; wx < std::min(bx + block, next.side); ++wx)
-                {
-                    const int oldX = next.originX + wx - m_frame.originX;
-                    const int oldY = next.originY + wy - m_frame.originY;
-                    auto& result = elevations[(static_cast<size_t>(wy) * next.side) + wx];
-                    if ((oldX >= 0) && (oldY >= 0) && (oldX < m_frame.side) && (oldY < m_frame.side))
-                    {
-                        result = elevation(oldX, oldY);
-                    }
-                    else
-                    {
-                        result = static_cast<float>(m_elevation(next.coordinate(wx, wy)));
-                        ++m_lookups;
-                    }
-                }
-            }
+            fillBlock(window, firstX, firstY, blockSize, elevations);
         }
     }
-    m_frame = next;
-    m_elevations = std::move(elevations);
+    return elevations;
+}
+
+
+void Navigation::TerrainGrid::fillBlock(const GridFrame& window, int firstX, int firstY, int blockSize,
+                                        std::vector<float>& elevations)
+{
+    for (int y = firstY; y < std::min(firstY + blockSize, window.side); ++y)
+    {
+        for (int x = firstX; x < std::min(firstX + blockSize, window.side); ++x)
+        {
+            elevations[window.index(x, y)] = elevationOf(window, x, y);
+        }
+    }
+}
+
+
+float Navigation::TerrainGrid::elevationOf(const GridFrame& window, int x, int y)
+{
+    const int previousX = window.originX + x - m_frame.originX;
+    const int previousY = window.originY + y - m_frame.originY;
+    if (m_frame.contains(previousX, previousY))
+    {
+        return elevation(previousX, previousY);
+    }
+    ++m_lookups;
+    return static_cast<float>(m_elevation(window.coordinate(x, y)));
 }

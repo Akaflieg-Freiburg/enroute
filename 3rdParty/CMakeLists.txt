@@ -98,6 +98,8 @@ if(NOT TARGET ZLIB::ZLIB)
     # makes the find commands respect them.
     set(CMAKE_POLICY_DEFAULT_CMP0125 NEW)
     add_library(ZLIB::ZLIB ALIAS zlibstatic)
+    # MapLibre requests zlib as "z".
+    add_library(z ALIAS zlibstatic)
     set(ZLIB_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/zlib")
     set(ZLIB_LIBRARY zlibstatic)
 endif()

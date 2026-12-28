@@ -116,7 +116,8 @@ public:
      * @param mimeType the mimeType of the content
      *
      * @param fileNameSuffix File name suffix (e.g. "geojson"), used when saving the
-     * file, or adding it as a e-mail attachement.
+     * file, or adding it as a e-mail attachement. On desktop systems, it is
+     * appended if the user enters a file name without it.
      *
      * @param fileNameTemplate A string of the form "EDTF - EDTG", without
      * suffix of path. This can be used, e.g. as the name of the attachment when
@@ -161,7 +162,8 @@ public:
      * @param fileNameSuffix File name suffix (e.g. "geojson"), used when saving the
      * file, or adding it as a e-mail attachement.
      *
-     * @param fileNameTemplate A string of the form "FlightRoute-%1.geojson".
+     * @param fileNameTemplate A string of the form "FlightRoute", without
+     * suffix or path.
      *
      * @returns Empty string on success, a translated error message otherwise
      */

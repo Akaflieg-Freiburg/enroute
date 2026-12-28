@@ -6,6 +6,9 @@
 
 - Android: Saved files keep their file name suffix, also if you rename them in
   the file dialog. (#715)
+- Linux: Exported files keep their file name suffix, too.
+- File names no longer end in ".geojson.geojson" or ".gpx.gpx" when you open
+  routes or waypoints from the library in another app.
 
 
 ## [3.5.19] - 2026-12-25

@@ -21,6 +21,8 @@
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileDialog>
+#include <QFileInfo>
+#include <QMessageBox>
 #include <QMimeDatabase>
 #include <QTemporaryFile>
 
@@ -67,14 +69,36 @@ QString Platform::FileExchange::shareContent(const QByteArray& content, const QS
         suffix = mt.preferredSuffix();
         mimeComment = mt.comment();
     }
+    QString selectedFilter;
     auto fileNameX = QFileDialog::getSaveFileName(nullptr,
                                                   tr("Export Data"),
                                                   QDir::homePath() + u"/"_s + fileNameTemplate + u"."_s + suffix,
-                                                  tr("%1 (*.%2);;All files (*)").arg(mimeComment, suffix));
+                                                  tr("%1 (*.%2);;All files (*)").arg(mimeComment, suffix),
+                                                  &selectedFilter);
     if (fileNameX.isEmpty())
     {
         return QStringLiteral("abort");
     }
+
+    // Append the suffix if the user left it out, unless the user has chosen
+    // "All files". Do not use QFileDialog::setDefaultSuffix() for this. Native
+    // dialogs ask before they overwrite a file, but Qt appends the default suffix
+    // only later, so that an existing file would be overwritten without warning.
+    const QString dotSuffix = u"."_s + suffix;
+    const bool allFilesSelected = !selectedFilter.isEmpty() && !selectedFilter.contains(u"*"_s + dotSuffix);
+    if (!suffix.isEmpty() && !allFilesSelected && !fileNameX.endsWith(dotSuffix, Qt::CaseInsensitive))
+    {
+        fileNameX += dotSuffix;
+        if (QFileInfo::exists(fileNameX)
+            && QMessageBox::question(nullptr,
+                                     tr("Export Data"),
+                                     tr("The file <strong>%1</strong> already exists. Do you want to replace it?").arg(fileNameX))
+                   != QMessageBox::Yes)
+        {
+            return QStringLiteral("abort");
+        }
+    }
+
     // Write atomically, so that a failed write does not leave a truncated
     // file at the user's chosen location.
     QString error;

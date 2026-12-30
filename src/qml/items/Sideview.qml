@@ -20,6 +20,7 @@
 
 import QtQuick
 import QtQuick.Controls.Material
+import QtQuick.Layouts
 import QtQuick.Shapes
 
 import akaflieg_freiburg.enroute
@@ -244,35 +245,67 @@ SideviewQuickItem {
         visible: rawSideView.track !== ""
     }
 
-    Label {
-        id: errorLabel
+    Pane {
+        id: errorPane
+
+        // The error message might end with a sentence that contains a link. The
+        // link must remain accessible if the message is elided, and is therefore
+        // shown in a label of its own.
+        readonly property int linkIndex: rawSideView.error.indexOf("<a ")
 
         anchors.centerIn: parent
 
-        text: rawSideView.error
         visible: rawSideView.error !== ""
         width: 0.66*rawSideView.width
-        wrapMode: Text.WordWrap
-        horizontalAlignment: Text.AlignHCenter
+        height: Math.min(implicitHeight, rawSideView.height)
 
         leftPadding: font.pixelSize/2.0
         rightPadding: font.pixelSize/2.0
         bottomPadding: font.pixelSize/4.0
         topPadding: font.pixelSize/4.0
 
-        background: Pane { Material.elevation: 1 }
+        Material.elevation: 1
 
-        onLinkActivated: {
-            PlatformAdaptor.vibrateBrief()
-            Global.textDialogLoader.active = false
-            Global.textDialogLoader.setSource("../dialogs/LongTextDialog.qml",
-                                   {
-                                       title: qsTr("Static Pressure Unavailable"),
-                                       text: Librarian.getStringFromRessource("sideView"),
-                                       standardButtons: Dialog.Ok
-                                   }
-                                   )
-            Global.textDialogLoader.active = true
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 0
+
+            Label {
+                id: errorLabel
+
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.minimumHeight: 0
+
+                text: errorPane.linkIndex < 0 ? rawSideView.error : rawSideView.error.slice(0, errorPane.linkIndex).trim()
+                elide: Text.ElideRight
+                wrapMode: Text.WordWrap
+                horizontalAlignment: Text.AlignHCenter
+            }
+
+            Label {
+                id: errorLinkLabel
+
+                Layout.fillWidth: true
+
+                text: errorPane.linkIndex < 0 ? "" : rawSideView.error.slice(errorPane.linkIndex)
+                visible: errorPane.linkIndex >= 0
+                wrapMode: Text.WordWrap
+                horizontalAlignment: Text.AlignHCenter
+
+                onLinkActivated: {
+                    PlatformAdaptor.vibrateBrief()
+                    Global.textDialogLoader.active = false
+                    Global.textDialogLoader.setSource("../dialogs/LongTextDialog.qml",
+                                           {
+                                               title: qsTr("Static Pressure Unavailable"),
+                                               text: Librarian.getStringFromRessource("sideView"),
+                                               standardButtons: Dialog.Ok
+                                           }
+                                           )
+                    Global.textDialogLoader.active = true
+                }
+            }
         }
     }
 }

@@ -686,7 +686,10 @@ Page {
 
                 Label {
                     text: {
-                        if (!NotificationManager.speaker)
+                        // Under Android, the speaker is in state "Error", without an error string,
+                        // until it is connected to a speech engine
+                        if (!NotificationManager.speaker ||
+                                (NotificationManager.speaker.state === TextToSpeech.Error && NotificationManager.speaker.errorString() === ""))
                             return `<font color="#606060" size="2">` +
                                     qsTr("Speech engine not yet initialized.") +
                                     `</font>`

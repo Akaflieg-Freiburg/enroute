@@ -223,6 +223,7 @@ void Notifications::NotificationManager::onSpeakerStateChanged(QTextToSpeech::St
 {
     if (state == QTextToSpeech::Ready)
     {
+        setSpeakerLanguage();
         m_speechBreakTimer.start();
     }
     if (state == QTextToSpeech::Error)
@@ -251,13 +252,36 @@ void Notifications::NotificationManager::adoptSpeaker(QTextToSpeech* speaker)
 
     speaker->setParent(this);
     QQmlEngine::setObjectOwnership(speaker, QQmlEngine::CppOwnership);
-    speaker->setLocale(QLocale(GlobalObject::platformAdaptor()->language()));
-    connect(speaker, &QTextToSpeech::stateChanged, this, &Notifications::NotificationManager::onSpeakerStateChanged);
     m_speaker = speaker;
+    setSpeakerLanguage();
+    connect(speaker, &QTextToSpeech::stateChanged, this, &Notifications::NotificationManager::onSpeakerStateChanged);
     emit speakerChanged();
 
     // Say whatever has been queued while the speaker was under construction
     speakNext();
+}
+
+void Notifications::NotificationManager::setSpeakerLanguage()
+{
+    // Under Android, the speaker connects to the speech engine asynchronously
+    // and ignores the language until it is ready. In that case,
+    // onSpeakerStateChanged() calls this method again.
+    if (m_speakerLanguageSet || (m_speaker == nullptr) || (m_speaker->state() != QTextToSpeech::Ready))
+    {
+        return;
+    }
+    m_speakerLanguageSet = true;
+
+    // If the voice already speaks the right language, keep it. The language
+    // code has no country, so setting it would replace a British voice by an
+    // American one.
+    const QLocale locale(GlobalObject::platformAdaptor()->language());
+    const auto voice = m_speaker->voice();
+    if ((voice != QVoice()) && (voice.locale().language() == locale.language()))
+    {
+        return;
+    }
+    m_speaker->setLocale(locale);
 }
 
 void Notifications::NotificationManager::speakNext()

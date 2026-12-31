@@ -190,6 +190,11 @@ private:
     // speaking pending notifications. Must be called in the GUI thread.
     void adoptSpeaker(QTextToSpeech* speaker);
 
+    // Once the speaker is ready, this method makes it speak the language of the
+    // GUI. It does nothing if the speaker is not ready, or if the language has
+    // been set before.
+    void setSpeakerLanguage();
+
 
     // This method cleans the list m_spokenNotifications and sorts it by
     // importance. If a notification is in the list, it speaks the notication
@@ -203,6 +208,9 @@ private:
     // Pointer to the speaker. This is the nullpointer until adoptSpeaker() has
     // run. Written and read in the GUI thread only.
     QTextToSpeech* m_speaker {nullptr};
+
+    // True once setSpeakerLanguage() has set the language of m_speaker
+    bool m_speakerLanguageSet {false};
 
     // Future for the worker that constructs QTextToSpeech under Linux in a
     // different thread

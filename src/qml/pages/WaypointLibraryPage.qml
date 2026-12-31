@@ -155,7 +155,7 @@ Page {
                     }
 
                     AutoSizingMenu {
-                        title: Qt.platform.os === "android" ? qsTr("Share…") : qsTr("Export…")
+                        title: Global.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
                         enabled: WaypointLibrary.waypoints.length > 0
 
                         MenuItem {

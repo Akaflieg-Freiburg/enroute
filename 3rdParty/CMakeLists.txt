@@ -37,7 +37,7 @@ add_subdirectory(enrouteOGN)
 
 
 #
-# Libraries that are built as part of enroute: zlib, libzip and QMapLibre
+# Libraries that are built as part of enroute: libzip and QMapLibre
 #
 # All of them are linked statically, on every platform. There is nothing to
 # install, and no plugin or library to copy next to the executable. The
@@ -63,8 +63,8 @@ set(QT_QML_GENERATE_QMLLS_INI OFF)
 # This variable raises the version. It requires CMake 4.0, older versions ignore it.
 set(CMAKE_POLICY_VERSION_MINIMUM 3.10)
 
-# On Android, find_package(Qt6) leaves OpenGL libraries here. The checks of libzip and
-# zlib for functions of the system must not use them.
+# On Android, find_package(Qt6) leaves OpenGL libraries here. The checks of libzip for
+# functions of the system must not use them.
 set(CMAKE_REQUIRED_LIBRARIES "")
 
 # These libraries do not expect the settings that enroute uses for its own targets.
@@ -83,26 +83,12 @@ endif()
 
 
 #
-# zlib, required by libzip
+# zlib, required by libzip and QMapLibre
 #
 
-# On iOS, the Qt libraries are static and Qt has already looked for the zlib of the
-# system. Use that one, because the app must not contain two versions of zlib.
-if(NOT TARGET ZLIB::ZLIB)
-    set(ZLIB_BUILD_EXAMPLES OFF)
-    set(SKIP_INSTALL_ALL ON)
-    add_subdirectory(zlib EXCLUDE_FROM_ALL)
-
-    # Let find_package(ZLIB) in libzip find the target above, not a library of the
-    # system. These are normal variables, since Qt would see the cache as well. CMP0125
-    # makes the find commands respect them.
-    set(CMAKE_POLICY_DEFAULT_CMP0125 NEW)
-    add_library(ZLIB::ZLIB ALIAS zlibstatic)
-    # MapLibre requests zlib as "z".
-    add_library(z ALIAS zlibstatic)
-    set(ZLIB_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/zlib")
-    set(ZLIB_LIBRARY zlibstatic)
-endif()
+# All target platforms provide zlib: Linux distributions, the Android NDK and the SDKs
+# of Apple. Qt uses that library too, so the app gets along with one copy of zlib.
+find_package(ZLIB REQUIRED)
 
 
 #

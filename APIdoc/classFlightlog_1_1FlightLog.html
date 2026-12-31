@@ -292,7 +292,7 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 </div><div class="memdoc">
 
 <p>Emitted when background location access is missing or insufficient. </p>
-<p>Automatic flight detection may not continue reliably while the app is in the background. On iOS, the user needs to grant "Always" location access. On Android, the user switched detection on but did not grant location access, so Android does not allow the foreground service that keeps detection running in the background.</p>
+<p>The app may not go on monitoring the flight reliably while it is in the background. On iOS, the user needs to grant "Always" location access. On Android, the user switched monitoring in the background on but did not grant location access, so Android does not allow the foreground service that keeps the app running in the background. The signal is emitted only while <a class="el" href="classGlobalSettings.html#a8d3aa88e3edbc91cb0426a7b1200e1a9" title="Go on monitoring the flight while the app is in the background.">GlobalSettings::backgroundFlightMonitoring</a> is on.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">message</td><td>Human-readable description, suitable for display </td></tr>

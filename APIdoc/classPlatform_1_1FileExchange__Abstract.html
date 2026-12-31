@@ -742,7 +742,7 @@ Additional Inherited Members</h2></td></tr>
   <table class="params">
     <tr><td class="paramname">content</td><td>File content</td></tr>
     <tr><td class="paramname">mimeType</td><td>the mimeType of the content. Android ignores it and derives the type from fileNameSuffix, so that the system file dialog keeps the suffix.</td></tr>
-    <tr><td class="paramname">fileNameSuffix</td><td>File name suffix (e.g. "geojson"), used when saving the file.</td></tr>
+    <tr><td class="paramname">fileNameSuffix</td><td>File name suffix (e.g. "geojson"), used when saving the file. It is appended if the user enters a file name without it.</td></tr>
     <tr><td class="paramname">fileNameTemplate</td><td>A string of the form "EDTF - EDTG", without suffix or path, used to suggest a file name in the file dialog. </td></tr>
   </table>
   </dd>
@@ -828,7 +828,7 @@ Additional Inherited Members</h2></td></tr>
   <table class="params">
     <tr><td class="paramname">content</td><td>File content</td></tr>
     <tr><td class="paramname">mimeType</td><td>the mimeType of the content</td></tr>
-    <tr><td class="paramname">fileNameSuffix</td><td>File name suffix (e.g. "geojson"), used when saving the file, or adding it as a e-mail attachement.</td></tr>
+    <tr><td class="paramname">fileNameSuffix</td><td>File name suffix (e.g. "geojson"), used when saving the file, or adding it as a e-mail attachement. On desktop systems, it is appended if the user enters a file name without it.</td></tr>
     <tr><td class="paramname">fileNameTemplate</td><td>A string of the form "EDTF - EDTG", without suffix of path. This can be used, e.g. as the name of the attachment when sending files by e-mail.</td></tr>
   </table>
   </dd>
@@ -883,7 +883,7 @@ Additional Inherited Members</h2></td></tr>
     <tr><td class="paramname">content</td><td>content text</td></tr>
     <tr><td class="paramname">mimeType</td><td>the mimeType of the content</td></tr>
     <tr><td class="paramname">fileNameSuffix</td><td>File name suffix (e.g. "geojson"), used when saving the file, or adding it as a e-mail attachement.</td></tr>
-    <tr><td class="paramname">fileNameTemplate</td><td>A string of the form "FlightRoute-%1.geojson".</td></tr>
+    <tr><td class="paramname">fileNameTemplate</td><td>A string of the form "FlightRoute", without suffix or path.</td></tr>
   </table>
   </dd>
 </dl>

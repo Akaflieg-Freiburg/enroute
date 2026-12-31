@@ -514,7 +514,7 @@ void&#160;</td><td class="memItemRight"><b>importError</b> (QString text)</td></
 </div><div class="memdoc">
 
 <p>Called with the result of the Android 'create document' dialog. </p>
-<p>Invoked (via QMetaObject::invokeMethod from JNI code) once the system file dialog opened by <a class="el" href="#a20a2d95c39b94c7a0b0bec0428f718a3" title="Implements virtual method from FileExchange_Abstract.">saveContent()</a> closes. Writes the pending content and emits <a class="el" href="classPlatform_1_1FileExchange__Abstract.html#a12fca1a21691f44ce8eaf468e9949d2c" title="Result of a saveContent() operation.">saveContentResult()</a>.</p>
+<p>Invoked (via QMetaObject::invokeMethod from JNI code) once the system file dialog opened by <a class="el" href="#a20a2d95c39b94c7a0b0bec0428f718a3" title="Implements virtual method from FileExchange_Abstract.">saveContent()</a> closes. Writes the pending content, appends the file name suffix if the user left it out, and emits <a class="el" href="classPlatform_1_1FileExchange__Abstract.html#a12fca1a21691f44ce8eaf468e9949d2c" title="Result of a saveContent() operation.">saveContentResult()</a>.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">uriString</td><td>content:// URI of the created document, or an empty string if the user cancelled the dialog. </td></tr>

@@ -1,5 +1,34 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Aircraft are now managed only in the aircraft library, where they can be
+  added, edited, renamed and removed. The active aircraft is chosen from the
+  library or from the main menu, and the separate aircraft page is gone. The
+  aircraft that was configured before the update is added to the library and
+  stays active.
+- The app no longer uses satellite positioning while it is in the background.
+  Warnings and voice notifications that need your position pause until you
+  return to the app.
+
+
+## [3.5.20] - 2026-12-31
+
+### Fixed
+
+- Android: Saved files keep their file name suffix, also if you rename them in
+  the file dialog. (#715)
+- Linux: Exported files keep their file name suffix, too.
+- File names no longer end in ".geojson.geojson" or ".gpx.gpx" when you open
+  routes or waypoints from the library in another app.
+- Android: Voice notifications work with speech engines other than Google's.
+  (#718)
+- Android: Voice notifications use the language of the app, even if the phone
+  is set to another language.
+
+
 ## [3.5.19] - 2026-12-25
 
 ### Changed
@@ -11,14 +40,6 @@
 
 - NOTAMs near borders are no longer missing. Please mark read NOTAMs again.
 - Android: Saving routes no longer fails with "Unable to open file". (#713)
-
-### Changed
-
-- Aircraft are now managed only in the aircraft library, where they can be
-  added, edited, renamed and removed. The active aircraft is chosen from the
-  library or from the main menu, and the separate aircraft page is gone. The
-  aircraft that was configured before the update is added to the library and
-  stays active.
 
 ### Removed
 

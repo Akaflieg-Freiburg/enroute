@@ -66,7 +66,7 @@ jobs:
     - name: Install Additional Software
       run: |
         sudo apt-get update
-        sudo apt-get install -y appstream extra-cmake-modules fuse libgl1-mesa-dri libudev-dev libva2 libva-drm2 libxcb-cursor0 ninja-build patchelf spirv-tools xvfb
+        sudo apt-get install -y appstream extra-cmake-modules fuse libgl1-mesa-dri libudev-dev libva2 libva-drm2 libxcb-cursor0 ninja-build patchelf spirv-tools xvfb zlib1g-dev
     - name: ccache
       uses: hendrikmuhs/ccache-action@v1.2.26
       with:

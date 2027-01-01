@@ -145,6 +145,7 @@ void Platform::FileExchange::saveContent(const QByteArray& content, const QStrin
     }
 
     pendingSaveContent = content;
+    pendingSaveSuffix = fileNameSuffix;
     savePending = true;
 
     // The file name suffix decides the MIME type, not the parameter mimeType.
@@ -153,6 +154,7 @@ void Platform::FileExchange::saveContent(const QByteArray& content, const QStrin
     // "track.igc" saved as text/plain became "track.igc.txt". Use the type that
     // Android itself associates with the suffix, or a generic type if Android
     // knows none; for the generic type, the provider keeps the name as given.
+    // If the user removes the suffix, onCreateFileResult() appends it again.
     Q_UNUSED(mimeType)
     QString createMimeType = u"application/octet-stream"_s;
     const QJniObject mimeTypeMap = QJniObject::callStaticObjectMethod("android/webkit/MimeTypeMap",
@@ -187,6 +189,8 @@ void Platform::FileExchange::onCreateFileResult(const QString& uriString)
     }
     QByteArray const content = pendingSaveContent;
     pendingSaveContent.clear();
+    QString const suffix = pendingSaveSuffix;
+    pendingSaveSuffix.clear();
     savePending = false;
 
     if (uriString.isEmpty())
@@ -204,6 +208,16 @@ void Platform::FileExchange::onCreateFileResult(const QString& uriString)
     {
         emit saveContentResult(tr("Unable to write to file <strong>%1</strong>.").arg(uriString));
         return;
+    }
+
+    // The user might have entered a file name without suffix. This must come
+    // last, because uriString can become invalid.
+    if (!suffix.isEmpty())
+    {
+        QtJniTypes::ContentFile::callStaticMethod<void>("appendSuffix",
+                                                        QNativeInterface::QAndroidApplication::context(),
+                                                        uriString,
+                                                        suffix);
     }
     emit saveContentResult({});
 }

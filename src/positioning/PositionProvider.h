@@ -363,7 +363,7 @@ signals:
     /*! \brief Emitted when background location was requested but iOS did not
      *         grant (or has not yet granted) "Always" location access
      *
-     *  Automatic flight detection will not reliably continue while the app
+     *  Monitoring of the flight will not reliably continue while the app
      *  is in the background until the user grants "Always" access, which
      *  may require a manual change in the system Settings app.
      */

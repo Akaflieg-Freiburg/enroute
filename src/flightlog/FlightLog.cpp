@@ -832,12 +832,12 @@ void Flightlog::FlightLog::onPositionUpdated()
 }
 
 
-// userInitiated is only used on Android, see FlightLogBackground.
+// userInitiated is only used on Android and iOS, see FlightLogBackground.
 void Flightlog::FlightLog::onAutoFlightDetectionChanged(bool userInitiated)
 {
     // First, what the platform needs for detection in the background.
     // Background location updates are set up before positioning starts.
-    m_background->onAutoFlightDetectionChanged(userInitiated);
+    m_background->onSettingChanged(userInitiated);
 
     // Ensure the satellite GPS source is running whenever auto-detection is
     // enabled, without relying on the UI. QML starts it when the location

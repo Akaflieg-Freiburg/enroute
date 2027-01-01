@@ -347,8 +347,8 @@ public class FlightLogService extends Service {
     /**
      * Stop the foreground service.
      *
-     * Called from C++ via JNI when the user disables the "Automatic flight
-     * detection" setting, and when the app has been in the background for
+     * Called from C++ via JNI when the user stops flight recording
+     * in the main menu, and when the app has been in the background for
      * long without a flight. This removes the notification and allows Android
      * to suspend the app normally.
      */

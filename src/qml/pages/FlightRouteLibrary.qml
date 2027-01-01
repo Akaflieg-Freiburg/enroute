@@ -357,7 +357,7 @@ Page {
                                     PlatformAdaptor.vibrateBrief()
                                     highlighted = false
 
-                                    var errorString = FileExchange.viewContent(Librarian.get(Librarian.Routes, entryRow.name).toGeoJSON(), "application/geo+json", "geojson", "FlightRoute-%1.geojson")
+                                    var errorString = FileExchange.viewContent(Librarian.get(Librarian.Routes, entryRow.name).toGeoJSON(), "application/geo+json", "geojson", "FlightRoute")
                                     if (errorString !== "") {
                                         shareErrorDialog.text = errorString
                                         shareErrorDialog.open()
@@ -373,7 +373,7 @@ Page {
                                     PlatformAdaptor.vibrateBrief()
                                     highlighted = false
 
-                                    var errorString = FileExchange.viewContent(Librarian.get(Librarian.Routes, entryRow.name).toGpx(), "application/gpx+xml", "gpx", "FlightRoute-%1.gpx")
+                                    var errorString = FileExchange.viewContent(Librarian.get(Librarian.Routes, entryRow.name).toGpx(), "application/gpx+xml", "gpx", "FlightRoute")
                                     if (errorString !== "") {
                                         shareErrorDialog.text = errorString
                                         shareErrorDialog.open()

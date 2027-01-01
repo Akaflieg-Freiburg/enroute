@@ -5,6 +5,7 @@
 #import <UIKit/UIKit.h>
 
 #import <CoreLocation/CoreLocation.h>
+#import <UserNotifications/UserNotifications.h>
 #import "ObjectiveC.h"
 
 
@@ -135,3 +136,39 @@ void ObjCAdapter::disableBackgroundLocation() {
     }
 }
 
+
+//MARK: Notifications
+
+void ObjCAdapter::requestNotificationPermission() {
+    UNUserNotificationCenter* center = [UNUserNotificationCenter currentNotificationCenter];
+    [center requestAuthorizationWithOptions:UNAuthorizationOptionAlert
+                          completionHandler:^(BOOL granted, NSError* error) {
+        // Nothing to do: postNotification() finds out by itself whether the
+        // permission was granted.
+        (void)granted;
+        (void)error;
+    }];
+}
+
+void ObjCAdapter::postNotification(const QString& identifier, const QString& title, const QString& message) {
+    // No sound is set, so the notification is silent. This file is compiled
+    // without ARC, hence the release.
+    UNMutableNotificationContent* content = [[UNMutableNotificationContent alloc] init];
+    content.title = title.toNSString();
+    content.body = message.toNSString();
+
+    // Without trigger, the notification is delivered at once
+    UNNotificationRequest* request = [UNNotificationRequest requestWithIdentifier:identifier.toNSString()
+                                                                          content:content
+                                                                          trigger:nil];
+    [[UNUserNotificationCenter currentNotificationCenter] addNotificationRequest:request
+                                                           withCompletionHandler:nil];
+    [content release];
+}
+
+void ObjCAdapter::cancelNotification(const QString& identifier) {
+    NSArray<NSString*>* identifiers = @[identifier.toNSString()];
+    UNUserNotificationCenter* center = [UNUserNotificationCenter currentNotificationCenter];
+    [center removePendingNotificationRequestsWithIdentifiers:identifiers];
+    [center removeDeliveredNotificationsWithIdentifiers:identifiers];
+}

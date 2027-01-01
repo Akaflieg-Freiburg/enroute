@@ -242,13 +242,13 @@ Page {
                     headerMenuX.open()
                 }
 
-                // Menu texts: actions in Title Case ("Clear Flight Log…"), the
-                // checkable settings in sentence case ("Record GPS track"). An
-                // ellipsis marks an action that opens a dialog, a file picker or
-                // a submenu. Submenu entries continue the submenu title, as in
-                // the route editor ("Share…" → "… to GPX file"). The menu is
-                // only shown outside selection mode, so its actions operate on
-                // the whole flight log.
+                // Menu texts: actions in Title Case ("Clear Flight Log…"). The
+                // menu has no settings: those of the flight log are on the
+                // settings page. An ellipsis marks an action that opens a
+                // dialog, a file picker or a submenu. Submenu entries continue
+                // the submenu title, as in the route editor ("Share…" → "… to
+                // GPX file"). The menu is only shown outside selection mode,
+                // so its actions operate on the whole flight log.
                 AutoSizingMenu {
                     id: headerMenuX
                     cascade: true
@@ -256,29 +256,6 @@ Page {
                     // The 'Save…' submenu applies to Android only. Submenu entries
                     // cannot be hidden declaratively, so remove it on other platforms.
                     Component.onCompleted: if (!Global.isAndroid) headerMenuX.removeMenu(headerSaveMenu)
-
-                    MenuItem {
-                        text: qsTr("Record GPS track")
-                        checkable: true
-                        checked: GlobalSettings.trackRecording
-                        onTriggered: {
-                            PlatformAdaptor.vibrateBrief()
-                            GlobalSettings.trackRecording = checked
-                        }
-                    }
-
-                    MenuItem {
-                        text: qsTr("Show live flight trace on map")
-                        checkable: true
-                        enabled: GlobalSettings.trackRecording
-                        checked: GlobalSettings.trackRecording && GlobalSettings.showCurrentFlightTrace
-                        onTriggered: {
-                            PlatformAdaptor.vibrateBrief()
-                            GlobalSettings.showCurrentFlightTrace = checked
-                        }
-                    }
-
-                    MenuSeparator {}
 
                     // Formats in submenus, as in the route editor
                     ExportFormatMenu {
@@ -373,7 +350,7 @@ Page {
         ]
 
         // In selection mode: the actions on the selection, as icons. The
-        // other entries of the ⋮ menu (settings, import, hide track) do not
+        // other entries of the ⋮ menu (import, hide track) do not
         // depend on the selection.
         selectionActions: [
             SelectionActionButton {

@@ -25,6 +25,7 @@
 	<file alias="icons/material/ic_cancel.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/cancel_fill1_24px.svg</file>
 	<file alias="icons/material/ic_chevron_left.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/chevron_left_fill1_24px.svg</file>
 	<file alias="icons/material/ic_chevron_right.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/chevron_right_fill1_24px.svg</file>
+    <file alias="icons/material/ic_checklist.svg">${CMAKE_CURRENT_SOURCE_DIR}/icons/ic_checklist.svg</file>
 	<file alias="icons/material/ic_clear.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/close_fill1_24px.svg</file>
 	<file alias="icons/material/ic_cloud_queue.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/cloud_queue_24px.svg</file>
     <file alias="icons/material/ic_delete.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/delete_fill1_24px.svg</file>
@@ -32,9 +33,11 @@
     <file alias="icons/material/ic_drag_handle.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/drag_handle_fill1_24px.svg</file>
     <file alias="icons/material/ic_event.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/event_fill1_24px.svg</file>
     <file alias="icons/material/ic_exit_to_app.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/exit_to_app_fill1_24px.svg</file>
+    <file alias="icons/material/ic_fiber_manual_record.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/fiber_manual_record_fill1_24px.svg</file>
     <file alias="icons/material/ic_file_download.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/file_download_fill1_24px.svg</file>
     <file alias="icons/material/ic_file_upload.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/file_upload_fill1_24px.svg</file>
 	<file alias="icons/material/ic_flight_land.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/flight_land_fill1_24px.svg</file>
+    <file alias="icons/material/ic_flight_takeoff.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/flight_takeoff_fill1_24px.svg</file>
     <file alias="icons/material/ic_format_size.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/format_size_fill1_24px.svg</file>
 	<file alias="icons/material/ic_info.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/info_fill1_24px.svg</file>
 	<file alias="icons/material/ic_info_outline.svg">${CMAKE_SOURCE_DIR}/3rdParty/material-icons/info_24px.svg</file>

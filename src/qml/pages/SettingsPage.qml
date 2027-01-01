@@ -170,6 +170,73 @@ Page {
                 }
             }
 
+            // The flight log is hidden in builds without it, see
+            // GlobalSettings.flightLogEnabled, and so are its settings.
+            //
+            // Flight recording itself is started and stopped in the main menu
+            // and on the flight log page. These settings say what recording
+            // does, and can be changed at any time. Without a recorded track
+            // there is no trace to show. The second switch is then disabled
+            // and shown as off, whatever its own setting is. The bindings of
+            // 'checked' stay in place when the user toggles a switch, and
+            // onToggled writes the setting that they read.
+            Label {
+                Layout.leftMargin: settingsPage.font.pixelSize
+                Layout.columnSpan: 2
+                visible: GlobalSettings.flightLogEnabled
+                text: qsTr("Flight Log")
+                font.pixelSize: settingsPage.font.pixelSize*1.2
+                font.bold: true
+            }
+
+            WordWrappingSwitchDelegate {
+                id: trackRecording
+                text: qsTr("Record GPS Track")
+                icon.source: "/icons/material/ic_timeline.svg"
+                Layout.fillWidth: true
+                visible: GlobalSettings.flightLogEnabled
+                checked: GlobalSettings.trackRecording
+                onToggled: {
+                    GlobalSettings.trackRecording = trackRecording.checked
+                }
+            }
+            ToolButton {
+                icon.source: "/icons/material/ic_info_outline.svg"
+                visible: GlobalSettings.flightLogEnabled
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    helpDialog.title = qsTr("Record GPS Track")
+                    helpDialog.text = "<p>" + qsTr("When this option is on, Enroute Flight Navigation records the track of every flight that it detects, from the takeoff roll to the landing, and stores it with the flight. In the flight log, you can show the track of a flight on the moving map and export it as an IGC file.") + "</p>"
+                            + "<p>" + qsTr("The track is stored when the flight ends. If this option is off at that moment, no track is kept for the flight.") + "</p>"
+                            + "<p>" + qsTr("Tracks are recorded only while flight recording is on. To start flight recording, tap “Start” in the main menu.") + "</p>"
+                    helpDialog.open()
+                }
+            }
+
+            WordWrappingSwitchDelegate {
+                id: showCurrentFlightTrace
+                text: qsTr("Show Live Flight Trace on Map")
+                icon.source: "/icons/material/ic_map.svg"
+                Layout.fillWidth: true
+                visible: GlobalSettings.flightLogEnabled
+                enabled: GlobalSettings.trackRecording
+                checked: GlobalSettings.trackRecording && GlobalSettings.showCurrentFlightTrace
+                onToggled: {
+                    GlobalSettings.showCurrentFlightTrace = showCurrentFlightTrace.checked
+                }
+            }
+            ToolButton {
+                icon.source: "/icons/material/ic_info_outline.svg"
+                visible: GlobalSettings.flightLogEnabled
+                onClicked: {
+                    PlatformAdaptor.vibrateBrief()
+                    helpDialog.title = qsTr("Show Live Flight Trace on Map")
+                    helpDialog.text = "<p>" + qsTr("When this option is on, the moving map shows the track of the flight in progress while it is recorded. If you choose to show the track of an earlier flight on the moving map, the map shows that track instead.") + "</p>"
+                            + "<p>" + qsTr("This option is available while “Record GPS Track” is on.") + "</p>"
+                    helpDialog.open()
+                }
+            }
+
             Label {
                 Layout.leftMargin: settingsPage.font.pixelSize
                 Layout.columnSpan: 2
@@ -593,7 +660,10 @@ Page {
 
                 Label {
                     text: {
-                        if (!NotificationManager.speaker)
+                        // Under Android, the speaker is in state "Error", without an error string,
+                        // until it is connected to a speech engine
+                        if (!NotificationManager.speaker ||
+                                (NotificationManager.speaker.state === TextToSpeech.Error && NotificationManager.speaker.errorString() === ""))
                             return `<font color="#606060" size="2">` +
                                     qsTr("Speech engine not yet initialized.") +
                                     `</font>`

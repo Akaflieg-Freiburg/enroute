@@ -155,7 +155,7 @@ Page {
                     }
 
                     AutoSizingMenu {
-                        title: Qt.platform.os === "android" ? qsTr("Share…") : qsTr("Export…")
+                        title: Global.isAndroidOrIos ? qsTr("Share…") : qsTr("Export…")
                         enabled: WaypointLibrary.waypoints.length > 0
 
                         MenuItem {
@@ -242,7 +242,7 @@ Page {
                                 PlatformAdaptor.vibrateBrief()
                                 highlighted = false
 
-                                var errorString = FileExchange.viewContent(WaypointLibrary.GeoJSON, "application/geo+json", "geojson", "WaypointLibrary-%1.geojson")
+                                var errorString = FileExchange.viewContent(WaypointLibrary.GeoJSON, "application/geo+json", "geojson", "WaypointLibrary")
                                 if (errorString !== "") {
                                     shareErrorDialog.text = errorString
                                     shareErrorDialog.open()
@@ -258,7 +258,7 @@ Page {
                                 PlatformAdaptor.vibrateBrief()
                                 highlighted = false
 
-                                var errorString = FileExchange.viewContent(WaypointLibrary.toGpx(), "application/gpx+xml", "gpx", "WaypointLibrary-%1.gpx")
+                                var errorString = FileExchange.viewContent(WaypointLibrary.toGpx(), "application/gpx+xml", "gpx", "WaypointLibrary")
                                 if (errorString !== "") {
                                     shareErrorDialog.text = errorString
                                     shareErrorDialog.open()

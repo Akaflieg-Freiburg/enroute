@@ -45,7 +45,18 @@ ${FLIGHTLOG_ANDROID_PERMISSIONS}
     android:largeScreens="true"
     android:normalScreens="true"
     android:smallScreens="true"/>
-  
+
+  <!--
+  Starting with Android 11 (API 30), an app sees only a limited set of other
+  apps. Without this query, the installed text-to-speech engines are invisible
+  to QTextToSpeech, and speaking notifications does not work.
+  -->
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.TTS_SERVICE"/>
+    </intent>
+  </queries>
+
   <application
     android:name="org.qtproject.qt.android.bindings.QtApplication"
     android:hardwareAccelerated="true"
@@ -84,9 +95,9 @@ ${FLIGHTLOG_ANDROID_PERMISSIONS}
 
       android.intent.action.VIEW used for receiving files for viewing (or "open
       with...") android.intent.action.SEND enables enroute as "share with"
-      target (Zellner, 2020-03-03) 
+      target (Zellner, 2020-03-03)
       -->
-   
+
       <!-- receive content from other app as "share with" -->
       <intent-filter>
         <action android:name="android.intent.action.SEND"/>
@@ -126,7 +137,7 @@ ${FLIGHTLOG_ANDROID_PERMISSIONS}
         <category android:name="android.intent.category.DEFAULT"/>
         <data android:mimeType="text/xml"/>
       </intent-filter>
-  
+
       <!-- receive content from other app as "open with" -->
       <intent-filter>
         <action android:name="android.intent.action.VIEW"/>
@@ -209,25 +220,25 @@ ${FLIGHTLOG_ANDROID_PERMISSIONS}
       <!--  Messages maps -->
 
       <!-- Splash screen -->
-      <!-- 
+      <!--
       Orientation-specific (portrait/landscape) data is checked first. If not
       available for current orientation, then
       android.app.splash_screen_drawable. For best results, use together with
       splash_screen_sticky and use hideSplashScreen() with a fade-out animation
       from Qt Android Extras to hide the splash screen when you are done
-      populating your window with content. 
+      populating your window with content.
       -->
       <!-- meta-data android:name="android.app.splash_screen_drawable_portrait" android:resource="@drawable/logo_portrait" / -->
       <!-- meta-data android:name="android.app.splash_screen_drawable_landscape" android:resource="@drawable/logo_landscape" / -->
       <!-- meta-data android:name="android.app.splash_screen_drawable" android:resource="@drawable/logo"/ -->
       <!-- meta-data android:name="android.app.splash_screen_sticky" android:value="true"/ -->
       <!-- Splash screen -->
-      
+
       <!-- Splash screen -->
       <meta-data android:name="android.app.splash_screen_drawable" android:resource="@drawable/splash"/>
       <meta-data android:name="android.app.splash_screen_sticky" android:value="true"/>
       <!-- Splash screen -->
-	
+
       <!-- Background running -->
       <!--
       background_running is required for flight log and IGC file recording to
@@ -240,13 +251,13 @@ ${FLIGHTLOG_ANDROID_PERMISSIONS}
       -->
       <meta-data android:name="android.app.background_running" android:value="${FLIGHTLOG_ANDROID_BACKGROUND_RUNNING}"/>
       <!-- Background running -->
-      
+
       <!-- auto screen scale factor -->
       <meta-data android:name="android.app.auto_screen_scale_factor" android:value="false"/>
       <!-- auto screen scale factor -->
-      
+
       <!-- extract android style -->
-      <!-- 
+      <!--
       available android:values :
 
       * default - In most cases this will be the same as "full", but it can also
@@ -286,5 +297,5 @@ ${FLIGHTLOG_ANDROID_PERMISSIONS}
         <action android:name="android.hardware.usb.action.USB_DEVICE_DETACHED" />
       </intent-filter>
     </receiver>
-  </application>  
+  </application>
 </manifest>

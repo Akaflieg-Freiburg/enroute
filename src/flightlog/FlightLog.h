@@ -493,10 +493,11 @@ private slots:
     // The session reports a new state of the flight detector
     void onDetectionStateChanged();
 
-    // Handle auto-detection setting change — manages Android foreground service.
-    // userInitiated is true when the user changed the setting, and false for
-    // the persisted setting at startup. Only a user-initiated change may show
-    // a permission dialog.
+    // Handle auto-detection setting change: tells m_background, then starts
+    // positioning or ends the detection. Also called once at startup if the
+    // setting is on. userInitiated is true when the user changed the setting,
+    // and false for the persisted setting at startup. Only a user-initiated
+    // change may show a permission dialog.
     void onAutoFlightDetectionChanged(bool userInitiated);
 
     // The session reports a takeoff. The entry of the flight is in the log.
@@ -602,8 +603,8 @@ private:
     // destroyed first.
     std::unique_ptr<FlightSession> m_session;
 
-    // What the platform needs to go on detecting flights while the app is in
-    // the background: Android foreground service, permissions, notifications
+    // What the platform needs to go on monitoring the flight while the app is
+    // in the background: Android foreground service, permissions, notifications
     // (owned by this object)
     std::unique_ptr<FlightLogBackground> m_background;
 };

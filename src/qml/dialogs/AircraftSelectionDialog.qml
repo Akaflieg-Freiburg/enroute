@@ -32,6 +32,17 @@ import "../items"
 CenteringDialog {
     id: dlg
 
+    // Emitted before the dialog opens a page of the aircraft library. A dialog
+    // below this one needs to close as well.
+    signal pageRequested()
+
+    function openPage(page, properties) {
+        PlatformAdaptor.vibrateBrief()
+        dlg.close()
+        dlg.pageRequested()
+        Global.stackView.push(page, properties)
+    }
+
     title: qsTr("Select Aircraft")
     modal: true
 
@@ -101,11 +112,7 @@ CenteringDialog {
                     ToolButton {
                         icon.source: "/icons/material/ic_mode_edit.svg"
 
-                        onClicked: {
-                            PlatformAdaptor.vibrateBrief()
-                            dlg.close()
-                            Global.stackView.push("../pages/AircraftEditor.qml", {entryName: entryRow.name})
-                        }
+                        onClicked: dlg.openPage("../pages/AircraftEditor.qml", {entryName: entryRow.name})
                     }
                 }
             }
@@ -135,11 +142,7 @@ CenteringDialog {
             DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
             text: qsTr("View Library")
 
-            onClicked: {
-                PlatformAdaptor.vibrateBrief()
-                dlg.close()
-                Global.stackView.push("../pages/AircraftLibrary.qml")
-            }
+            onClicked: dlg.openPage("../pages/AircraftLibrary.qml", {})
         }
     }
 }

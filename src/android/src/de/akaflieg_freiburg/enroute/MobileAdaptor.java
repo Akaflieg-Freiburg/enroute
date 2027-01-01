@@ -107,9 +107,10 @@ public class MobileAdaptor extends de.akaflieg_freiburg.enroute.ShareActivity {
   @Override
   public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults)
   {
-    // The result of our own notification request needs no handling:
-    // notifications simply work or not. Do not forward it to Qt, which
-    // would look for a pending request of its own with this code.
+    // The result of our own notification request needs no handling here: the
+    // window regains focus next, and FlightLogService.start() then posts the
+    // notification if it is allowed now. Do not forward the result to Qt,
+    // which would look for a pending request of its own with this code.
     if (requestCode == NOTIFICATION_PERMISSION_REQUEST_CODE)
     {
       return;

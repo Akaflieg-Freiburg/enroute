@@ -33,9 +33,9 @@ import "../items"
 CenteringDialog {
     id: dlg
 
-    readonly property bool starting: !GlobalSettings.autoFlightDetection
-    readonly property bool inFlight: (FlightLog.detectionState === FlightDetector.InFlight)
-                                     || (FlightLog.detectionState === FlightDetector.LandingPhase)
+    property bool starting: !GlobalSettings.autoFlightDetection
+    property bool inFlight: (FlightLog.detectionState === FlightDetector.InFlight)
+                            || (FlightLog.detectionState === FlightDetector.LandingPhase)
 
     title: dlg.starting ? qsTr("Start Flight Recording") : qsTr("Stop Flight Recording?")
     modal: true
@@ -104,14 +104,22 @@ CenteringDialog {
 
     onAccepted: {
         PlatformAdaptor.vibrateBrief()
-        if (dlg.starting) {
+        // What follows changes the values that these properties are bound to.
+        // Replace the bindings by the present values, or else the dialog turns
+        // into its opposite while it closes.
+        const starting = dlg.starting
+        const inFlight = dlg.inFlight
+        dlg.starting = starting
+        dlg.inFlight = inFlight
+
+        if (starting) {
             GlobalSettings.autoFlightDetection = true
             Global.toast.doToast(qsTr("Flight recording started"))
             return
         }
         // End the flight first: switching detection off discards the track
         // of a flight that is still in progress.
-        if (dlg.inFlight)
+        if (inFlight)
             FlightLog.endFlight()
         GlobalSettings.autoFlightDetection = false
         Global.toast.doToast(qsTr("Flight recording stopped"))
@@ -119,5 +127,8 @@ CenteringDialog {
 
     AircraftSelectionDialog {
         id: aircraftSelection
+
+        // Do not cover the page
+        onPageRequested: dlg.close()
     }
 }

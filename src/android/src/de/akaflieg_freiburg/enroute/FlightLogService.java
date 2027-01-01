@@ -59,6 +59,11 @@ public class FlightLogService extends Service {
     // resume re-checks the service; an unconditional request would loop.
     private static boolean s_notificationPermissionRequested = false;
 
+    // True if Android suppressed the persistent notification of the running
+    // service, because the app was not allowed to post notifications. Android
+    // does not show it later on its own, see start().
+    private static volatile boolean s_notificationSuppressed = false;
+
     // The one notification channel of the app, see createNotificationChannel().
     private static final String CHANNEL_ID = "flightlog_channel";
 
@@ -160,6 +165,7 @@ public class FlightLogService extends Service {
         // so promotion should not fail. Catch anyway (for instance, a
         // permission revoked in the instant between start() and this call):
         // an uncaught exception here crashes the app.
+        s_notificationSuppressed = !notificationsEnabled(this);
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(NOTIFICATION_ID, notification,
@@ -293,12 +299,22 @@ public class FlightLogService extends Service {
                 == PackageManager.PERMISSION_GRANTED;
     }
 
+    // Check whether the app may post notifications.
+    private static boolean notificationsEnabled(Context context) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        return manager != null && manager.areNotificationsEnabled();
+    }
+
     /**
      * Start the foreground service, if Android allows it.
      *
      * Called from C++ via JNI (QJniObject::callStaticMethod) whenever automatic
      * flight detection is enabled, and again whenever the app window regains
-     * focus. Calling it while the service runs is cheap and does nothing.
+     * focus. Calling it while the service runs is cheap and does nothing, with
+     * one exception: if the service started before the user allowed
+     * notifications, it is started again to post its notification. The window
+     * regains focus when the permission dialog closes, and when the user
+     * returns from the system settings.
      *
      * Once startForegroundService() has been called, the service must reach
      * startForeground() or Android crashes the app. The location permission is
@@ -312,7 +328,7 @@ public class FlightLogService extends Service {
      *         not allow it, typically because location permission is missing.
      */
     public static boolean start(Context context) {
-        if (s_running) {
+        if (s_running && !(s_notificationSuppressed && notificationsEnabled(context))) {
             return true;
         }
         if (!canStartLocationService(context)) {
@@ -326,7 +342,7 @@ public class FlightLogService extends Service {
             context.startForegroundService(intent);
         } catch (IllegalStateException | SecurityException e) {
             Log.w(TAG, "Cannot start the flight log service", e);
-            return false;
+            return s_running;
         }
 
         // Qt is now running again — dismiss the "app was killed" warning if

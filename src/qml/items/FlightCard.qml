@@ -85,12 +85,17 @@ Pane {
 
             ColumnLayout {
                 Layout.fillWidth: true
+                // Fixed, so that neither the name of the aircraft nor the
+                // status determine the width of the menu
+                Layout.preferredWidth: 12.5*card.font.pixelSize
                 spacing: 2
 
                 Label {
                     Layout.fillWidth: true
 
                     elide: Text.ElideRight
+                    maximumLineCount: 2
+                    wrapMode: Text.Wrap
                     font.pixelSize: card.font.pixelSize*1.15
                     font.weight: Font.Medium
                     text: (Navigator.aircraftName === "") ? qsTr("Select Aircraft…") : Navigator.aircraftName
@@ -100,6 +105,8 @@ Pane {
                     Layout.fillWidth: true
 
                     elide: Text.ElideRight
+                    maximumLineCount: 2
+                    wrapMode: Text.Wrap
                     textFormat: Text.StyledText
                     color: card.Material.secondaryTextColor
                     font.pixelSize: card.font.pixelSize*0.9
@@ -116,6 +123,8 @@ Pane {
                                 return dot + qsTr("Recording · in flight %1").arg(card.elapsed(FlightLog.currentFlightStartTime, Clock.time))
                             return dot + qsTr("Recording · in flight")
                         default:
+                            if (!PositionProvider.receivingPositionInfo)
+                                return dot + qsTr("Recording · no position data")
                             return dot + qsTr("Recording · on ground")
                         }
                     }

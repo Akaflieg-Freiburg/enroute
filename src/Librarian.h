@@ -235,7 +235,8 @@ public:
      *  Writes the aircraft to the library entry, overwriting an existing entry
      *  of the same name, and emits entrySaved().
      *
-     *  @param baseName Name of the entry, without path and without extension
+     *  @param baseName Name of the entry, without path and without extension.
+     *  Names that contain a slash are refused.
      *
      *  @param acft Aircraft
      *
@@ -248,7 +249,8 @@ public:
      *
      *  @param library The library that is accessed
      *
-     *  @param baseName Desired name, without path and without extension
+     *  @param baseName Desired name, without path and without extension. Entry
+     *  names are file names, so that every slash is replaced by a hyphen.
      *
      *  @returns baseName if no entry of that name exists, or else
      *  "baseName (n)" with the smallest n that is not taken
@@ -271,9 +273,13 @@ public:
      * without extension
      *
      * @param newName New file name, without path and without extension. A file
-     * with that name must not exist in the library
+     * with that name must not exist in the library. Names that contain a slash
+     * are refused.
+     *
+     * @returns An empty string in case of success, or else a human-readable,
+     * translated error message.
      */
-    Q_INVOKABLE static void rename(Librarian::Library library, const QString& oldName, const QString& newName);
+    [[nodiscard]] Q_INVOKABLE static QString rename(Librarian::Library library, const QString& oldName, const QString& newName);
 
     /*! \brief Checks if a text matches a filter string, in a fuzzy way
      *
@@ -373,6 +379,10 @@ signals:
 
 private:
     Q_DISABLE_COPY_MOVE(Librarian)
+
+    // Check if a text can be the name of a library entry. Entry names are file
+    // names. Returns an empty string, or a translated error message.
+    [[nodiscard]] static QString checkName(const QString& baseName);
 
     FileLibraryModel* m_aircraftModel {nullptr};
     FileLibraryModel* m_routesModel {nullptr};

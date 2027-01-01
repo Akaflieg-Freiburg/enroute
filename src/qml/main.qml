@@ -228,7 +228,8 @@ AppWindow {
         focus: true
 
         height: parent.height
-        width: col.implicitWidth
+        // Leave a strip of the page free, where a tap closes the menu
+        width: Math.min(col.implicitWidth, parent.width-56)
         Material.roundedScale: Material.NotRounded
         topPadding: 0
         leftPadding: 0
@@ -264,6 +265,8 @@ AppWindow {
         }
 
         DecoratedScrollView {
+            id: drawerView
+
             anchors.fill: parent
 
             contentWidth: availableWidth // Disable horizontal scrolling
@@ -271,6 +274,7 @@ AppWindow {
             ColumnLayout {
                 id: col
 
+                width: drawerView.availableWidth
                 spacing: 0
 
                 Label { // Title

@@ -384,7 +384,7 @@ void Flightlog::FlightLogBackground::updateForegroundService(bool userInitiated)
     }
 
     // FlightLogService.start() decides whether Android allows the service.
-    // It returns at once if the service already runs.
+    // If the service already runs, it at most posts the notification again.
     m_backgroundRunning = startFlightLogService();
 
     // Without this, the position provider stops satellite positioning while

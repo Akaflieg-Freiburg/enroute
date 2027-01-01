@@ -566,8 +566,13 @@ Page {
         // Also called from the text field when Return is pressed.
         function doRename() {
             if ((renameName.text !== "") && !Librarian.exists(Librarian.Routes, renameName.text)) {
-                Librarian.rename(Librarian.Routes, page.finalFileName, renameName.text)
+                const errorString = Librarian.rename(Librarian.Routes, page.finalFileName, renameName.text)
                 renameDialog.close()
+                if (errorString !== "") {
+                    fileError.text = errorString
+                    fileError.open()
+                    return
+                }
                 Global.toast.doToast(qsTr("Flight route renamed"))
             }
         }

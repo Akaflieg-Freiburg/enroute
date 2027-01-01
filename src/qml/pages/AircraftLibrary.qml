@@ -292,8 +292,8 @@ Page {
     // Name of the library entry that the remove and rename dialogs act on
     property string finalFileName;
 
-    // Default values for new aircraft
-    property aircraft defaultAircraft
+    // Aircraft with default values, which new entries start from
+    property aircraft newAircraft
 
     function selectAircraft(name) {
         var errorString = Navigator.selectAircraft(name)
@@ -414,8 +414,13 @@ Page {
         // Also called from the text field when Return is pressed.
         function doRename() {
             if ((renameName.text !== "") && !Librarian.exists(Librarian.Aircraft, renameName.text)) {
-                Librarian.rename(Librarian.Aircraft, page.finalFileName, renameName.text)
+                const errorString = Librarian.rename(Librarian.Aircraft, page.finalFileName, renameName.text)
                 renameDialog.close()
+                if (errorString !== "") {
+                    lbl.text = errorString
+                    fileError.open()
+                    return
+                }
                 Global.toast.doToast(qsTr("Aircraft renamed"))
             }
         }
@@ -470,7 +475,10 @@ Page {
             if ((newName.text === "") || Librarian.exists(Librarian.Aircraft, newName.text))
                 return
             var name = newName.text
-            var errorString = Librarian.saveAircraft(name, page.defaultAircraft)
+            // Without a callsign, flights are logged without aircraft. Start
+            // with the name; the editor, which opens next, can change it.
+            page.newAircraft.name = name
+            var errorString = Librarian.saveAircraft(name, page.newAircraft)
             newDialog.close()
             if (errorString !== "") {
                 lbl.text = errorString

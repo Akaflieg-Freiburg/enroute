@@ -581,9 +581,24 @@ QString Librarian::import(Librarian::Library library, const QString& fileName, c
 }
 
 
+QString Librarian::checkName(const QString& baseName)
+{
+    if (baseName.contains(u'/'))
+    {
+        return tr("The name '%1' contains a slash. Please choose a name without slashes.").arg(baseName);
+    }
+    return {};
+}
+
+
 QString Librarian::saveAircraft(const QString& baseName, const Navigation::Aircraft& acft)
 {
-    auto errorMsg = acft.save(fullPath(Aircraft, baseName));
+    auto errorMsg = checkName(baseName);
+    if (!errorMsg.isEmpty())
+    {
+        return errorMsg;
+    }
+    errorMsg = acft.save(fullPath(Aircraft, baseName));
     if (!errorMsg.isEmpty())
     {
         return errorMsg;
@@ -597,13 +612,15 @@ QString Librarian::saveAircraft(const QString& baseName, const Navigation::Aircr
 
 QString Librarian::uniqueName(Librarian::Library library, const QString& baseName)
 {
-    if (!exists(library, baseName))
+    auto validName = baseName;
+    validName.replace(u'/', u'-');
+    if (!exists(library, validName))
     {
-        return baseName;
+        return validName;
     }
     for (int i = 1; ; i++)
     {
-        auto newBaseName = u"%1 (%2)"_s.arg(baseName).arg(i);
+        auto newBaseName = u"%1 (%2)"_s.arg(validName).arg(i);
         if (!exists(library, newBaseName))
         {
             return newBaseName;
@@ -623,14 +640,22 @@ void Librarian::remove(Librarian::Library library, const QString& baseName)
 }
 
 
-void Librarian::rename(Librarian::Library library, const QString &oldName, const QString &newName) 
+QString Librarian::rename(Librarian::Library library, const QString &oldName, const QString &newName)
 {
-    auto* librarian = GlobalObject::librarian();
-    if (QFile::rename(fullPath(library, oldName), fullPath(library, newName)))
+    auto errorMsg = checkName(newName);
+    if (!errorMsg.isEmpty())
     {
-        librarian->model(library)->refresh();
-        emit librarian->entryRenamed(library, oldName, newName);
+        return errorMsg;
     }
+    QFile file(fullPath(library, oldName));
+    if (!file.rename(fullPath(library, newName)))
+    {
+        return tr("Unable to rename '%1' to '%2': %3").arg(oldName, newName, file.errorString());
+    }
+    auto* librarian = GlobalObject::librarian();
+    librarian->model(library)->refresh();
+    emit librarian->entryRenamed(library, oldName, newName);
+    return {};
 }
 
 

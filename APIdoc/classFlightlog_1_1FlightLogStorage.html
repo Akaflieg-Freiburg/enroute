@@ -100,10 +100,9 @@ Public Member Functions</h2></td></tr>
 <div class="textblock"><p>SQLite-backed storage for the flight log. </p>
 <p>Owns the app's user-data SQLite database (userdata.db, shared with other user data that may be added later, e.g. an aircraft list) and persists the 'flights' table within it.</p>
 <p>The database file stores the version of its schema. A file with an older schema is updated when it is opened; a file that a newer version of the app has written is not used. A damaged file is renamed and replaced by an empty database.</p>
-<p>In builds without the flight log (CMake option FLIGHTLOG) this class never touches the database file: <a class="el" href="#a19084df1084a8fd6cabc936a0bee5630" title="Load all flights from the database.">loadAll()</a> returns an empty list, and all write methods fail.</p>
 <p>Per-operation persistence: each method here writes only the row(s) it names, rather than reconciling the whole table against an in-memory list. The flights in memory are in <a class="el" href="classFlightlog_1_1FlightLogModel.html" title="List of the flights in the flight log.">FlightLogModel</a>, which also sorts them and finds them by UUID; this class exists purely to keep the on-disk copy in sync with each individual change as it happens. </p>
 
-<p class="definition">Definition at line <a class="el" href="FlightLogStorage_8h_source.html#l00055">55</a> of file <a class="el" href="FlightLogStorage_8h_source.html">FlightLogStorage.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FlightLogStorage_8h_source.html#l00051">51</a> of file <a class="el" href="FlightLogStorage_8h_source.html">FlightLogStorage.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a9fd2308ee14cf734d8c2d33cf99a7289" name="a9fd2308ee14cf734d8c2d33cf99a7289"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a9fd2308ee14cf734d8c2d33cf99a7289">&#9670;&#160;</a></span>FlightLogStorage()</h2>

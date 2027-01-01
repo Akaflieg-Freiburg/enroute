@@ -165,13 +165,25 @@ document.addEventListener('DOMContentLoaded', codefold.init);
 <div class="line"><a id="l00189" name="l00189"></a><span class="lineno">  189</span><span class="preprocessor">#ifdef Q_OS_IOS</span></div>
 <div class="line"><a id="l00190" name="l00190"></a><span class="lineno">  190</span>    <span class="comment">// Request or release location updates in the background to match the</span></div>
 <div class="line"><a id="l00191" name="l00191"></a><span class="lineno">  191</span>    <span class="comment">// setting. If userInitiated, also ask for the permission to show</span></div>
-<div class="line"><a id="l00192" name="l00192"></a><span class="lineno">  192</span>    <span class="comment">// notifications, which the notification of a pause needs.</span></div>
-<div class="line"><a id="l00193" name="l00193"></a><span class="lineno">  193</span>    <span class="keywordtype">void</span> updateBackgroundLocation(<span class="keywordtype">bool</span> userInitiated);</div>
-<div class="line"><a id="l00194" name="l00194"></a><span class="lineno">  194</span><span class="preprocessor">#endif</span></div>
-<div class="line"><a id="l00195" name="l00195"></a><span class="lineno">  195</span>};</div>
+<div class="line"><a id="l00192" name="l00192"></a><span class="lineno">  192</span>    <span class="comment">// notifications, which the notification of a pause needs, and for &quot;Always&quot;</span></div>
+<div class="line"><a id="l00193" name="l00193"></a><span class="lineno">  193</span>    <span class="comment">// location access if it is missing.</span></div>
+<div class="line"><a id="l00194" name="l00194"></a><span class="lineno">  194</span>    <span class="keywordtype">void</span> updateBackgroundLocation(<span class="keywordtype">bool</span> userInitiated);</div>
+<div class="line"><a id="l00195" name="l00195"></a><span class="lineno">  195</span> </div>
+<div class="line"><a id="l00196" name="l00196"></a><span class="lineno">  196</span>    <span class="comment">// True if the permission to show notifications is to be requested once</span></div>
+<div class="line"><a id="l00197" name="l00197"></a><span class="lineno">  197</span>    <span class="comment">// location updates in the background are active. Two dialogs at the same</span></div>
+<div class="line"><a id="l00198" name="l00198"></a><span class="lineno">  198</span>    <span class="comment">// time would make it impossible to tell which one the pilot has answered,</span></div>
+<div class="line"><a id="l00199" name="l00199"></a><span class="lineno">  199</span>    <span class="comment">// and without location updates there is no pause to tell about.</span></div>
+<div class="line"><a id="l00200" name="l00200"></a><span class="lineno">  200</span>    <span class="keywordtype">bool</span> m_askForNotifications {<span class="keyword">false</span>};</div>
+<div class="line"><a id="l00201" name="l00201"></a><span class="lineno">  201</span> </div>
+<div class="line"><a id="l00202" name="l00202"></a><span class="lineno">  202</span>    <span class="comment">// True once the pilot was told that location access is insufficient.</span></div>
+<div class="line"><a id="l00203" name="l00203"></a><span class="lineno">  203</span>    <span class="comment">// Reset when the pilot switches the setting on, so that there is one</span></div>
+<div class="line"><a id="l00204" name="l00204"></a><span class="lineno">  204</span>    <span class="comment">// message per attempt.</span></div>
+<div class="line"><a id="l00205" name="l00205"></a><span class="lineno">  205</span>    <span class="keywordtype">bool</span> m_unavailableReported {<span class="keyword">false</span>};</div>
+<div class="line"><a id="l00206" name="l00206"></a><span class="lineno">  206</span><span class="preprocessor">#endif</span></div>
+<div class="line"><a id="l00207" name="l00207"></a><span class="lineno">  207</span>};</div>
 </div>
-<div class="line"><a id="l00196" name="l00196"></a><span class="lineno">  196</span> </div>
-<div class="line"><a id="l00197" name="l00197"></a><span class="lineno">  197</span>} <span class="comment">// namespace Flightlog</span></div>
+<div class="line"><a id="l00208" name="l00208"></a><span class="lineno">  208</span> </div>
+<div class="line"><a id="l00209" name="l00209"></a><span class="lineno">  209</span>} <span class="comment">// namespace Flightlog</span></div>
 <div class="ttc" id="aclassFlightlog_1_1FlightLogBackground_html_a2a827c0f9df478d80c622973b6800ce2"><div class="ttname"><a href="classFlightlog_1_1FlightLogBackground.html#a2a827c0f9df478d80c622973b6800ce2">Flightlog::FlightLogBackground::setDetectorIdle</a></div><div class="ttdeci">void setDetectorIdle(bool idle)</div><div class="ttdoc">Tell this class whether the flight detector is idle.</div></div>
 <div class="ttc" id="aclassFlightlog_1_1FlightLogBackground_html_a366b747b5cc08c038f10a4cec15f20f2"><div class="ttname"><a href="classFlightlog_1_1FlightLogBackground.html#a366b747b5cc08c038f10a4cec15f20f2">Flightlog::FlightLogBackground::~FlightLogBackground</a></div><div class="ttdeci">~FlightLogBackground() override=default</div><div class="ttdoc">Standard destructor.</div></div>
 <div class="ttc" id="aclassFlightlog_1_1FlightLogBackground_html_a4bab195a77911c86aa437aa539752186"><div class="ttname"><a href="classFlightlog_1_1FlightLogBackground.html#a4bab195a77911c86aa437aa539752186">Flightlog::FlightLogBackground::FlightLogBackground</a></div><div class="ttdeci">FlightLogBackground(QObject *parent=nullptr)</div><div class="ttdoc">Standard constructor.</div></div>

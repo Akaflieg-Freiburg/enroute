@@ -79,15 +79,21 @@ document.addEventListener('DOMContentLoaded', codefold.init);
 <div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span>        <span class="keyword">static</span> QString preferredLanguage();</div>
 <div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span>        <span class="keyword">static</span> <span class="keywordtype">void</span> saveToGallery(QString&amp;);</div>
 <div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span></div>
-<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span>        <span class="keyword">static</span> <span class="keywordtype">bool</span> enableBackgroundLocation();</div>
-<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span>        <span class="keyword">static</span> <span class="keywordtype">void</span> disableBackgroundLocation();</div>
-<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span></div>
-<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>        <span class="keyword">static</span> <span class="keywordtype">void</span> requestNotificationPermission();</div>
-<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span></div>
-<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span>        <span class="keyword">static</span> <span class="keywordtype">void</span> postNotification(<span class="keyword">const</span> QString&amp; identifier, <span class="keyword">const</span> QString&amp; title, <span class="keyword">const</span> QString&amp; message);</div>
-<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span></div>
-<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>        <span class="keyword">static</span> <span class="keywordtype">void</span> cancelNotification(<span class="keyword">const</span> QString&amp; identifier);</div>
-<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>};</div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span>        <span class="keyword">enum class</span> BackgroundLocation {</div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span>            Active,      </div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span>            Requested,   </div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span>            Unavailable  </div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span>        };</div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span></div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span>        <span class="keyword">static</span> BackgroundLocation enableBackgroundLocation(<span class="keywordtype">bool</span> mayAsk, <span class="keywordtype">bool</span> alreadyAnswered);</div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span>        <span class="keyword">static</span> <span class="keywordtype">void</span> disableBackgroundLocation();</div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span></div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span>        <span class="keyword">static</span> <span class="keywordtype">void</span> requestNotificationPermission();</div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span></div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>        <span class="keyword">static</span> <span class="keywordtype">void</span> postNotification(<span class="keyword">const</span> QString&amp; identifier, <span class="keyword">const</span> QString&amp; title, <span class="keyword">const</span> QString&amp; message);</div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span></div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>        <span class="keyword">static</span> <span class="keywordtype">void</span> cancelNotification(<span class="keyword">const</span> QString&amp; identifier);</div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>};</div>
 </div><!-- fragment --></div><!-- contents -->
 <!-- start footer part -->
 <hr class="footer"/><address class="footer"><small>

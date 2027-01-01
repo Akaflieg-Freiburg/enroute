@@ -80,6 +80,8 @@ document.addEventListener('DOMContentLoaded', codefold.init);
 Signals</h2></td></tr>
 <tr class="memitem:a107325d9c638034b4efd6654127eb54c" id="r_a107325d9c638034b4efd6654127eb54c"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a107325d9c638034b4efd6654127eb54c">backgroundLocationUnavailable</a> ()</td></tr>
 <tr class="memdesc:a107325d9c638034b4efd6654127eb54c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Emitted when background location was requested but iOS did not grant (or has not yet granted) "Always" location access.  <br /></td></tr>
+<tr class="memitem:afab73365531047b26e7fe991c510cc24" id="r_afab73365531047b26e7fe991c510cc24"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#afab73365531047b26e7fe991c510cc24">backgroundLocationAvailable</a> ()</td></tr>
+<tr class="memdesc:afab73365531047b26e7fe991c510cc24"><td class="mdescLeft">&#160;</td><td class="mdescRight">Emitted on iOS when background location updates were requested and are active.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
@@ -128,8 +130,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a8401007679238c20a2af238de12b1a6b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Getter method for property with the same name.  <br /></td></tr>
 <tr class="memitem:ad3edcc87d04847b13ee547fd0fb16db4" id="r_ad3edcc87d04847b13ee547fd0fb16db4"><td class="memItemLeft">Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#ad3edcc87d04847b13ee547fd0fb16db4">startUpdates</a> ()</td></tr>
 <tr class="memdesc:ad3edcc87d04847b13ee547fd0fb16db4"><td class="mdescLeft">&#160;</td><td class="mdescRight">startUpdates  <br /></td></tr>
-<tr class="memitem:a4a5dd6f9943134159ee639ee8c9b091b" id="r_a4a5dd6f9943134159ee639ee8c9b091b"><td class="memItemLeft">Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#a4a5dd6f9943134159ee639ee8c9b091b">setBackgroundUpdates</a> (const QString &amp;caller, bool enable)</td></tr>
-<tr class="memdesc:a4a5dd6f9943134159ee639ee8c9b091b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Request or release background location updates.  <br /></td></tr>
+<tr class="memitem:aabd0cd4f67e46082222c6bb26b7658c0" id="r_aabd0cd4f67e46082222c6bb26b7658c0"><td class="memItemLeft">Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#aabd0cd4f67e46082222c6bb26b7658c0">setBackgroundUpdates</a> (const QString &amp;caller, bool enable, bool mayAsk=false)</td></tr>
+<tr class="memdesc:aabd0cd4f67e46082222c6bb26b7658c0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Request or release background location updates.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
@@ -173,7 +175,7 @@ Properties</h2></td></tr>
 <p>Data from the standard operating system data source (typically: satnav or wifi) is only provided after <a class="el" href="#ad3edcc87d04847b13ee547fd0fb16db4" title="startUpdates">startUpdates()</a> has been called.</p>
 <p>The methods in this class are reentrant, but not thread safe. </p>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00050">50</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00051">51</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a0bbbee546e3454b183f431020e0d0a65" name="a0bbbee546e3454b183f431020e0d0a65"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a0bbbee546e3454b183f431020e0d0a65">&#9670;&#160;</a></span>PositionProvider()</h2>
@@ -235,7 +237,35 @@ Properties</h2></td></tr>
 <p>Getter function for the property with the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property approximateLastValidCoordinate </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00187">187</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00188">188</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+
+</div>
+</div>
+<a id="afab73365531047b26e7fe991c510cc24" name="afab73365531047b26e7fe991c510cc24"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afab73365531047b26e7fe991c510cc24">&#9670;&#160;</a></span>backgroundLocationAvailable</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Positioning::PositionProvider::backgroundLocationAvailable </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Emitted on iOS when background location updates were requested and are active. </p>
+<p>If the user was asked for "Always" location access, the signal is emitted after the user has granted it. </p>
 
 </div>
 </div>
@@ -293,7 +323,7 @@ Properties</h2></td></tr>
 <p>Getter function for the property with the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property approximateLastValidCoordinate </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00193">193</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00194">194</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -323,7 +353,7 @@ Properties</h2></td></tr>
 <p>Getter function for the property with the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property icon </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00205">205</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00206">206</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -353,7 +383,7 @@ Properties</h2></td></tr>
 <p>Getter function for the property with the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property lastValidCoordinate </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00217">217</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00218">218</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -383,7 +413,7 @@ Properties</h2></td></tr>
 <p>Getter function for the property with the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property lastValidTrack </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00229">229</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00230">230</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -413,7 +443,7 @@ Properties</h2></td></tr>
 <p>Getter function for the property with the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property mapCenter </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00241">241</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00242">242</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -443,7 +473,7 @@ Properties</h2></td></tr>
 <p>Getter method for property with the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property positionInfo </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00259">259</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00260">260</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -473,7 +503,7 @@ Properties</h2></td></tr>
 <p>Getter method for property with the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property pressureAltitude </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00271">271</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00272">272</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -503,7 +533,7 @@ Properties</h2></td></tr>
 <p>Getter method for property with the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property pressureAltitudeImplausible </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00283">283</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00284">284</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -533,7 +563,7 @@ Properties</h2></td></tr>
 <p>Getter method for property with the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property receivingPositionInfo </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00295">295</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00296">296</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -563,7 +593,7 @@ Properties</h2></td></tr>
 <p>Getter method for property with the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property statusString </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00307">307</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00308">308</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -593,7 +623,7 @@ Properties</h2></td></tr>
 <p>Getter function for the property with the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property icon </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00199">199</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00200">200</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -679,7 +709,7 @@ Properties</h2></td></tr>
 <p>Getter function for the property with the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property mapCenter </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00235">235</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00236">236</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -709,7 +739,7 @@ Properties</h2></td></tr>
 <p>Getter method for property with the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property positionInfo </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00253">253</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00254">254</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -739,7 +769,7 @@ Properties</h2></td></tr>
 <p>Getter method for property with the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property pressureAltitude </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00265">265</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00266">266</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -769,7 +799,7 @@ Properties</h2></td></tr>
 <p>Getter method for property with the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property pressureAltitudeImplausible </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00277">277</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00278">278</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -799,12 +829,12 @@ Properties</h2></td></tr>
 <p>Getter method for property with the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property receivingPositionInfo </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00289">289</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00290">290</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
-<a id="a4a5dd6f9943134159ee639ee8c9b091b" name="a4a5dd6f9943134159ee639ee8c9b091b"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a4a5dd6f9943134159ee639ee8c9b091b">&#9670;&#160;</a></span>setBackgroundUpdates()</h2>
+<a id="aabd0cd4f67e46082222c6bb26b7658c0" name="aabd0cd4f67e46082222c6bb26b7658c0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aabd0cd4f67e46082222c6bb26b7658c0">&#9670;&#160;</a></span>setBackgroundUpdates()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -817,7 +847,12 @@ Properties</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>enable</em></span>&#160;)</td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>enable</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>mayAsk</em></span><span class="paramdefsep"> = </span><span class="paramdefval">false</span>&#160;)</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -828,6 +863,7 @@ Properties</h2></td></tr>
   <table class="params">
     <tr><td class="paramname">caller</td><td>Unique identifier of the requesting component, e.g. "flightlog" </td></tr>
     <tr><td class="paramname">enable</td><td>true = request background updates, false = release them </td></tr>
+    <tr><td class="paramname">mayAsk</td><td>true = iOS may ask the user for "Always" location access if it is missing. Set this only if the user has just started something that needs background updates. If the user does not grant access, <a class="el" href="#a107325d9c638034b4efd6654127eb54c" title="Emitted when background location was requested but iOS did not grant (or has not yet granted) &quot;Always...">backgroundLocationUnavailable()</a> is emitted once that is known. </td></tr>
   </table>
   </dd>
 </dl>
@@ -865,7 +901,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00247">247</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00248">248</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -915,7 +951,7 @@ Properties</h2></td></tr>
 <p>Getter method for property with the same name. </p>
 <dl class="section return"><dt>Returns</dt><dd>Property statusString </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00301">301</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00302">302</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -943,7 +979,7 @@ Properties</h2></td></tr>
 <p>Threshold for the pressure altitude plausibility check. </p>
 <p>If pressure altitude and geometric altitude differ by more than this value, then the pair is considered physically implausible; see the documentation of the property pressureAltitudeImplausible. </p>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00320">320</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00321">321</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -971,7 +1007,7 @@ Properties</h2></td></tr>
 <p>Approximate last valid coordinate. </p>
 <p>This property equals lastValidCoordinate, except that it is updated only every ten kilometers. </p>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00087">87</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00088">88</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -998,7 +1034,7 @@ Properties</h2></td></tr>
 <p>Ownship icon. </p>
 <p>This property holds the URL of the icon that depicts the own position on the moving map and in the lateral view. The icon shape depends on the quality of the current position info (position and true track available or not), and its colors are adapted to night mode. </p>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00096">96</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00097">97</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -1025,7 +1061,7 @@ Properties</h2></td></tr>
 <p>Last valid coordinate reading. </p>
 <p>This property holds the last valid coordinate known. At the first start, this property is set to the location Freiburg Airport, EDTF. The value is stored in a QSetting at destruction, and restored in the construction. </p>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00105">105</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00106">106</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -1052,7 +1088,7 @@ Properties</h2></td></tr>
 <p>Last valid true track. </p>
 <p>This property holds the last valid true track known. At the first start, this property is set to 0°. The value is stored in a QSetting at destruction, and restored in the construction. </p>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00122">122</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00123">123</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -1079,7 +1115,7 @@ Properties</h2></td></tr>
 <p>Map center coordinate. </p>
 <p>This property holds the current center coordinate of the flight map. It should be set from QML whenever the map center changes. This allows C++ code to use the map center for distance calculations when GPS position is unavailable. </p>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00114">114</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00115">115</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -1106,7 +1142,7 @@ Properties</h2></td></tr>
 <p>Position information. </p>
 <p>This property holds information about the device position. To ensure that the data is up-to-date, the position information will be set to an invalid positionInfo when no data has arrived for more than the time specified in <a class="el" href="classPositioning_1_1PositionInfo.html#a39cdf5ebe3689e532be2e2ffeb40dbb2" title="Liftetime of geographic positioning information.">PositionInfo::lifetime</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00131">131</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00132">132</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -1133,7 +1169,7 @@ Properties</h2></td></tr>
 <p>Pressure altitude. </p>
 <p>This property holds information about the pressure altitude. If the traffic data provider provides pressure altitude, then this is reported here. If the traffic data provider does not report pressure altitude AND the current aircraft is configured to use cabin pressure for pressure altitude, then cabin pressure is reported here. </p>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00141">141</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00142">142</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -1161,7 +1197,7 @@ Properties</h2></td></tr>
 <p>This property is true if pressure altitude and geometric altitude have been differing by unrealistic amounts for a while. This typically happens when the pressure sensor does not measure static pressure, because the device rides in a pressurized cabin, or because the app receives position data from a flight simulator while the device sensor measures the air pressure at the user's desk. If this property is true, then barometric altitude data should not be trusted.</p>
 <p>Realistic atmospheric conditions (extremely low QNH together with extreme temperature deviation from ISA) account for differences of no more than about 4,000 ft. To warn, this class requires a difference of more than 5,000 ft, persisting over 30 seconds. The warning clears as soon as the difference drops below 3,000 ft, or as soon as one of the two altitudes becomes unavailable. </p>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00160">160</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00161">161</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -1188,7 +1224,7 @@ Properties</h2></td></tr>
 <p>Indicator that position information is being received. </p>
 <p>This is a shortcut for <a class="el" href="#aa56cd25039e76dd3137b1a9d64a0fce2" title="Position information.">positionInfo()</a>.isValid. This property exists because it does not change so often, and can thus be more efficient to use. </p>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00168">168</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00169">169</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>
@@ -1215,7 +1251,7 @@ Properties</h2></td></tr>
 <p>Source status. </p>
 <p>This property holds a translated, human-readable string that describes the status of the positionInfo source. This could typically be a string of the form "OK" or "Insufficient permission to access position info" </p>
 
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00176">176</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00177">177</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>

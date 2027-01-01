@@ -143,13 +143,20 @@ public class FlightLogService extends Service {
 
         // Build the persistent notification shown in the status bar.
         // setOngoing(true) prevents the user from swiping it away.
-        Notification notification = new Notification.Builder(this, CHANNEL_ID)
+        Notification.Builder builder = new Notification.Builder(this, CHANNEL_ID)
                 .setContentTitle(getString(R.string.notification_title))
                 .setContentText(getString(R.string.notification_text))
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentIntent(pendingIntent)
-                .setOngoing(true)
-                .build();
+                .setOngoing(true);
+
+        // Since Android 12 (API 31), the system may hold back the notification
+        // of a foreground service for up to ten seconds. Ask to show it at once,
+        // so that the user sees right away that recording is on.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
+        }
+        Notification notification = builder.build();
 
         // Promote this service to a foreground service. The
         // FOREGROUND_SERVICE_TYPE_LOCATION flag tells Android that this service

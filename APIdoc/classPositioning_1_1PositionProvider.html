@@ -129,7 +129,7 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:ad3edcc87d04847b13ee547fd0fb16db4" id="r_ad3edcc87d04847b13ee547fd0fb16db4"><td class="memItemLeft">Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#ad3edcc87d04847b13ee547fd0fb16db4">startUpdates</a> ()</td></tr>
 <tr class="memdesc:ad3edcc87d04847b13ee547fd0fb16db4"><td class="mdescLeft">&#160;</td><td class="mdescRight">startUpdates  <br /></td></tr>
 <tr class="memitem:a4a5dd6f9943134159ee639ee8c9b091b" id="r_a4a5dd6f9943134159ee639ee8c9b091b"><td class="memItemLeft">Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#a4a5dd6f9943134159ee639ee8c9b091b">setBackgroundUpdates</a> (const QString &amp;caller, bool enable)</td></tr>
-<tr class="memdesc:a4a5dd6f9943134159ee639ee8c9b091b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Request or release background location updates (iOS only).  <br /></td></tr>
+<tr class="memdesc:a4a5dd6f9943134159ee639ee8c9b091b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Request or release background location updates.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
@@ -822,8 +822,8 @@ Properties</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Request or release background location updates (iOS only). </p>
-<p>Multiple components can independently request background location. Background GPS activates when at least one caller is registered, and deactivates when all callers have released it. On non-iOS platforms this is a no-op.</p>
+<p>Request or release background location updates. </p>
+<p>Multiple components can independently request background location. While the app is in the background, satellite positioning keeps running only if at least one caller is registered. On iOS, this also keeps the app alive in the background.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">caller</td><td>Unique identifier of the requesting component, e.g. "flightlog" </td></tr>
@@ -874,9 +874,6 @@ Properties</h2></td></tr>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
           <td class="memname">Q_INVOKABLE void Positioning::PositionProvider::startUpdates </td>
@@ -885,17 +882,10 @@ Properties</h2></td></tr>
           <td></td>
         </tr>
       </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
-  </tr>
-</table>
 </div><div class="memdoc">
 
 <p>startUpdates </p>
 <p>Requests permissions if necessary and starts to provide data from the standard operating system data source (typically SatNav or WiFi) if permissions were granted. </p>
-
-<p class="definition">Definition at line <a class="el" href="PositionProvider_8h_source.html#l00333">333</a> of file <a class="el" href="PositionProvider_8h_source.html">PositionProvider.h</a>.</p>
 
 </div>
 </div>

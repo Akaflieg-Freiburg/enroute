@@ -92,6 +92,9 @@ Signals</h2></td></tr>
 <tr class="memitem:a2e0982233ac69ae848d942e20b6aeb70" id="r_a2e0982233ac69ae848d942e20b6aeb70"><td class="memItemLeft"><a id="a2e0982233ac69ae848d942e20b6aeb70" name="a2e0982233ac69ae848d942e20b6aeb70"></a>
 void&#160;</td><td class="memItemRight"><b>detectionStateChanged</b> ()</td></tr>
 <tr class="memdesc:a2e0982233ac69ae848d942e20b6aeb70"><td class="mdescLeft">&#160;</td><td class="mdescRight">Notifier signal. <br /></td></tr>
+<tr class="memitem:a0cdcde570485eac81d6e5a7225202020" id="r_a0cdcde570485eac81d6e5a7225202020"><td class="memItemLeft"><a id="a0cdcde570485eac81d6e5a7225202020" name="a0cdcde570485eac81d6e5a7225202020"></a>
+void&#160;</td><td class="memItemRight"><b>currentFlightStartTimeChanged</b> ()</td></tr>
+<tr class="memdesc:a0cdcde570485eac81d6e5a7225202020"><td class="mdescLeft">&#160;</td><td class="mdescRight">Notifier signal. <br /></td></tr>
 <tr class="memitem:a25e549e98d93b2742e696488e783b7b7" id="r_a25e549e98d93b2742e696488e783b7b7"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a25e549e98d93b2742e696488e783b7b7">displayedTrackPathChanged</a> ()</td></tr>
 <tr class="memdesc:a25e549e98d93b2742e696488e783b7b7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Notifier signal.  <br /></td></tr>
 <tr class="memitem:adffe2c29e7da42e9206b581396ca4d73" id="r_adffe2c29e7da42e9206b581396ca4d73"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#adffe2c29e7da42e9206b581396ca4d73">displayedTrackUuidChanged</a> ()</td></tr>
@@ -217,6 +220,8 @@ Properties</h2></td></tr>
 <tr class="memitem:a17c61281eee490ff2e4b372eb4707385" id="r_a17c61281eee490ff2e4b372eb4707385"><td class="memItemLeft"><a id="a17c61281eee490ff2e4b372eb4707385" name="a17c61281eee490ff2e4b372eb4707385"></a>
 <a class="el" href="classFlightlog_1_1FlightDetector.html#a55c92fe2945c1541f2b95299089a237e">Flightlog::FlightDetector::DetectionState</a>&#160;</td><td class="memItemRight"><b>detectionState</b></td></tr>
 <tr class="memdesc:a17c61281eee490ff2e4b372eb4707385"><td class="mdescLeft">&#160;</td><td class="mdescRight">Current state of the automatic detection state machine. <br /></td></tr>
+<tr class="memitem:ac2e4d49cf2488962b462ea22f88296e7" id="r_ac2e4d49cf2488962b462ea22f88296e7"><td class="memItemLeft">QDateTime&#160;</td><td class="memItemRight"><a class="el" href="#ac2e4d49cf2488962b462ea22f88296e7">currentFlightStartTime</a></td></tr>
+<tr class="memdesc:ac2e4d49cf2488962b462ea22f88296e7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Takeoff time of the flight in progress.  <br /></td></tr>
 <tr class="memitem:a653279d9e11ec56df9a27f718368bc30" id="r_a653279d9e11ec56df9a27f718368bc30"><td class="memItemLeft"><a id="a653279d9e11ec56df9a27f718368bc30" name="a653279d9e11ec56df9a27f718368bc30"></a>
 int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 <tr class="memdesc:a653279d9e11ec56df9a27f718368bc30"><td class="mdescLeft">&#160;</td><td class="mdescRight">Number of recorded flights. <br /></td></tr>
@@ -292,7 +297,7 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 </div><div class="memdoc">
 
 <p>Emitted when background location access is missing or insufficient. </p>
-<p>The app may not go on monitoring the flight reliably while it is in the background. On iOS, the user needs to grant "Always" location access. On Android, the user switched monitoring in the background on but did not grant location access, so Android does not allow the foreground service that keeps the app running in the background. The signal is emitted only while <a class="el" href="classGlobalSettings.html#a8d3aa88e3edbc91cb0426a7b1200e1a9" title="Go on monitoring the flight while the app is in the background.">GlobalSettings::backgroundFlightMonitoring</a> is on.</p>
+<p>Automatic flight detection may not continue reliably while the app is in the background. On iOS, the user needs to grant "Always" location access. On Android, the user switched detection on but did not grant location access, so Android does not allow the foreground service that keeps detection running in the background.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">message</td><td>Human-readable description, suitable for display </td></tr>
@@ -1023,6 +1028,33 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 </div>
 </div>
 <a name="doc-property-members" id="doc-property-members"></a><h2 id="header-doc-property-members" class="groupheader">Property Documentation</h2>
+<a id="ac2e4d49cf2488962b462ea22f88296e7" name="ac2e4d49cf2488962b462ea22f88296e7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac2e4d49cf2488962b462ea22f88296e7">&#9670;&#160;</a></span>currentFlightStartTime</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">QDateTime Flightlog::FlightLog::currentFlightStartTime</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel read">read</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Takeoff time of the flight in progress. </p>
+<p>Invalid while no flight is in progress. </p>
+
+<p class="definition">Definition at line <a class="el" href="FlightLog_8h_source.html#l00169">169</a> of file <a class="el" href="FlightLog_8h_source.html">FlightLog.h</a>.</p>
+
+</div>
+</div>
 <a id="af829025e455ac8770785d566d4b81a45" name="af829025e455ac8770785d566d4b81a45"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#af829025e455ac8770785d566d4b81a45">&#9670;&#160;</a></span>displayedTrackPath</h2>
 
@@ -1046,7 +1078,7 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 <p>Coordinates of the track currently displayed on the map. </p>
 <p>Returns the geo path of the selected saved track, or the live recording track if in flight and no saved track is selected. The live track is shown from the confirmed takeoff on, and then includes the takeoff roll; it is not shown during the takeoff phase. Empty when no track is displayed. </p>
 
-<p class="definition">Definition at line <a class="el" href="FlightLog_8h_source.html#l00177">177</a> of file <a class="el" href="FlightLog_8h_source.html">FlightLog.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FlightLog_8h_source.html#l00184">184</a> of file <a class="el" href="FlightLog_8h_source.html">FlightLog.h</a>.</p>
 
 </div>
 </div>
@@ -1073,7 +1105,7 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 <p>UUID of the flight whose track is displayed, or empty string if none. </p>
 <p>This is the flight whose saved track is on the map. Returns an empty string when showing the live track or no track. </p>
 
-<p class="definition">Definition at line <a class="el" href="FlightLog_8h_source.html#l00185">185</a> of file <a class="el" href="FlightLog_8h_source.html">FlightLog.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FlightLog_8h_source.html#l00192">192</a> of file <a class="el" href="FlightLog_8h_source.html">FlightLog.h</a>.</p>
 
 </div>
 </div>
@@ -1100,7 +1132,7 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 <p>UUID of the flight in progress, or empty string if none. </p>
 <p>This is the flight whose landing the app is waiting for, from the confirmed takeoff to the landing. The flight cannot be edited then: the landing would overwrite the edit, or the edit the landing. Removing the flight stops its recording. </p>
 
-<p class="definition">Definition at line <a class="el" href="FlightLog_8h_source.html#l00195">195</a> of file <a class="el" href="FlightLog_8h_source.html">FlightLog.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FlightLog_8h_source.html#l00202">202</a> of file <a class="el" href="FlightLog_8h_source.html">FlightLog.h</a>.</p>
 
 </div>
 </div>

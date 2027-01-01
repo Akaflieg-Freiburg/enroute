@@ -58,6 +58,7 @@ document.addEventListener('DOMContentLoaded', codefold.init);
 <div class="header">
   <div class="summary">
 <a href="#pub-types">Public Types</a> &#124;
+<a href="#signals">Signals</a> &#124;
 <a href="#pub-methods">Public Member Functions</a> &#124;
 <a href="#pub-static-methods">Static Public Member Functions</a> &#124;
 <a href="#properties">Properties</a> &#124;
@@ -78,6 +79,15 @@ Public Types</h2></td></tr>
  }</td></tr>
 <tr class="memdesc:aade57a59b2c1aaccee483f968aae4694"><td class="mdescLeft">&#160;</td><td class="mdescRight">Type of library.  <a href="#aade57a59b2c1aaccee483f968aae4694">More...</a><br /></td></tr>
 </table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-signals" class="groupheader"><a id="signals" name="signals"></a>
+Signals</h2></td></tr>
+<tr class="memitem:aff335a796ad5c52e782d4dc8a52f874d" id="r_aff335a796ad5c52e782d4dc8a52f874d"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#aff335a796ad5c52e782d4dc8a52f874d">entrySaved</a> (<a class="el" href="#aade57a59b2c1aaccee483f968aae4694">Librarian::Library</a> library, const QString &amp;baseName)</td></tr>
+<tr class="memdesc:aff335a796ad5c52e782d4dc8a52f874d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Emitted when <a class="el" href="#a9b2a498e986b4eabcf4961eb9fc4e1a2" title="Saves an aircraft to the library.">saveAircraft()</a> has written a library entry.  <br /></td></tr>
+<tr class="memitem:a886103e03cfa682f30ebfc160809af18" id="r_a886103e03cfa682f30ebfc160809af18"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a886103e03cfa682f30ebfc160809af18">entryRemoved</a> (<a class="el" href="#aade57a59b2c1aaccee483f968aae4694">Librarian::Library</a> library, const QString &amp;baseName)</td></tr>
+<tr class="memdesc:a886103e03cfa682f30ebfc160809af18"><td class="mdescLeft">&#160;</td><td class="mdescRight">Emitted when <a class="el" href="#a96efe7349bbe47e5d3d56f1fdba7b9d0" title="Removes an entry from a library.">remove()</a> has removed a library entry.  <br /></td></tr>
+<tr class="memitem:a8d86744458e7a22033af012a9f6d1f74" id="r_a8d86744458e7a22033af012a9f6d1f74"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a8d86744458e7a22033af012a9f6d1f74">entryRenamed</a> (<a class="el" href="#aade57a59b2c1aaccee483f968aae4694">Librarian::Library</a> library, const QString &amp;oldName, const QString &amp;newName)</td></tr>
+<tr class="memdesc:a8d86744458e7a22033af012a9f6d1f74"><td class="mdescLeft">&#160;</td><td class="mdescRight">Emitted when <a class="el" href="#a6fbd6fae7ea18c086f5b5bf28182d3d6" title="Renames an entry in a library.">rename()</a> has renamed a library entry.  <br /></td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a7a8d33e313658242b6ac8f37c01fc75e" id="r_a7a8d33e313658242b6ac8f37c01fc75e"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="#a7a8d33e313658242b6ac8f37c01fc75e">Librarian</a> (QObject *parent=nullptr)</td></tr>
@@ -95,8 +105,8 @@ Public Member Functions</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
-<tr class="memitem:a7ed53478439695f8e0395617b6199e08" id="r_a7ed53478439695f8e0395617b6199e08"><td class="memItemLeft">static Q_INVOKABLE bool&#160;</td><td class="memItemRight"><a class="el" href="#a7ed53478439695f8e0395617b6199e08">contains</a> (const <a class="el" href="classNavigation_1_1Aircraft.html">Navigation::Aircraft</a> &amp;acft)</td></tr>
-<tr class="memdesc:a7ed53478439695f8e0395617b6199e08"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check if an object exists in the library.  <br /></td></tr>
+<tr class="memitem:a6f108751069d2bb3b45afdb397717275" id="r_a6f108751069d2bb3b45afdb397717275"><td class="memItemLeft">static QString&#160;</td><td class="memItemRight"><a class="el" href="#a6f108751069d2bb3b45afdb397717275">find</a> (const <a class="el" href="classNavigation_1_1Aircraft.html">Navigation::Aircraft</a> &amp;acft)</td></tr>
+<tr class="memdesc:a6f108751069d2bb3b45afdb397717275"><td class="mdescLeft">&#160;</td><td class="mdescRight">Find an aircraft in the library.  <br /></td></tr>
 <tr class="memitem:a392d6694c669b76d33d01d2fdd81b505" id="r_a392d6694c669b76d33d01d2fdd81b505"><td class="memItemLeft">static Q_INVOKABLE bool&#160;</td><td class="memItemRight"><a class="el" href="#a392d6694c669b76d33d01d2fdd81b505">contains</a> (const QObject *route)</td></tr>
 <tr class="memdesc:a392d6694c669b76d33d01d2fdd81b505"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check if a flight route exists in the library.  <br /></td></tr>
 <tr class="memitem:a3502ea43c67a61919781d03a542a9e0d" id="r_a3502ea43c67a61919781d03a542a9e0d"><td class="memItemLeft">static Q_INVOKABLE QString&#160;</td><td class="memItemRight"><a class="el" href="#a3502ea43c67a61919781d03a542a9e0d">directory</a> (<a class="el" href="#aade57a59b2c1aaccee483f968aae4694">Librarian::Library</a> library)</td></tr>
@@ -115,6 +125,10 @@ Static Public Member Functions</h2></td></tr>
 <tr class="memdesc:ab83fa9faeaaf937ae5dde1b47eafc293"><td class="mdescLeft">&#160;</td><td class="mdescRight">Exposes the hash of string stored in QRessource to QML.  <br /></td></tr>
 <tr class="memitem:a5c4b06d91cde296a54561b373d19d814" id="r_a5c4b06d91cde296a54561b373d19d814"><td class="memItemLeft">static Q_INVOKABLE QString&#160;</td><td class="memItemRight"><a class="el" href="#a5c4b06d91cde296a54561b373d19d814">import</a> (<a class="el" href="#aade57a59b2c1aaccee483f968aae4694">Librarian::Library</a> library, const QString &amp;fileName, const QString &amp;unmingledFilename={})</td></tr>
 <tr class="memdesc:a5c4b06d91cde296a54561b373d19d814"><td class="mdescLeft">&#160;</td><td class="mdescRight">Import a file into a library.  <br /></td></tr>
+<tr class="memitem:a9b2a498e986b4eabcf4961eb9fc4e1a2" id="r_a9b2a498e986b4eabcf4961eb9fc4e1a2"><td class="memItemLeft">static Q_INVOKABLE QString&#160;</td><td class="memItemRight"><a class="el" href="#a9b2a498e986b4eabcf4961eb9fc4e1a2">saveAircraft</a> (const QString &amp;baseName, const <a class="el" href="classNavigation_1_1Aircraft.html">Navigation::Aircraft</a> &amp;acft)</td></tr>
+<tr class="memdesc:a9b2a498e986b4eabcf4961eb9fc4e1a2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Saves an aircraft to the library.  <br /></td></tr>
+<tr class="memitem:a00dfff1b6da69e27151aab7e62c00729" id="r_a00dfff1b6da69e27151aab7e62c00729"><td class="memItemLeft">static Q_INVOKABLE QString&#160;</td><td class="memItemRight"><a class="el" href="#a00dfff1b6da69e27151aab7e62c00729">uniqueName</a> (<a class="el" href="#aade57a59b2c1aaccee483f968aae4694">Librarian::Library</a> library, const QString &amp;baseName)</td></tr>
+<tr class="memdesc:a00dfff1b6da69e27151aab7e62c00729"><td class="mdescLeft">&#160;</td><td class="mdescRight">Name for a new library entry.  <br /></td></tr>
 <tr class="memitem:a96efe7349bbe47e5d3d56f1fdba7b9d0" id="r_a96efe7349bbe47e5d3d56f1fdba7b9d0"><td class="memItemLeft">static Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#a96efe7349bbe47e5d3d56f1fdba7b9d0">remove</a> (<a class="el" href="#aade57a59b2c1aaccee483f968aae4694">Librarian::Library</a> library, const QString &amp;baseName)</td></tr>
 <tr class="memdesc:a96efe7349bbe47e5d3d56f1fdba7b9d0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Removes an entry from a library.  <br /></td></tr>
 <tr class="memitem:a6fbd6fae7ea18c086f5b5bf28182d3d6" id="r_a6fbd6fae7ea18c086f5b5bf28182d3d6"><td class="memItemLeft">static Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#a6fbd6fae7ea18c086f5b5bf28182d3d6">rename</a> (<a class="el" href="#aade57a59b2c1aaccee483f968aae4694">Librarian::Library</a> library, const QString &amp;oldName, const QString &amp;newName)</td></tr>
@@ -233,42 +247,8 @@ QML_SINGLETONQString&#160;</td><td class="memItemRight"><b>manualLocation</b></t
 
 </div>
 </div>
-<a id="a7ed53478439695f8e0395617b6199e08" name="a7ed53478439695f8e0395617b6199e08"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a7ed53478439695f8e0395617b6199e08">&#9670;&#160;</a></span>contains() <span class="overload">[1/2]</span></h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">Q_INVOKABLE bool Librarian::contains </td>
-          <td>(</td>
-          <td class="paramtype">const <a class="el" href="classNavigation_1_1Aircraft.html">Navigation::Aircraft</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>acft</em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Check if an object exists in the library. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">acft</td><td>Aircraft object</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>True if the aircraft exists in the library. </dd></dl>
-
-</div>
-</div>
 <a id="a392d6694c669b76d33d01d2fdd81b505" name="a392d6694c669b76d33d01d2fdd81b505"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a392d6694c669b76d33d01d2fdd81b505">&#9670;&#160;</a></span>contains() <span class="overload">[2/2]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a392d6694c669b76d33d01d2fdd81b505">&#9670;&#160;</a></span>contains()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -333,6 +313,126 @@ QML_SINGLETONQString&#160;</td><td class="memItemRight"><b>manualLocation</b></t
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Name of the directory, without trailing slash </dd></dl>
+
+</div>
+</div>
+<a id="a886103e03cfa682f30ebfc160809af18" name="a886103e03cfa682f30ebfc160809af18"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a886103e03cfa682f30ebfc160809af18">&#9670;&#160;</a></span>entryRemoved</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Librarian::entryRemoved </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="#aade57a59b2c1aaccee483f968aae4694">Librarian::Library</a></td>          <td class="paramname"><span class="paramname"><em>library</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>baseName</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Emitted when <a class="el" href="#a96efe7349bbe47e5d3d56f1fdba7b9d0" title="Removes an entry from a library.">remove()</a> has removed a library entry. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">library</td><td>The library that was accessed</td></tr>
+    <tr><td class="paramname">baseName</td><td>Name of the entry </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a8d86744458e7a22033af012a9f6d1f74" name="a8d86744458e7a22033af012a9f6d1f74"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8d86744458e7a22033af012a9f6d1f74">&#9670;&#160;</a></span>entryRenamed</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Librarian::entryRenamed </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="#aade57a59b2c1aaccee483f968aae4694">Librarian::Library</a></td>          <td class="paramname"><span class="paramname"><em>library</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>oldName</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>newName</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Emitted when <a class="el" href="#a6fbd6fae7ea18c086f5b5bf28182d3d6" title="Renames an entry in a library.">rename()</a> has renamed a library entry. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">library</td><td>The library that was accessed</td></tr>
+    <tr><td class="paramname">oldName</td><td>Previous name of the entry</td></tr>
+    <tr><td class="paramname">newName</td><td>New name of the entry </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="aff335a796ad5c52e782d4dc8a52f874d" name="aff335a796ad5c52e782d4dc8a52f874d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aff335a796ad5c52e782d4dc8a52f874d">&#9670;&#160;</a></span>entrySaved</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Librarian::entrySaved </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="#aade57a59b2c1aaccee483f968aae4694">Librarian::Library</a></td>          <td class="paramname"><span class="paramname"><em>library</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>baseName</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Emitted when <a class="el" href="#a9b2a498e986b4eabcf4961eb9fc4e1a2" title="Saves an aircraft to the library.">saveAircraft()</a> has written a library entry. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">library</td><td>The library that was accessed</td></tr>
+    <tr><td class="paramname">baseName</td><td>Name of the entry </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
@@ -407,6 +507,40 @@ QML_SINGLETONQString&#160;</td><td class="memItemRight"><b>manualLocation</b></t
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Simplified, non-empty words. Empty if the filter contains no searchable characters. </dd></dl>
+
+</div>
+</div>
+<a id="a6f108751069d2bb3b45afdb397717275" name="a6f108751069d2bb3b45afdb397717275"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6f108751069d2bb3b45afdb397717275">&#9670;&#160;</a></span>find()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">QString Librarian::find </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classNavigation_1_1Aircraft.html">Navigation::Aircraft</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>acft</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Find an aircraft in the library. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">acft</td><td>Aircraft object</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>Name of a library entry that equals acft, or an empty string if there is none </dd></dl>
 
 </div>
 </div>
@@ -858,6 +992,46 @@ QML_SINGLETONQString&#160;</td><td class="memItemRight"><b>manualLocation</b></t
 
 </div>
 </div>
+<a id="a9b2a498e986b4eabcf4961eb9fc4e1a2" name="a9b2a498e986b4eabcf4961eb9fc4e1a2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9b2a498e986b4eabcf4961eb9fc4e1a2">&#9670;&#160;</a></span>saveAircraft()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">Q_INVOKABLE QString Librarian::saveAircraft </td>
+          <td>(</td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>baseName</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classNavigation_1_1Aircraft.html">Navigation::Aircraft</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>acft</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Saves an aircraft to the library. </p>
+<p>Writes the aircraft to the library entry, overwriting an existing entry of the same name, and emits <a class="el" href="#aff335a796ad5c52e782d4dc8a52f874d" title="Emitted when saveAircraft() has written a library entry.">entrySaved()</a>.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">baseName</td><td>Name of the entry, without path and without extension</td></tr>
+    <tr><td class="paramname">acft</td><td>Aircraft</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>An empty string in case of success, or else a human-readable, translated error message. </dd></dl>
+
+</div>
+</div>
 <a id="a3b1f738f386a787f4d620c56be1732ab" name="a3b1f738f386a787f4d620c56be1732ab"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a3b1f738f386a787f4d620c56be1732ab">&#9670;&#160;</a></span>simplify()</h2>
 
@@ -917,6 +1091,45 @@ QML_SINGLETONQString&#160;</td><td class="memItemRight"><b>manualLocation</b></t
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Simplified string </dd></dl>
+
+</div>
+</div>
+<a id="a00dfff1b6da69e27151aab7e62c00729" name="a00dfff1b6da69e27151aab7e62c00729"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a00dfff1b6da69e27151aab7e62c00729">&#9670;&#160;</a></span>uniqueName()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">Q_INVOKABLE QString Librarian::uniqueName </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="#aade57a59b2c1aaccee483f968aae4694">Librarian::Library</a></td>          <td class="paramname"><span class="paramname"><em>library</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>baseName</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Name for a new library entry. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">library</td><td>The library that is accessed</td></tr>
+    <tr><td class="paramname">baseName</td><td>Desired name, without path and without extension</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>baseName if no entry of that name exists, or else "baseName (n)" with the smallest n that is not taken </dd></dl>
 
 </div>
 </div>

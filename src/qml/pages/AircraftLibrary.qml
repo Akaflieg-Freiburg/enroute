@@ -54,6 +54,7 @@ Page {
 
     header: SelectionHeader {
         selection: rowSelection
+        selectable: wpList.count > 0
         title: page.title
         emptySelectionTitle: qsTr("Select aircraft")
 

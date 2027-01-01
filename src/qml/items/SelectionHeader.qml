@@ -27,16 +27,20 @@ import akaflieg_freiburg.enroute
 
 // Page header for a list page with a selection mode, see ListSelection.
 //
-// Outside selection mode: back arrow, page title, normalActions (typically
-// the ⋮ menu). In selection mode: an X that ends the selection mode, the
-// number of selected rows, and selectionActions, which are icon buttons
-// (SelectionActionButton) for the actions on the selection, as in the
-// selection bars of mail apps.
+// Outside selection mode: back arrow, page title, a button that starts the
+// selection mode, and normalActions (typically the ⋮ menu). In selection mode:
+// an X that ends the selection mode, the number of selected rows, and
+// selectionActions, which are icon buttons (SelectionActionButton) for the
+// actions on the selection, as in the selection bars of mail apps.
 
 PageHeader {
     id: header
 
     required property ListSelection selection
+
+    // True if the list has rows that can be selected. Without them, there is
+    // no button to start the selection mode.
+    required property bool selectable
 
     // Title outside selection mode
     property string title
@@ -105,6 +109,23 @@ PageHeader {
 
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
+
+        // Alternative to the long press on a row, which is hard to discover
+        ToolButton {
+            visible: header.selectable && !header.selection.active
+
+            display: AbstractButton.IconOnly
+            text: qsTr("Start Selection")
+            icon.source: "/icons/material/ic_checklist.svg"
+            ToolTip.visible: hovered
+            ToolTip.text: text
+            ToolTip.delay: Application.styleHints.mousePressAndHoldInterval
+
+            onClicked: {
+                PlatformAdaptor.vibrateBrief()
+                header.selection.start()
+            }
+        }
 
         Row {
             visible: !header.selection.active

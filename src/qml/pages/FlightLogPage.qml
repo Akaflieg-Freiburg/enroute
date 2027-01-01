@@ -211,28 +211,13 @@ Page {
 
     header: SelectionHeader {
         selection: rowSelection
+        selectable: FlightLog.count > 0
         title: page.title
         emptySelectionTitle: qsTr("Select flights")
 
         // Outside selection mode: the ⋮ menu. Its actions operate on the
         // whole flight log.
         normalActions: [
-            // Alternative to the long press on a row, which is hard to discover
-            ToolButton {
-                visible: FlightLog.count > 0
-                display: AbstractButton.IconOnly
-                text: qsTr("Select Flights")
-                icon.source: "/icons/material/ic_checklist.svg"
-                ToolTip.visible: hovered
-                ToolTip.text: text
-                ToolTip.delay: Application.styleHints.mousePressAndHoldInterval
-
-                onClicked: {
-                    PlatformAdaptor.vibrateBrief()
-                    rowSelection.start()
-                }
-            },
-
             ToolButton {
                 id: headerMenuToolButton
 

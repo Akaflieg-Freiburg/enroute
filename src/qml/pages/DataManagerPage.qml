@@ -209,6 +209,21 @@ Page {
 
     header: SelectionHeader {
         selection: pg.currentSelection
+        // The Data tab has no selection mode, and charts of a collection
+        // cannot be selected. Without a map list and during its download, a
+        // message covers the lists.
+        selectable: {
+            if (DataManager.appUpdateRequired || DataManager.mapList.downloading || !DataManager.mapList.hasFile)
+                return false
+            switch (sv.currentIndex) {
+            case 0:
+                return mapsList.count > 0
+            case 1:
+                return VACLibrary.hasManuallyImported && (vacList.count > 0)
+            default:
+                return false
+            }
+        }
         title: pg.title
         emptySelectionTitle: sv.currentIndex === 1 ? qsTr("Select approach charts") : qsTr("Select maps")
 

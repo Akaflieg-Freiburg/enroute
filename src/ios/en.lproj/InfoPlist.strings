@@ -5,6 +5,6 @@
   Created by Simon Schneider on 15.05.23.
   
 */
-"NSLocationAlwaysAndWhenInUseUsageDescription" = "Enroute uses your location to show your aircraft's position on the map and for navigation.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Enroute uses your location to show your aircraft's position on the map and for navigation. While flight recording is on, it also uses your location in the background, to detect takeoffs and landings and to record the track of your flight.";
 "NSLocationWhenInUseUsageDescription" = "Enroute uses your location to show your aircraft's position on the map and for navigation.";
 "NSMotionUsageDescription" = "Enroute needs this permission to measure the current pressure";

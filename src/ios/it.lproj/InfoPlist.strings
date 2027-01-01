@@ -5,6 +5,6 @@
   Created by Simon Schneider on 22.06.23.
 
 */
-"NSLocationAlwaysAndWhenInUseUsageDescription" = "Enroute utilizza la tua posizione per mostrare quella del tuo aeromobile sulla mappa e per la navigazione.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Enroute utilizza la tua posizione per mostrare quella del tuo aeromobile sulla mappa e per la navigazione. Durante la registrazione del volo, utilizza la tua posizione anche in background per rilevare decolli e atterraggi e registrare la traccia del volo.";
 "NSLocationWhenInUseUsageDescription" = "Enroute utilizza la tua posizione per mostrare quella del tuo aeromobile sulla mappa e per la navigazione.";
 "NSMotionUsageDescription" = "Enroute necessita di questa autorizzazione per misurare la pressione attuale";

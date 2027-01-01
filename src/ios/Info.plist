@@ -74,7 +74,7 @@
     <string>Enroute needs this permission to measure the current pressure</string>
 
     <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-    <string>Enroute uses your location to show your aircraft's position on the map and for navigation.</string>
+    <string>Enroute uses your location to show your aircraft's position on the map and for navigation. While flight recording is on, it also uses your location in the background, to detect takeoffs and landings and to record the track of your flight.</string>
 
     <key>NSCameraUsageDescription</key>
     <string>Enroute does not use the camera</string>

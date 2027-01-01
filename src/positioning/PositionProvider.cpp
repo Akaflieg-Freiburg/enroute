@@ -60,6 +60,15 @@ Positioning::PositionProvider::~PositionProvider()
 }
 
 
+#ifdef Q_OS_IOS
+namespace {
+// Setting: the user has answered the dialog of iOS that offers to change
+// location access from "While Using the App" to "Always"
+const auto backgroundPermissionAnsweredKey = u"PositionProvider/backgroundPermissionAnswered"_s;
+} // namespace
+#endif
+
+
 Positioning::PositionProvider::PositionProvider(QObject* parent)
     : QObject(parent),
     m_receivingPositionInfo(false)
@@ -143,6 +152,22 @@ void Positioning::PositionProvider::deferredInitialization()
 
     connect(qGuiApp, &QGuiApplication::applicationStateChanged,
             this, &Positioning::PositionProvider::updateSatelliteUpdates);
+
+#ifdef Q_OS_IOS
+    m_backgroundPermissionTimer.setSingleShot(true);
+    connect(&m_backgroundPermissionTimer, &QTimer::timeout, this, [this]() {
+        m_backgroundPermissionRequested = false;
+        updateBackgroundLocation(false);
+    });
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+        if (m_backgroundPermissionRequested && (state == Qt::ApplicationActive)) {
+            // The user has closed the dialog. Give iOS a moment to update the
+            // authorization status.
+            QSettings().setValue(backgroundPermissionAnsweredKey, true);
+            m_backgroundPermissionTimer.start(500ms);
+        }
+    });
+#endif
 
     onIncomingPositionInfoUpdated();
 }
@@ -350,25 +375,46 @@ void Positioning::PositionProvider::startUpdates()
 }
 
 
-void Positioning::PositionProvider::setBackgroundUpdates(const QString& caller, bool enable)
+void Positioning::PositionProvider::setBackgroundUpdates(const QString& caller, bool enable, bool mayAsk)
 {
     if (enable) {
         m_backgroundUpdateCallers.insert(caller);
     } else {
         m_backgroundUpdateCallers.remove(caller);
     }
-    updateBackgroundLocation();
+    updateBackgroundLocation(mayAsk);
     updateSatelliteUpdates();
 }
 
 
-void Positioning::PositionProvider::updateBackgroundLocation()
+void Positioning::PositionProvider::updateBackgroundLocation([[maybe_unused]] bool mayAsk)
 {
 #ifdef Q_OS_IOS
     if (m_backgroundUpdateCallers.isEmpty()) {
+        m_backgroundPermissionRequested = false;
+        m_backgroundPermissionTimer.stop();
         ObjCAdapter::disableBackgroundLocation();
-    } else if (!ObjCAdapter::enableBackgroundLocation()) {
+        return;
+    }
+
+    // The user is being asked already; the timer takes care of the rest
+    if (m_backgroundPermissionRequested) {
+        return;
+    }
+
+    switch (ObjCAdapter::enableBackgroundLocation(mayAsk, QSettings().value(backgroundPermissionAnsweredKey, false).toBool())) {
+    case ObjCAdapter::BackgroundLocation::Active:
+        emit backgroundLocationAvailable();
+        break;
+    case ObjCAdapter::BackgroundLocation::Requested:
+        // iOS shows no dialog if the user has allowed location access only
+        // once. In that case, nothing happens until the timer fires.
+        m_backgroundPermissionRequested = true;
+        m_backgroundPermissionTimer.start(30s);
+        break;
+    case ObjCAdapter::BackgroundLocation::Unavailable:
         emit backgroundLocationUnavailable();
+        break;
     }
 #endif
 }

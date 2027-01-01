@@ -5,6 +5,6 @@
   Created by Simon Schneider on 22.06.23.
 
 */
-"NSLocationAlwaysAndWhenInUseUsageDescription" = "Enroute utilise votre position pour afficher celle de votre aéronef sur la carte et pour la navigation.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Enroute utilise votre position pour afficher celle de votre aéronef sur la carte et pour la navigation. Pendant l'enregistrement d'un vol, l'application utilise aussi votre position en arrière-plan pour détecter les décollages et les atterrissages et enregistrer la trajectoire du vol.";
 "NSLocationWhenInUseUsageDescription" = "Enroute utilise votre position pour afficher celle de votre aéronef sur la carte et pour la navigation.";
 "NSMotionUsageDescription" = "Enroute a besoin de cette autorisation pour mesurer la pression actuelle";

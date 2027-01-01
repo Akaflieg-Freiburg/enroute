@@ -151,10 +151,22 @@ void Flightlog::FlightLogBackground::initialize()
                 // iOS does not deliver location updates in the background,
                 // so there is nothing to pause, see updateBackgroundLocation()
                 m_backgroundRunning = false;
+                updateBackgroundTimer();
+                if (m_unavailableReported) {
+                    return;
+                }
+                m_unavailableReported = true;
                 emit backgroundLocationUnavailable(
                     FlightLog::tr("The app may stop recording your flight once it is in the "
                                   "background. Please grant \"Always\" location access to this app in the "
                                   "system Settings."));
+            });
+    connect(GlobalObject::positionProvider(), &Positioning::PositionProvider::backgroundLocationAvailable,
+            this, [this]() {
+                if (m_askForNotifications) {
+                    m_askForNotifications = false;
+                    ObjCAdapter::requestNotificationPermission();
+                }
             });
 #endif
 
@@ -208,13 +220,18 @@ void Flightlog::FlightLogBackground::initialize()
         // The app is in front again: end a pause. On Android,
         // windowFocusGained does the same, but is not emitted if another
         // window keeps the focus.
-        if ((state == Qt::ApplicationActive) && m_pausedInBackground) {
 #if defined(Q_OS_ANDROID)
+        if ((state == Qt::ApplicationActive) && m_pausedInBackground) {
             updateForegroundService(false);
-#elif defined(Q_OS_IOS)
-            updateBackgroundLocation(false);
-#endif
         }
+#elif defined(Q_OS_IOS)
+        // Also try again if location access was insufficient: the pilot may
+        // have granted it in the Settings app in the meantime.
+        if ((state == Qt::ApplicationActive)
+            && (m_pausedInBackground || (backgroundMonitoringWanted() && !m_backgroundRunning))) {
+            updateBackgroundLocation(false);
+        }
+#endif
         updateBackgroundTimer();
     });
 }
@@ -326,16 +343,17 @@ void Flightlog::FlightLogBackground::updateBackgroundLocation(bool userInitiated
     // when the pilot switches monitoring on: iOS shows its dialog only while
     // the app is in front, and only once. Without the permission, a pause
     // goes unannounced.
-    if (wanted && userInitiated) {
-        ObjCAdapter::requestNotificationPermission();
+    if (userInitiated) {
+        m_unavailableReported = false;
+        m_askForNotifications = wanted;
     }
 
     // If iOS does not allow location updates in the background, the position
-    // provider emits backgroundLocationUnavailable() from within
-    // setBackgroundUpdates(). The handler in initialize() then clears
-    // m_backgroundRunning, so set the flag first.
+    // provider emits backgroundLocationUnavailable(), either from within
+    // setBackgroundUpdates() or after the user has declined. The handler in
+    // initialize() then clears m_backgroundRunning, so set the flag first.
     m_backgroundRunning = wanted;
-    GlobalObject::positionProvider()->setBackgroundUpdates(u"flightlog"_s, wanted);
+    GlobalObject::positionProvider()->setBackgroundUpdates(u"flightlog"_s, wanted, userInitiated);
     updateBackgroundTimer();
 }
 #endif

@@ -189,8 +189,20 @@ private:
 #ifdef Q_OS_IOS
     // Request or release location updates in the background to match the
     // setting. If userInitiated, also ask for the permission to show
-    // notifications, which the notification of a pause needs.
+    // notifications, which the notification of a pause needs, and for "Always"
+    // location access if it is missing.
     void updateBackgroundLocation(bool userInitiated);
+
+    // True if the permission to show notifications is to be requested once
+    // location updates in the background are active. Two dialogs at the same
+    // time would make it impossible to tell which one the pilot has answered,
+    // and without location updates there is no pause to tell about.
+    bool m_askForNotifications {false};
+
+    // True once the pilot was told that location access is insufficient.
+    // Reset when the pilot switches the setting on, so that there is one
+    // message per attempt.
+    bool m_unavailableReported {false};
 #endif
 };
 

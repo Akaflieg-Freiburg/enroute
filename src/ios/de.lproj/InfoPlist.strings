@@ -5,6 +5,6 @@
   Created by Simon Schneider on 15.05.23.
   
 */
-"NSLocationAlwaysAndWhenInUseUsageDescription" = "Enroute verwendet Ihren Standort, um die Position Ihres Luftfahrzeugs auf der Karte anzuzeigen und für die Navigation.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Enroute verwendet Ihren Standort, um die Position Ihres Luftfahrzeugs auf der Karte anzuzeigen und für die Navigation. Während der Flugaufzeichnung verwendet die App Ihren Standort auch im Hintergrund, um Starts und Landungen zu erkennen und den Flugweg aufzuzeichnen.";
 "NSLocationWhenInUseUsageDescription" = "Enroute verwendet Ihren Standort, um die Position Ihres Luftfahrzeugs auf der Karte anzuzeigen und für die Navigation.";
 "NSMotionUsageDescription" = "Enroute benötigt diese Berechtigung um den aktuellen Druck messen zu können";

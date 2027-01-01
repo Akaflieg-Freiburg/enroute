@@ -94,26 +94,24 @@ static CLLocationManager* s_bgLocationManager = nil;
 // teardown into, and the manager must stay alive for as long as the app can
 // still be asked to re-enable background location (e.g. the next flight).
 
-bool ObjCAdapter::enableBackgroundLocation() {
+ObjCAdapter::BackgroundLocation ObjCAdapter::enableBackgroundLocation(bool mayAsk, bool alreadyAnswered) {
     if (s_bgLocationManager == nil) {
         s_bgLocationManager = [[CLLocationManager alloc] init];
     }
 
     CLAuthorizationStatus status = s_bgLocationManager.authorizationStatus;
-    if (status == kCLAuthorizationStatusNotDetermined) {
-        // First time ever: show the system dialog. The result arrives
-        // asynchronously; the caller will find out on its next attempt to
-        // enable background location (e.g. the next flight).
-        [s_bgLocationManager requestAlwaysAuthorization];
-        return false;
-    }
-
     if (status != kCLAuthorizationStatusAuthorizedAlways) {
-        // Denied, restricted, or only "While Using" -- requestAlwaysAuthorization
-        // is a silent no-op once the status is already determined, so there is
-        // no way to re-prompt here. The caller is responsible for telling the
-        // user to fix this in Settings.
-        return false;
+        // The app asks for "While Using" access when it starts. Coming from
+        // there, iOS shows a dialog that offers to change to "Always", but only
+        // once. It does not tell whether it shows the dialog, nor that the user
+        // has kept "While Using". The caller needs to find out by calling again.
+        if (mayAsk && ((status == kCLAuthorizationStatusNotDetermined)
+                       || ((status == kCLAuthorizationStatusAuthorizedWhenInUse) && !alreadyAnswered))) {
+            [s_bgLocationManager requestAlwaysAuthorization];
+            return BackgroundLocation::Requested;
+        }
+        // The caller is responsible for telling the user to fix this in Settings.
+        return BackgroundLocation::Unavailable;
     }
 
     // This manager's only job is to keep the process alive in the background;
@@ -126,7 +124,7 @@ bool ObjCAdapter::enableBackgroundLocation() {
     s_bgLocationManager.allowsBackgroundLocationUpdates = YES;
     s_bgLocationManager.pausesLocationUpdatesAutomatically = NO;
     [s_bgLocationManager startUpdatingLocation];
-    return true;
+    return BackgroundLocation::Active;
 }
 
 void ObjCAdapter::disableBackgroundLocation() {

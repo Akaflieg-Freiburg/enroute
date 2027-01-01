@@ -2,6 +2,6 @@
   InfoPlist.strings
   enroute
 */
-"NSLocationAlwaysAndWhenInUseUsageDescription" = "Enroute používá vaši polohu k zobrazení pozice vašeho letadla na mapě a k navigaci.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Enroute používá vaši polohu k zobrazení pozice vašeho letadla na mapě a k navigaci. Během záznamu letu používá vaši polohu také na pozadí, aby rozpoznala vzlety a přistání a zaznamenala trasu letu.";
 "NSLocationWhenInUseUsageDescription" = "Enroute používá vaši polohu k zobrazení pozice vašeho letadla na mapě a k navigaci.";
 "NSMotionUsageDescription" = "Enroute potřebuje toto oprávnění k měření aktuálního tlaku";

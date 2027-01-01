@@ -24,6 +24,7 @@
 #include <QElapsedTimer>
 #include <QQmlEngine>
 #include <QSet>
+#include <QTimer>
 
 #include "GlobalObject.h"
 #include "positioning/PositionInfoSource_Satellite.h"
@@ -341,8 +342,12 @@ public:
      *
      *  @param caller  Unique identifier of the requesting component, e.g. "flightlog"
      *  @param enable  true = request background updates, false = release them
+     *  @param mayAsk  true = iOS may ask the user for "Always" location access
+     *  if it is missing. Set this only if the user has just started something
+     *  that needs background updates. If the user does not grant access,
+     *  backgroundLocationUnavailable() is emitted once that is known.
      */
-    Q_INVOKABLE void setBackgroundUpdates(const QString& caller, bool enable);
+    Q_INVOKABLE void setBackgroundUpdates(const QString& caller, bool enable, bool mayAsk = false);
 
 signals:
     // Notifier signal
@@ -369,6 +374,14 @@ signals:
      */
     void backgroundLocationUnavailable();
 
+    /*! \brief Emitted on iOS when background location updates were requested
+     *         and are active
+     *
+     *  If the user was asked for "Always" location access, the signal is
+     *  emitted after the user has granted it.
+     */
+    void backgroundLocationAvailable();
+
 private slots:
     // Intializations that are moved out of the constructor, in order to avoid
     // nested uses of constructors in Global.
@@ -381,7 +394,19 @@ private:
     Q_DISABLE_COPY_MOVE(PositionProvider)
 
     QSet<QString> m_backgroundUpdateCallers;
-    void updateBackgroundLocation();
+    void updateBackgroundLocation(bool mayAsk);
+
+#ifdef Q_OS_IOS
+    // Checks the outcome after the user was asked for "Always" location
+    // access. iOS does not tell the app if the user declines, or if it shows
+    // no dialog at all. But the app becomes active when the dialog is closed;
+    // the timer then runs for a moment only. While the dialog is open, iOS 27
+    // reports the app as active, so that the state alone says nothing.
+    QTimer m_backgroundPermissionTimer;
+
+    // True from the request until the outcome was checked
+    bool m_backgroundPermissionRequested {false};
+#endif
 
     // Starts or stops satellite positioning. Without background callers, it
     // stops while the app is suspended, so that the operating system does

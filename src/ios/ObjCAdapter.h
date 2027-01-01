@@ -14,20 +14,35 @@ class ObjCAdapter {
         static QString preferredLanguage();
         static void saveToGallery(QString&);
 
+        /*! \brief Result of enableBackgroundLocation() */
+        enum class BackgroundLocation {
+            Active,      /*!< Background location updates are active */
+            Requested,   /*!< The user was asked for "Always" location access, the answer is not known yet */
+            Unavailable  /*!< "Always" location access is missing */
+        };
+
         /*! \brief Request background location updates
          *
          *  Starts the background-location keep-alive if "Always" location
-         *  access has already been granted. If authorization has not been
-         *  decided yet, requests it (the system dialog is shown at most
-         *  once; iOS silently ignores repeat requests once the user has
-         *  answered). If access was denied, restricted, or only granted for
-         *  "While Using the App", no dialog can be triggered again — the
-         *  user must fix this in Settings.
+         *  access has already been granted. Otherwise, if mayAsk is set and
+         *  the user has not denied location access, asks for "Always"
+         *  access. iOS shows its dialog only while the app is in front. Once
+         *  the user has answered, iOS ignores further requests without
+         *  telling the app. The user must then fix this in Settings.
          *
-         *  @returns true if background location updates are active, false
-         *           if authorization is missing or insufficient.
+         *  The result Requested does not mean that a dialog is shown. Call
+         *  this method again with mayAsk set to false once the user had the
+         *  chance to answer.
+         *
+         *  @param mayAsk True if the user may be asked for access
+         *
+         *  @param alreadyAnswered True if the user has answered that dialog
+         *  before. The method then does not ask to change from "While Using
+         *  the App" to "Always", because iOS would ignore it.
+         *
+         *  @returns See BackgroundLocation
          */
-        static bool enableBackgroundLocation();
+        static BackgroundLocation enableBackgroundLocation(bool mayAsk, bool alreadyAnswered);
         static void disableBackgroundLocation();
 
         /*! \brief Ask for the permission to show notifications

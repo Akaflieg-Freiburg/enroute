@@ -93,7 +93,7 @@ Page {
         anchors.left: parent.left
         anchors.right: parent.right
 
-        bottomPadding: 0
+        bottomPadding: page.footer.visible ? 0 : SafeInsets.bottom
         leftPadding: SafeInsets.left
         rightPadding: SafeInsets.right
         topPadding: font.pixelSize
@@ -270,7 +270,10 @@ Page {
 
     }
 
+    // Hidden in selection mode, as on the Flight Log page
     footer: Footer {
+        visible: !rowSelection.active
+
         ColumnLayout {
             width: parent.width
 

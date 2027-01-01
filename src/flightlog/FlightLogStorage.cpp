@@ -26,7 +26,6 @@
 #include <QSqlError>
 #include <QVariant>
 
-#include "config.h"
 #include "flightlog/FlightLogStorage.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -273,12 +272,7 @@ Flightlog::FlightLogStorage::FlightLogStorage(QObject* parent)
     : QObject(parent)
     , m_databaseConnectionName(u"Flightlog::FlightLogStorage %1"_s.arg(QRandomGenerator::global()->generate()))
 {
-    // Builds without the flight log must not create or change user data for a
-    // feature that the user cannot see. Without a database connection,
-    // loadAll() returns an empty list and every write fails.
-    if (FLIGHTLOG != 0) {
-        openDatabase();
-    }
+    openDatabase();
 }
 
 

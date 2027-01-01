@@ -25,7 +25,6 @@
 #include <QNetworkRequest>
 #include <QUrl>
 
-#include "GlobalSettings.h"
 #include "fileFormats/CUB.h"
 #include "fileFormats/CUP.h"
 #include "fileFormats/FPL.h"
@@ -173,12 +172,10 @@ void Platform::FileExchange_Abstract::processFileOpenRequest(const QString& path
         return;
     }
 
-    // Flight log JSON (Enroute's own export format). Builds without the flight
-    // log do not offer the import, because it would store flights that the
-    // user cannot see. This check comes before the check for CUP files: a
-    // flight log can be written on a single line, and a text file of a single
-    // line counts as a CUP file without waypoints.
-    if (GlobalObject::globalSettings()->flightLogEnabled() && Flightlog::FlightLogExportJSON::isValid(myPath))
+    // Flight log JSON (Enroute's own export format). This check comes before
+    // the check for CUP files: a flight log can be written on a single line,
+    // and a text file of a single line counts as a CUP file without waypoints.
+    if (Flightlog::FlightLogExportJSON::isValid(myPath))
     {
         emit openFileRequest(path, {}, FlightLogJSON);
         return;

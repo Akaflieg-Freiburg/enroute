@@ -25,8 +25,7 @@ import QtQuick.Layouts
 import akaflieg_freiburg.enroute
 
 // Top of the main menu: everything that is set up before a flight. The active
-// aircraft and, in builds with the flight log, the flight recording control,
-// grouped in one card.
+// aircraft and the flight recording control, grouped in one card.
 Pane {
     id: card
 
@@ -105,8 +104,6 @@ Pane {
                     color: card.Material.secondaryTextColor
                     font.pixelSize: card.font.pixelSize*0.9
                     text: {
-                        if (!GlobalSettings.flightLogEnabled)
-                            return (Navigator.aircraftName === "") ? qsTr("Tap to choose an aircraft") : qsTr("Active aircraft")
                         if (!card.recording)
                             return qsTr("Flight recording off")
                         const dot = "<font color='red'>●</font> "
@@ -127,8 +124,6 @@ Pane {
         }
 
         Button {
-            visible: GlobalSettings.flightLogEnabled
-
             Material.roundedScale: Material.FullScale
             Material.foreground: card.recording ? "red" : undefined
             flat: card.recording

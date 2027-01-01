@@ -917,62 +917,53 @@ void DemoRunner::runSmokeTest()
     (void)GlobalObject::navigator()->selectAircraft(u"Smoke Test"_s);
     auto* weatherStation = new Weather::Observer(this);
     weatherStation->setWaypoint(waypointA);
-    const auto flightLogEnabled = GlobalObject::globalSettings()->flightLogEnabled();
-    if (flightLogEnabled)
-    {
-        // The flights have fixed identities, so that repeated smoke tests do
-        // not fill the log: FlightLog::save() replaces a flight whose
-        // identity is in the log already.
-        Flightlog::Flight flightA(QUuid(u"{5fd1a6c2-7b0e-4a53-9a44-000000000001}"_s));
-        flightA.setDepartureICAO(u"EDTF"_s);
-        flightA.setArrivalICAO(u"EDFE"_s);
-        flightA.setStartTime(QDateTime(QDate(2026, 1, 10), QTime(10, 0), QTimeZone::UTC));
-        flightA.setLandingTime(QDateTime(QDate(2026, 1, 10), QTime(11, 15), QTimeZone::UTC));
-        flightA.setAircraftCallsign(u"D-EABC"_s);
-        flightA.setPilotName(u"Smoke Test"_s);
-        Flightlog::Flight flightB(QUuid(u"{5fd1a6c2-7b0e-4a53-9a44-000000000002}"_s));
-        flightB.setDepartureICAO(u"EDFE"_s);
-        flightB.setStartTime(QDateTime(QDate(2026, 1, 11), QTime(9, 30), QTimeZone::UTC));
-        GlobalObject::flightLog()->save(flightA);
-        GlobalObject::flightLog()->save(flightB);
-    }
+    // The flights have fixed identities, so that repeated smoke tests do
+    // not fill the log: FlightLog::save() replaces a flight whose
+    // identity is in the log already.
+    Flightlog::Flight flightA(QUuid(u"{5fd1a6c2-7b0e-4a53-9a44-000000000001}"_s));
+    flightA.setDepartureICAO(u"EDTF"_s);
+    flightA.setArrivalICAO(u"EDFE"_s);
+    flightA.setStartTime(QDateTime(QDate(2026, 1, 10), QTime(10, 0), QTimeZone::UTC));
+    flightA.setLandingTime(QDateTime(QDate(2026, 1, 10), QTime(11, 15), QTimeZone::UTC));
+    flightA.setAircraftCallsign(u"D-EABC"_s);
+    flightA.setPilotName(u"Smoke Test"_s);
+    Flightlog::Flight flightB(QUuid(u"{5fd1a6c2-7b0e-4a53-9a44-000000000002}"_s));
+    flightB.setDepartureICAO(u"EDFE"_s);
+    flightB.setStartTime(QDateTime(QDate(2026, 1, 11), QTime(9, 30), QTimeZone::UTC));
+    GlobalObject::flightLog()->save(flightA);
+    GlobalObject::flightLog()->save(flightB);
     delay(2s);
 
-    // Pages. MapPage is the initial page and always present; the flight log
-    // page is visited only in builds where the user can reach it, that is, in
-    // builds with the CMake option FLIGHTLOG. Manual.qml
+    // Pages. MapPage is the initial page and always present. Manual.qml
     // shows the manual in a WebView and is reachable only on Android and iOS
     // (see Global.openManual and the manual menu in main.qml); on the desktop
     // platforms the manual opens in the external browser. Qt WebView aborts
     // the process (qFatal) when no backend plug-in is available, which is the
     // case on Linux unless Qt WebEngine is installed, so the page is visited
     // only where the app actually uses it.
-    QStringList pages = {u"AircraftLibrary.qml"_s,
-                         u"BugReportPage.qml"_s,
-                         u"ConnectionManager.qml"_s,
-                         u"DataManagerPage.qml"_s,
-                         u"DonatePage.qml"_s,
-                         u"FlightRouteEditor.qml"_s,
-                         u"FlightRouteLibrary.qml"_s,
-                         u"InfoPage.qml"_s,
+    const QStringList pages = {u"AircraftLibrary.qml"_s,
+                               u"BugReportPage.qml"_s,
+                               u"ConnectionManager.qml"_s,
+                               u"DataManagerPage.qml"_s,
+                               u"DonatePage.qml"_s,
+                               u"FlightLogPage.qml"_s,
+                               u"FlightRouteEditor.qml"_s,
+                               u"FlightRouteLibrary.qml"_s,
+                               u"InfoPage.qml"_s,
 #if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
-                         u"Manual.qml"_s,
+                               u"Manual.qml"_s,
 #endif
-                         u"Nearby.qml"_s,
-                         u"ParticipatePage.qml"_s,
-                         u"Positioning.qml"_s,
-                         u"PressureAltitude.qml"_s,
-                         u"PrivacyPage.qml"_s,
-                         u"SettingsPage.qml"_s,
-                         u"TrafficReceiver.qml"_s,
-                         u"VAC.qml"_s,
-                         u"WaypointLibraryPage.qml"_s,
-                         u"Weather.qml"_s};
-    if (flightLogEnabled)
-    {
-        pages.append(u"FlightLogPage.qml"_s);
-    }
-    for (const auto& page : std::as_const(pages))
+                               u"Nearby.qml"_s,
+                               u"ParticipatePage.qml"_s,
+                               u"Positioning.qml"_s,
+                               u"PressureAltitude.qml"_s,
+                               u"PrivacyPage.qml"_s,
+                               u"SettingsPage.qml"_s,
+                               u"TrafficReceiver.qml"_s,
+                               u"VAC.qml"_s,
+                               u"WaypointLibraryPage.qml"_s,
+                               u"Weather.qml"_s};
+    for (const auto& page : pages)
     {
         qInfo().noquote() << u"Smoke test: opening page %1"_s.arg(page);
         emit requestOpenPage(u"pages/%1"_s.arg(page));

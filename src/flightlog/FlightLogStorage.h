@@ -42,10 +42,6 @@ namespace Flightlog {
  *  app has written is not used. A damaged file is renamed and replaced by an
  *  empty database.
  *
- *  In builds without the flight log (CMake option FLIGHTLOG) this class never
- *  touches the database file: loadAll() returns an empty list, and all write
- *  methods fail.
- *
  *  Per-operation persistence: each method here writes only the row(s) it
  *  names, rather than reconciling the whole table against an in-memory list.
  *  The flights in memory are in FlightLogModel, which also sorts them and

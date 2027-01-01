@@ -170,9 +170,6 @@ Page {
                 }
             }
 
-            // The flight log is hidden in builds without it, see
-            // GlobalSettings.flightLogEnabled, and so are its settings.
-            //
             // Flight recording itself is started and stopped in the main menu
             // and on the flight log page. These settings say what recording
             // does, and can be changed at any time. Without a recorded track
@@ -183,7 +180,6 @@ Page {
             Label {
                 Layout.leftMargin: settingsPage.font.pixelSize
                 Layout.columnSpan: 2
-                visible: GlobalSettings.flightLogEnabled
                 text: qsTr("Flight Log")
                 font.pixelSize: settingsPage.font.pixelSize*1.2
                 font.bold: true
@@ -194,7 +190,6 @@ Page {
                 text: qsTr("Record GPS Track")
                 icon.source: "/icons/material/ic_timeline.svg"
                 Layout.fillWidth: true
-                visible: GlobalSettings.flightLogEnabled
                 checked: GlobalSettings.trackRecording
                 onToggled: {
                     GlobalSettings.trackRecording = trackRecording.checked
@@ -202,7 +197,6 @@ Page {
             }
             ToolButton {
                 icon.source: "/icons/material/ic_info_outline.svg"
-                visible: GlobalSettings.flightLogEnabled
                 onClicked: {
                     PlatformAdaptor.vibrateBrief()
                     helpDialog.title = qsTr("Record GPS Track")
@@ -218,7 +212,6 @@ Page {
                 text: qsTr("Show Live Flight Trace on Map")
                 icon.source: "/icons/material/ic_map.svg"
                 Layout.fillWidth: true
-                visible: GlobalSettings.flightLogEnabled
                 enabled: GlobalSettings.trackRecording
                 checked: GlobalSettings.trackRecording && GlobalSettings.showCurrentFlightTrace
                 onToggled: {
@@ -227,7 +220,6 @@ Page {
             }
             ToolButton {
                 icon.source: "/icons/material/ic_info_outline.svg"
-                visible: GlobalSettings.flightLogEnabled
                 onClicked: {
                     PlatformAdaptor.vibrateBrief()
                     helpDialog.title = qsTr("Show Live Flight Trace on Map")

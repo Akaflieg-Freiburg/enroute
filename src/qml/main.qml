@@ -405,7 +405,6 @@ AppWindow {
 
                     text: qsTr("Flight Log")
                     icon.source: "/icons/material/ic_flight_log.svg"
-                    visible: GlobalSettings.flightLogEnabled
 
                     onClicked: {
                         PlatformAdaptor.vibrateBrief()

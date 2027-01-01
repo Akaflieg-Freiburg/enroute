@@ -22,9 +22,6 @@ ctest --test-dir build/claude --output-on-failure  # unit tests (tests/), built 
 # install zlib1g-dev. After cloning or switching branches, run
 #   git submodule update --init --recursive
 # QMapLibre and MapLibre Native are forks with patches for enroute, see doc/maplibre.md.
-# The flight log (src/flightlog, FlightLogPage.qml) is work in progress and hidden in
-# default builds. Add -DFLIGHTLOG=ON to the configure line to work on it. The option is
-# cached in build/claude, so pass -DFLIGHTLOG=OFF/ON explicitly when the state matters.
 
 ## Conventions & rules
 - Always build into build/claude (pass -B build/claude). Never configure into the repo

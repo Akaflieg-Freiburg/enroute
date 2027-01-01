@@ -20,9 +20,9 @@
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
   <uses-permission android:name="android.permission.VIBRATE"/>
   <uses-permission android:name="android.permission.WAKE_LOCK"/>
-  <!-- Foreground service permissions for the flight log; empty unless the
-       CMake option FLIGHTLOG is set, see src/CMakeLists.txt -->
-${FLIGHTLOG_ANDROID_PERMISSIONS}
+  <!-- Foreground service permissions for the flight log -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
 
   <!--
   The permissions above imply required hardware features, which would hide
@@ -246,10 +246,9 @@ ${FLIGHTLOG_ANDROID_PERMISSIONS}
       after the app is suspended, so C++ objects can continue to record GPS data.
       The associated crash risk (rendering after the Android Surface is destroyed)
       is mitigated in main.cpp by hiding the QQuickWindow on
-      Qt::ApplicationSuspended. The value is "true" only in builds with the
-      CMake option FLIGHTLOG set, see src/CMakeLists.txt.
+      Qt::ApplicationSuspended.
       -->
-      <meta-data android:name="android.app.background_running" android:value="${FLIGHTLOG_ANDROID_BACKGROUND_RUNNING}"/>
+      <meta-data android:name="android.app.background_running" android:value="true"/>
       <!-- Background running -->
 
       <!-- auto screen scale factor -->
@@ -275,9 +274,11 @@ ${FLIGHTLOG_ANDROID_PERMISSIONS}
 
     <!-- For adding service(s) please check: https://wiki.qt.io/AndroidServices -->
 
-    <!-- Foreground service for the flight log; empty unless the CMake option
-         FLIGHTLOG is set, see src/CMakeLists.txt -->
-    ${FLIGHTLOG_ANDROID_SERVICE}
+    <!-- Foreground service for the flight log -->
+    <service
+      android:name="de.akaflieg_freiburg.enroute.FlightLogService"
+      android:foregroundServiceType="location"
+      android:exported="false"/>
 
     <!-- NOTE: android:authorities must match AUTHORITY in de/akaflieg_freiburg/enroute/IntentLauncher.java -->
     <provider

@@ -5,19 +5,15 @@
 ### Added
 
 - Flight log: the app detects takeoffs and landings, and records your flights
-  with their GPS track. Start and stop flight recording in the main menu. You
-  can also enter flights by hand, and export them.
+  with their GPS track. Start and stop recording in the main menu.
 
 ### Changed
 
-- Aircraft are now managed only in the aircraft library, where they can be
-  added, edited, renamed and removed. The active aircraft is chosen from the
-  library or from the main menu, and the separate aircraft page is gone. The
-  aircraft that was configured before the update is added to the library and
-  stays active.
-- In the background, the app uses satellite positioning only while flight
-  recording is on. Otherwise, warnings and voice notifications that need your
-  position pause until you return to the app.
+- Aircraft are now managed only in the aircraft library. Your present aircraft
+  is added to the library and stays active.
+- In the background, warnings and voice notifications that need your position
+  work only while flight recording is on.
+- The updated privacy policy covers flight recording.
 
 
 ## [3.5.20] - 2026-12-31

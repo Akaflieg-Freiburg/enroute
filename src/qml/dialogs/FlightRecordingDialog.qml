@@ -40,46 +40,76 @@ CenteringDialog {
     title: dlg.starting ? qsTr("Start Flight Recording") : qsTr("Stop Flight Recording?")
     modal: true
 
-    ColumnLayout {
+    DecoratedScrollView {
         anchors.fill: parent
+        contentWidth: availableWidth // Disable horizontal scrolling
 
-        Label {
-            Layout.fillWidth: true
-
-            wrapMode: Text.Wrap
-            textFormat: Text.StyledText
-            text: {
-                if (dlg.starting)
-                    return qsTr("Takeoffs and landings will be detected and entered into the flight log until you stop recording.")
-                if (dlg.inFlight)
-                    return qsTr("A flight is in progress. Stopping now ends the flight, with the current UTC time as landing time.")
-                return qsTr("Takeoffs and landings will no longer be detected.")
-            }
+        // Delays evaluation and prevents binding loops
+        Binding on implicitHeight {
+            value: column.implicitHeight
+            delayed: true    // Prevent intermediary values from being assigned
         }
 
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.topMargin: dlg.font.pixelSize
+        clip: true
 
-            visible: dlg.starting
+        ColumnLayout {
+            id: column
+
+            width: dlg.availableWidth
 
             Label {
                 Layout.fillWidth: true
 
                 wrapMode: Text.Wrap
                 textFormat: Text.StyledText
-                text: (Navigator.aircraftName === "")
-                      ? qsTr("No aircraft selected.")
-                      : qsTr("Aircraft: <strong>%1</strong>").arg(Navigator.aircraftName)
+                text: {
+                    if (dlg.starting)
+                        return qsTr("Takeoffs and landings will be detected and entered into the flight log until you stop recording.")
+                    if (dlg.inFlight)
+                        return qsTr("A flight is in progress. Stopping now ends the flight, with the current UTC time as landing time.")
+                    return qsTr("Takeoffs and landings will no longer be detected.")
+                }
             }
 
-            Button {
-                flat: true
-                text: qsTr("Change…")
+            // Google Play requires that the app discloses the use of the location
+            // in the background before it starts. On the desktop, nothing changes
+            // when the app is in the background.
+            Label {
+                Layout.fillWidth: true
+                Layout.topMargin: dlg.font.pixelSize
 
-                onClicked: {
-                    PlatformAdaptor.vibrateBrief()
-                    aircraftSelection.open()
+                visible: dlg.starting && (Global.isAndroid || Global.isIos)
+
+                wrapMode: Text.Wrap
+                textFormat: Text.StyledText
+                text: qsTr("While recording is on, the app uses your location in the background, even when you use another app or the screen is off.")
+                      + " " + qsTr("The flight log and the GPS tracks are stored on your device. The app does not send them to any server.")
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: dlg.font.pixelSize
+
+                visible: dlg.starting
+
+                Label {
+                    Layout.fillWidth: true
+
+                    wrapMode: Text.Wrap
+                    textFormat: Text.StyledText
+                    text: (Navigator.aircraftName === "")
+                          ? qsTr("No aircraft selected.")
+                          : qsTr("Aircraft: <strong>%1</strong>").arg(Navigator.aircraftName)
+                }
+
+                Button {
+                    flat: true
+                    text: qsTr("Change…")
+
+                    onClicked: {
+                        PlatformAdaptor.vibrateBrief()
+                        aircraftSelection.open()
+                    }
                 }
             }
         }

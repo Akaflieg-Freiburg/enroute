@@ -335,6 +335,25 @@ auto Librarian::getStringFromRessource(const QString &name) -> QString
                u"</ul>"_s +
 
                u"<h3>"_s +
+               tr("Flight Recording and Background Location") +
+               u"</h3>"_s +
+
+               u"<p>"_s +
+               tr("This section applies only if you start flight recording.") + u" "_s +
+               tr("Until you stop recording, the app uses your location to detect takeoffs and landings, and to record GPS tracks of your flights.") + u" "_s +
+               tr("On mobile devices, it does so also in the background, when you use another app or the screen is off.") +
+               u"</p>"_s +
+
+               u"<p>"_s +
+               tr("The flight log and the GPS tracks are stored on your device. The app does not send them to any server.") + u" "_s +
+               tr("They leave the app only if you export them.") +
+               u"</p>"_s +
+
+               u"<p>"_s +
+               tr("While the app records in the background, the communication with the servers listed above continues and may include your current location.") +
+               u"</p>"_s +
+
+               u"<h3>"_s +
                tr("Responsible") +
                u"</h3>"_s +
 

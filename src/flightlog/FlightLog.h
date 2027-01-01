@@ -323,6 +323,16 @@ public:
      */
     [[nodiscard]] Q_INVOKABLE GeoMaps::Waypoint currentAirfield() const;
 
+    /*! \brief Name of the active aircraft, as it goes into the flight log
+     *
+     *  This is the callsign of the active aircraft. The user need not enter
+     *  a callsign, neither in this version nor in earlier ones. Without one,
+     *  the name of the library entry tells at least which aircraft it was.
+     *
+     *  @returns The name, or an empty string if no aircraft is active
+     */
+    [[nodiscard]] Q_INVOKABLE QString aircraftName() const override;
+
     /*! \brief Get IGC track content for a flight
      *
      *  Returns the IGC file ready for sharing: the fixes as they were
@@ -534,7 +544,6 @@ private:
 
     [[nodiscard]] auto detectionEnabled() const -> bool override;
     [[nodiscard]] auto trackRecordingEnabled() const -> bool override;
-    [[nodiscard]] auto aircraftName() const -> QString override;
     [[nodiscard]] auto currentTime() const -> QDateTime override;
 
     // The airfield nearest to a position, at any distance, as the flight

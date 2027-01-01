@@ -360,23 +360,10 @@ auto Librarian::getStringFromRessource(const QString &name) -> QString
     {
         QString result;
         result += u"<p>"_s
-                  + tr("Enroute Flight Navigation is now also available for Mac computers. Download it for free from the <a href='https://apps.apple.com/app/enroute-flight-navigation/id6448892176'>App Store</a>.")
+                  + tr("Enroute Flight Navigation is now able to keep a flight log and record your flights with their GPS track. "
+                    "Start and stop flight recording in the main menu. "
+                    "Consult the manual for details.")
                   + u"</p>"_s;
-        result += u"<p>"_s
-                  + tr("The maps for France now come with Visual approach charts for the maps; the charts charts will be available for free once you install or update the maps for France. "
-                       "We thank the <a href='https://www.sia.aviation-civile.gouv.fr/'>SIA</a> for publishing the data under a free license, and Quentin Bossard and Michael Paus for the georeferencing work and long-term maintenance!")
-                  + u"</p>"_s;
-        result += u"<p>"_s
-                  + tr("There are now specialized icons for obstacle NOTAMs and NOTAMs about drone flights. We thank Christian Engelhardt for the implementation!")
-                  + u"</p>"_s;
-        result += u"<p>"_s
-                  + tr("Waypoints in your flight route can now be rearranged by drag-and-drop: press the drag handle next to a waypoint and move it to its new position in the list.")
-                  + u"</p>"_s;
-#if !defined(Q_OS_IOS)
-        result += u"<p>"_s
-                  + tr("Support for Bluetooth Classic and Bluetooth Low Energy is now a regular feature and no longer in tech preview. Please report any issues that you may find!")
-                  + u"</p>"_s;
-#endif
         result += u"<p>"_s
                   + tr("We need help with promotional graphics for the app stores and with explainer videos. "
                        "If you are a graphic/video artist and would like to help, then please be in touch.")

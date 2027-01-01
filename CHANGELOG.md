@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [3.5.21] - 2027-01-01
 
 ### Added
 

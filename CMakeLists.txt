@@ -28,7 +28,7 @@ endif()
 # Project data
 #
 
-project(enroute VERSION 3.5.20)
+project(enroute VERSION 3.5.21)
 
 # Apply the macOS minimum to every target, including in-tree dependencies.
 # Set this after project() identifies the target platform, but before adding targets.

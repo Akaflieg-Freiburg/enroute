@@ -810,7 +810,7 @@ Page {
                         PlatformAdaptor.vibrateBrief()
 
                         // Prefill aircraft callsign from current aircraft
-                        var acName = Navigator.aircraft.name
+                        var acName = FlightLog.aircraftName()
 
                         // Prefill arrival with the airfield where the device is
                         // on the ground now: the flight is probably logged right

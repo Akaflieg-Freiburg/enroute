@@ -740,7 +740,8 @@ auto Flightlog::FlightLog::trackRecordingEnabled() const -> bool
 
 auto Flightlog::FlightLog::aircraftName() const -> QString
 {
-    return GlobalObject::navigator()->aircraft().name();
+    auto const callsign = GlobalObject::navigator()->aircraft().name();
+    return callsign.isEmpty() ? GlobalObject::navigator()->aircraftName() : callsign;
 }
 
 

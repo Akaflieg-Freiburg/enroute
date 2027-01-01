@@ -134,6 +134,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a6145784132470ffa48aa309e52244148"><td class="mdescLeft">&#160;</td><td class="mdescRight">Find the last arrival ICAO for a given aircraft.  <br /></td></tr>
 <tr class="memitem:a019d323a61379e9a04f68f0bce232755" id="r_a019d323a61379e9a04f68f0bce232755"><td class="memItemLeft">Q_INVOKABLE <a class="el" href="classGeoMaps_1_1Waypoint.html">GeoMaps::Waypoint</a>&#160;</td><td class="memItemRight"><a class="el" href="#a019d323a61379e9a04f68f0bce232755">currentAirfield</a> () const</td></tr>
 <tr class="memdesc:a019d323a61379e9a04f68f0bce232755"><td class="mdescLeft">&#160;</td><td class="mdescRight">Airfield where the device is on the ground now.  <br /></td></tr>
+<tr class="memitem:a4c58824d1bc06c368fd9ce22f28b43cb" id="r_a4c58824d1bc06c368fd9ce22f28b43cb"><td class="memItemLeft">Q_INVOKABLE QString&#160;</td><td class="memItemRight"><a class="el" href="#a4c58824d1bc06c368fd9ce22f28b43cb">aircraftName</a> () const override</td></tr>
+<tr class="memdesc:a4c58824d1bc06c368fd9ce22f28b43cb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Name of the active aircraft, as it goes into the flight log.  <br /></td></tr>
 <tr class="memitem:ae25fa207500ec133239f27a9304a6af8" id="r_ae25fa207500ec133239f27a9304a6af8"><td class="memItemLeft">Q_INVOKABLE QByteArray&#160;</td><td class="memItemRight"><a class="el" href="#ae25fa207500ec133239f27a9304a6af8">exportToIGC</a> (const QString &amp;uuid) const</td></tr>
 <tr class="memdesc:ae25fa207500ec133239f27a9304a6af8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get IGC track content for a flight.  <br /></td></tr>
 <tr class="memitem:afd8501fb3d18ffb5cdbd0134cc1dd753" id="r_afd8501fb3d18ffb5cdbd0134cc1dd753"><td class="memItemLeft">Q_INVOKABLE QByteArray&#160;</td><td class="memItemRight"><a class="el" href="#afd8501fb3d18ffb5cdbd0134cc1dd753">exportToForeFlight</a> () const</td></tr>
@@ -273,6 +275,37 @@ int&#160;</td><td class="memItemRight"><b>count</b></td></tr>
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="a4c58824d1bc06c368fd9ce22f28b43cb" name="a4c58824d1bc06c368fd9ce22f28b43cb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4c58824d1bc06c368fd9ce22f28b43cb">&#9670;&#160;</a></span>aircraftName()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">Q_INVOKABLE QString Flightlog::FlightLog::aircraftName </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Name of the active aircraft, as it goes into the flight log. </p>
+<p>This is the callsign of the active aircraft. The user need not enter a callsign, neither in this version nor in earlier ones. Without one, the name of the library entry tells at least which aircraft it was.</p>
+<dl class="section return"><dt>Returns</dt><dd>The name, or an empty string if no aircraft is active </dd></dl>
+
+<p>Implements <a class="el" href="classFlightlog_1_1FlightSession_1_1Host.html#a7643ed6af477532aaa4eec87bb037e00">Flightlog::FlightSession::Host</a>.</p>
+
+</div>
+</div>
 <a id="a856a37f22cef0f9b527d16d18d465e12" name="a856a37f22cef0f9b527d16d18d465e12"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a856a37f22cef0f9b527d16d18d465e12">&#9670;&#160;</a></span>backgroundLocationUnavailable</h2>
 

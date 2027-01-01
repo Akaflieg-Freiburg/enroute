@@ -86,7 +86,7 @@ Signals</h2></td></tr>
 <tr class="memitem:a886103e03cfa682f30ebfc160809af18" id="r_a886103e03cfa682f30ebfc160809af18"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a886103e03cfa682f30ebfc160809af18">entryRemoved</a> (<a class="el" href="#aade57a59b2c1aaccee483f968aae4694">Librarian::Library</a> library, const QString &amp;baseName)</td></tr>
 <tr class="memdesc:a886103e03cfa682f30ebfc160809af18"><td class="mdescLeft">&#160;</td><td class="mdescRight">Emitted when <a class="el" href="#a96efe7349bbe47e5d3d56f1fdba7b9d0" title="Removes an entry from a library.">remove()</a> has removed a library entry.  <br /></td></tr>
 <tr class="memitem:a8d86744458e7a22033af012a9f6d1f74" id="r_a8d86744458e7a22033af012a9f6d1f74"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a8d86744458e7a22033af012a9f6d1f74">entryRenamed</a> (<a class="el" href="#aade57a59b2c1aaccee483f968aae4694">Librarian::Library</a> library, const QString &amp;oldName, const QString &amp;newName)</td></tr>
-<tr class="memdesc:a8d86744458e7a22033af012a9f6d1f74"><td class="mdescLeft">&#160;</td><td class="mdescRight">Emitted when <a class="el" href="#a6fbd6fae7ea18c086f5b5bf28182d3d6" title="Renames an entry in a library.">rename()</a> has renamed a library entry.  <br /></td></tr>
+<tr class="memdesc:a8d86744458e7a22033af012a9f6d1f74"><td class="mdescLeft">&#160;</td><td class="mdescRight">Emitted when <a class="el" href="#a35a4d1d14a67a97685799219cb640011" title="Renames an entry in a library.">rename()</a> has renamed a library entry.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
@@ -131,8 +131,8 @@ Static Public Member Functions</h2></td></tr>
 <tr class="memdesc:a00dfff1b6da69e27151aab7e62c00729"><td class="mdescLeft">&#160;</td><td class="mdescRight">Name for a new library entry.  <br /></td></tr>
 <tr class="memitem:a96efe7349bbe47e5d3d56f1fdba7b9d0" id="r_a96efe7349bbe47e5d3d56f1fdba7b9d0"><td class="memItemLeft">static Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#a96efe7349bbe47e5d3d56f1fdba7b9d0">remove</a> (<a class="el" href="#aade57a59b2c1aaccee483f968aae4694">Librarian::Library</a> library, const QString &amp;baseName)</td></tr>
 <tr class="memdesc:a96efe7349bbe47e5d3d56f1fdba7b9d0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Removes an entry from a library.  <br /></td></tr>
-<tr class="memitem:a6fbd6fae7ea18c086f5b5bf28182d3d6" id="r_a6fbd6fae7ea18c086f5b5bf28182d3d6"><td class="memItemLeft">static Q_INVOKABLE void&#160;</td><td class="memItemRight"><a class="el" href="#a6fbd6fae7ea18c086f5b5bf28182d3d6">rename</a> (<a class="el" href="#aade57a59b2c1aaccee483f968aae4694">Librarian::Library</a> library, const QString &amp;oldName, const QString &amp;newName)</td></tr>
-<tr class="memdesc:a6fbd6fae7ea18c086f5b5bf28182d3d6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Renames an entry in a library.  <br /></td></tr>
+<tr class="memitem:a35a4d1d14a67a97685799219cb640011" id="r_a35a4d1d14a67a97685799219cb640011"><td class="memItemLeft">static Q_INVOKABLE QString&#160;</td><td class="memItemRight"><a class="el" href="#a35a4d1d14a67a97685799219cb640011">rename</a> (<a class="el" href="#aade57a59b2c1aaccee483f968aae4694">Librarian::Library</a> library, const QString &amp;oldName, const QString &amp;newName)</td></tr>
+<tr class="memdesc:a35a4d1d14a67a97685799219cb640011"><td class="mdescLeft">&#160;</td><td class="mdescRight">Renames an entry in a library.  <br /></td></tr>
 <tr class="memitem:a3b1f738f386a787f4d620c56be1732ab" id="r_a3b1f738f386a787f4d620c56be1732ab"><td class="memItemLeft">static QString&#160;</td><td class="memItemRight"><a class="el" href="#a3b1f738f386a787f4d620c56be1732ab">simplify</a> (const QString &amp;string)</td></tr>
 <tr class="memdesc:a3b1f738f386a787f4d620c56be1732ab"><td class="mdescLeft">&#160;</td><td class="mdescRight">Simplifies a string without caching.  <br /></td></tr>
 <tr class="memitem:a07fff5453a5bffa4e3315dc537228b6a" id="r_a07fff5453a5bffa4e3315dc537228b6a"><td class="memItemLeft">static QStringList&#160;</td><td class="memItemRight"><a class="el" href="#a07fff5453a5bffa4e3315dc537228b6a">filterWords</a> (const QString &amp;filter)</td></tr>
@@ -386,7 +386,7 @@ QML_SINGLETONQString&#160;</td><td class="memItemRight"><b>manualLocation</b></t
 </table>
 </div><div class="memdoc">
 
-<p>Emitted when <a class="el" href="#a6fbd6fae7ea18c086f5b5bf28182d3d6" title="Renames an entry in a library.">rename()</a> has renamed a library entry. </p>
+<p>Emitted when <a class="el" href="#a35a4d1d14a67a97685799219cb640011" title="Renames an entry in a library.">rename()</a> has renamed a library entry. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">library</td><td>The library that was accessed</td></tr>
@@ -918,8 +918,8 @@ QML_SINGLETONQString&#160;</td><td class="memItemRight"><b>manualLocation</b></t
 
 </div>
 </div>
-<a id="a6fbd6fae7ea18c086f5b5bf28182d3d6" name="a6fbd6fae7ea18c086f5b5bf28182d3d6"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a6fbd6fae7ea18c086f5b5bf28182d3d6">&#9670;&#160;</a></span>rename()</h2>
+<a id="a35a4d1d14a67a97685799219cb640011" name="a35a4d1d14a67a97685799219cb640011"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a35a4d1d14a67a97685799219cb640011">&#9670;&#160;</a></span>rename()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -928,7 +928,7 @@ QML_SINGLETONQString&#160;</td><td class="memItemRight"><b>manualLocation</b></t
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">Q_INVOKABLE void Librarian::rename </td>
+          <td class="memname">Q_INVOKABLE QString Librarian::rename </td>
           <td>(</td>
           <td class="paramtype"><a class="el" href="#aade57a59b2c1aaccee483f968aae4694">Librarian::Library</a></td>          <td class="paramname"><span class="paramname"><em>library</em></span>, </td>
         </tr>
@@ -945,7 +945,7 @@ QML_SINGLETONQString&#160;</td><td class="memItemRight"><b>manualLocation</b></t
       </table>
   </td>
   <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
   </tr>
 </table>
 </div><div class="memdoc">
@@ -955,10 +955,11 @@ QML_SINGLETONQString&#160;</td><td class="memItemRight"><b>manualLocation</b></t
   <table class="params">
     <tr><td class="paramname">library</td><td>The library that is accessed</td></tr>
     <tr><td class="paramname">oldName</td><td>Name of the file that is to be renamed, without path and without extension</td></tr>
-    <tr><td class="paramname">newName</td><td>New file name, without path and without extension. A file with that name must not exist in the library </td></tr>
+    <tr><td class="paramname">newName</td><td>New file name, without path and without extension. A file with that name must not exist in the library. Names that contain a slash are refused.</td></tr>
   </table>
   </dd>
 </dl>
+<dl class="section return"><dt>Returns</dt><dd>An empty string in case of success, or else a human-readable, translated error message. </dd></dl>
 
 </div>
 </div>
@@ -1023,7 +1024,7 @@ QML_SINGLETONQString&#160;</td><td class="memItemRight"><b>manualLocation</b></t
 <p>Writes the aircraft to the library entry, overwriting an existing entry of the same name, and emits <a class="el" href="#aff335a796ad5c52e782d4dc8a52f874d" title="Emitted when saveAircraft() has written a library entry.">entrySaved()</a>.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">baseName</td><td>Name of the entry, without path and without extension</td></tr>
+    <tr><td class="paramname">baseName</td><td>Name of the entry, without path and without extension. Names that contain a slash are refused.</td></tr>
     <tr><td class="paramname">acft</td><td>Aircraft</td></tr>
   </table>
   </dd>
@@ -1125,7 +1126,7 @@ QML_SINGLETONQString&#160;</td><td class="memItemRight"><b>manualLocation</b></t
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">library</td><td>The library that is accessed</td></tr>
-    <tr><td class="paramname">baseName</td><td>Desired name, without path and without extension</td></tr>
+    <tr><td class="paramname">baseName</td><td>Desired name, without path and without extension. Entry names are file names, so that every slash is replaced by a hyphen.</td></tr>
   </table>
   </dd>
 </dl>

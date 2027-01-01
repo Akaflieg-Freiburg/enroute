@@ -384,6 +384,10 @@ auto Librarian::getStringFromRessource(const QString &name) -> QString
                     "Consult the manual for details.")
                   + u"</p>"_s;
         result += u"<p>"_s
+                  + tr("The flight log feature is available in an early beta-test phase. "
+                    "Please do report any issues that you may find.")
+                  + u"</p>"_s;
+        result += u"<p>"_s
                   + tr("We need help with promotional graphics for the app stores and with explainer videos. "
                        "If you are a graphic/video artist and would like to help, then please be in touch.")
                   + u"</p>"_s;

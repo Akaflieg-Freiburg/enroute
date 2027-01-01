@@ -292,6 +292,15 @@ public:
         return (ac.length() > 0);
     }
 
+    /* Many files begin with blocks that only set the colors for an airspace
+     * class: an AC record, followed by SP (pen) and SB (brush). They do not
+     * describe an airspace.
+     */
+    [[nodiscard]] bool isStyleOnly() const
+    {
+        return an.isEmpty() && al.isEmpty() && ah.isEmpty() && polygon.isEmpty();
+    }
+
     void setHeight(const QString& qs, bool higher)
     {
         auto const height = toHeight(qs);
@@ -307,21 +316,31 @@ public:
 
     void setVar(const QString& qs)
     {
-        if (qs.startsWith(u"X="_s))
+        auto const position = qs.indexOf(u'=');
+        if (position < 0)
         {
-            variableX = toCoord(qs.sliced(2));
+            return;
         }
-        else if (qs.startsWith(u"D="_s))
+
+        // Files found in the wild also write blanks around the equals sign, as
+        // in "V X = 52:10:47 N 005:13:38 E".
+        auto const name = qs.first(position).trimmed();
+        auto const value = qs.sliced(position + 1).trimmed();
+        if (name == u"X"_s)
         {
-            if (qs.size() < 3)
+            variableX = toCoord(value);
+        }
+        else if (name == u"D"_s)
+        {
+            if (value.isEmpty())
             {
                 throw QObject::tr("Invalid content for VariableD (direction): %1", "OpenAir").arg(qs);
             }
-            variableD = qs.at(2);
+            variableD = value.at(0);
             if ((variableD != '-') && (variableD != '+'))
             {
                 variableD = '+';
-                throw QObject::tr("Invalid content for VariableD (direction): %1", "OpenAir").arg(qs.at(2));
+                throw QObject::tr("Invalid content for VariableD (direction): %1", "OpenAir").arg(value.at(0));
             }
         }
     }
@@ -336,7 +355,7 @@ private:
      */
     static QString toHeight(const QString& qs)
     {
-        auto const spec = qs.simplified();
+        auto const spec = withoutComment(qs).simplified();
 
         // Ground and unlimited carry no numeric value.
         if ((spec.compare(u"GND"_s, Qt::CaseInsensitive) == 0) ||
@@ -345,7 +364,9 @@ private:
         {
             return u"GND"_s;
         }
-        if (spec.compare(u"UNL"_s, Qt::CaseInsensitive) == 0)
+        static const QRegularExpression unlimited(u"^UNL(IM|IMITED|TD)?$"_s,
+                                                  QRegularExpression::CaseInsensitiveOption);
+        if (unlimited.match(spec).hasMatch())
         {
             /* Unlimited has no equivalent in the GeoJSON vocabulary. Follow the
              * CUB reader, which uses FL 660, above the ceiling of all airspace
@@ -365,10 +386,11 @@ private:
 
         /* Numeric altitude with optional unit and optional reference, as in
          * "2500", "2500ft AMSL", "1000 ft AGL" or "3400m AMSL". The references
-         * AMSL, MSL and STD all end up as a plain number, which this app reads
-         * as an altitude above the QNH.
+         * AMSL, MSL, ALT and STD all end up as a plain number, which this app
+         * reads as an altitude above the QNH. With a number in front, GND and
+         * SFC are references too, and mean the same as AGL.
          */
-        static const QRegularExpression altitude(u"^(\\d+(?:\\.\\d+)?)\\s*(FT|M)?\\s*(AGL|AMSL|MSL|STD)?$"_s,
+        static const QRegularExpression altitude(u"^(\\d+(?:\\.\\d+)?)\\s*(FT|M)?\\s*(AGL|GND|SFC|AMSL|MSL|ALT|STD)?$"_s,
                                                  QRegularExpression::CaseInsensitiveOption);
         auto const altMatch = altitude.match(spec);
         if (!altMatch.hasMatch())
@@ -381,11 +403,21 @@ private:
         {
             feet /= 0.3048;
         }
-        if (altMatch.captured(3).compare(u"AGL"_s, Qt::CaseInsensitive) == 0)
+        auto const reference = altMatch.captured(3).toUpper();
+        if ((reference == u"AGL"_s) || (reference == u"GND"_s) || (reference == u"SFC"_s))
         {
             return u"%1 AGL"_s.arg(qRound(feet));
         }
         return QString::number(qRound(feet));
+    }
+
+    /* Removes a comment, which begins with an asterisk and extends to the end of
+     * the line, as in "DC 2 *NM". Do not use this for names: asterisks are
+     * common there, as in "AN ALBURY 123.25 *TWR HRS-SEE ERSA* NSW (YMAY)".
+     */
+    static QString withoutComment(const QString& qs)
+    {
+        return qs.section(u'*', 0, 0);
     }
 
     /* Parses a number and throws unless it is finite. QString::toDouble()
@@ -396,7 +428,7 @@ private:
     static double toFiniteDouble(const QString& qs)
     {
         bool ok = false;
-        double const result = qs.toDouble(&ok);
+        double const result = withoutComment(qs).toDouble(&ok);
         if (!ok || !std::isfinite(result))
         {
             throw QObject::tr("Invalid number found: %1", "OpenAir").arg(qs);
@@ -695,7 +727,7 @@ QJsonDocument FileFormats::OpenAir::parse(const QString& fileName, QStringList& 
             errorList.append(QObject::tr("Airspace %1 was not imported because its definition contains errors.", "OpenAir")
                                  .arg(airSpace.an.trimmed()));
         }
-        else
+        else if (!airSpace.isStyleOnly())
         {
             airSpace.finalize(errorList);
             airSpaceVector.addAirSpace(airSpace);

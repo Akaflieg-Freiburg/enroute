@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.5.22]
+
+### Fixed
+
+- OpenAIR files from more sources can be imported, among them files that
+  gliding associations publish. The app now understands altitudes such as
+  "UNLIM", "1000 GND" and "2000 ALT", and it ignores records that only set
+  colors. (#720)
+
+
 ## [3.5.21] - 2027-01-01
 
 ### Added
@@ -14,7 +24,6 @@
 - In the background, warnings and voice notifications that need your position
   work only while flight recording is on.
 - The updated privacy policy covers flight recording.
-- More OpenAIR files can be read.
 
 
 ## [3.5.20] - 2026-12-31

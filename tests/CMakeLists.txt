@@ -89,6 +89,17 @@ target_include_directories(tst_FlightRecorder PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_FlightRecorder PRIVATE Qt6::Core Qt6::Positioning Qt6::Qml Qt6::Test)
 add_test(NAME FlightRecorder COMMAND tst_FlightRecorder)
 
+qt_add_executable(tst_OpenAir
+    tst_OpenAir.cpp
+    ${CMAKE_SOURCE_DIR}/src/fileFormats/DataFileAbstract.cpp
+    ${CMAKE_SOURCE_DIR}/src/fileFormats/DataFileAbstract.h
+    ${CMAKE_SOURCE_DIR}/src/fileFormats/OpenAir.cpp
+    ${CMAKE_SOURCE_DIR}/src/fileFormats/OpenAir.h
+)
+target_include_directories(tst_OpenAir PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_OpenAir PRIVATE Qt6::Core Qt6::Positioning Qt6::Test)
+add_test(NAME OpenAir COMMAND tst_OpenAir)
+
 # Checks a patch that enroute carries for MapLibre Native, see doc/maplibre.md. Unlike
 # the tests above, this one links a library: QMapLibre, which contains MapLibre Native.
 # It uses internal headers of MapLibre Native, hence the include directories.

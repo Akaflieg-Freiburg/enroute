@@ -14,6 +14,7 @@
 - In the background, warnings and voice notifications that need your position
   work only while flight recording is on.
 - The updated privacy policy covers flight recording.
+- More OpenAIR files can be read.
 
 
 ## [3.5.20] - 2026-12-31

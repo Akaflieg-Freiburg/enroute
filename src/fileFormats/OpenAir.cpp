@@ -44,6 +44,8 @@ public:
     QChar variableD {'+'};
     QGeoCoordinate variableX;
     QVector<QGeoCoordinate> polygon;
+    // True if the block contains an SP or SB record, which set pen and brush
+    bool hasStyle {false};
 
     void addPoint(const QString& qs)
     {
@@ -294,11 +296,13 @@ public:
 
     /* Many files begin with blocks that only set the colors for an airspace
      * class: an AC record, followed by SP (pen) and SB (brush). They do not
-     * describe an airspace.
+     * describe an airspace. The pen or the brush must be there: a block in
+     * which the reader found nothing at all is not a color block, but an
+     * airspace that it did not understand.
      */
     [[nodiscard]] bool isStyleOnly() const
     {
-        return an.isEmpty() && al.isEmpty() && ah.isEmpty() && polygon.isEmpty();
+        return hasStyle && an.isEmpty() && al.isEmpty() && ah.isEmpty() && polygon.isEmpty();
     }
 
     void setHeight(const QString& qs, bool higher)
@@ -817,6 +821,16 @@ QJsonDocument FileFormats::OpenAir::parse(const QString& fileName, QStringList& 
             }
             if (line.startsWith(u"AT "_s))
             {
+                continue;
+            }
+            if (line.startsWith(u"SP "_s) || line.startsWith(u"SB "_s))
+            {
+                /* Pen and brush. This app draws airspaces in its own colors, so
+                 * the records are not evaluated, and there is nothing to warn
+                 * about. They are remembered because they tell a block that
+                 * only sets colors from an airspace.
+                 */
+                airSpace.hasStyle = true;
                 continue;
             }
             warningList.append(QObject::tr("Unrecognized record type in line %1: %2; Line ignored.", "OpenAir").arg(QString::number(lineNo), line));

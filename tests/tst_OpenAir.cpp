@@ -189,19 +189,31 @@ void tst_OpenAir::comments()
 }
 
 
-// Blocks that only set colors are not airspaces. An airspace without outline is
-// still an error.
+// Blocks that only set colors are not airspaces, and pen and brush are nothing
+// to warn about. An airspace without outline is still an error.
 void tst_OpenAir::colorBlocks()
 {
     QByteArray const colors = "AC Q\nSP 0,2,127,0,127\nSB -1,-1,-1\n\n";
     QByteArray const airspace = "AC D\nAN TEST\nAL GND\nAH FL65\n";
+    QByteArray const circle = "V X=48:00:00 N 008:00:00 E\nDC 2\n";
 
-    auto const result = read(colors + colors + airspace + "V X=48:00:00 N 008:00:00 E\nDC 2\n" + colors);
+    auto const result = read(colors + colors + airspace + circle + colors);
     QCOMPARE(result.errors, QStringList());
+    QCOMPARE(result.warnings, QStringList());
     QCOMPARE(result.features.size(), 1);
     QCOMPARE(field(result.features[0], u"NAM"_s), u"TEST"_s);
 
+    // Pen and brush inside an airspace
+    auto const withColors = read("AC D\nSP 0,2,127,0,127\nSB -1,-1,-1\nAN TEST\nAL GND\nAH FL65\n" + circle);
+    QCOMPARE(withColors.errors, QStringList());
+    QCOMPARE(withColors.warnings, QStringList());
+    QCOMPARE(withColors.features.size(), 1);
+
     QVERIFY(!read(colors + airspace).errors.isEmpty());
+
+    // A block is a color block because it sets colors, not because the reader
+    // found nothing in it. DY, a segment of an airway, is not supported.
+    QVERIFY(!read("AC R\nDY 48:00:00 N 008:00:00 E\n\n" + airspace + circle).errors.isEmpty());
 }
 
 

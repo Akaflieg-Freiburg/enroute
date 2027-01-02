@@ -393,28 +393,13 @@ Page {
         anchors.rightMargin: SafeInsets.right
         anchors.bottomMargin: page.footer.visible ? 0 : SafeInsets.bottom
 
-        Button {
-            Layout.alignment: Qt.AlignHCenter
-            Layout.topMargin: font.pixelSize / 2.0
-
-            text: GlobalSettings.autoFlightDetection ? qsTr("Stop Flight Recording") : qsTr("Start Flight Recording")
-            icon.source: "/icons/material/ic_flight_takeoff.svg"
-            highlighted: !GlobalSettings.autoFlightDetection
-
-            onClicked: {
-                PlatformAdaptor.vibrateBrief()
-                Global.dialogLoader.active = false
-                Global.dialogLoader.setSource("../dialogs/FlightRecordingDialog.qml", {})
-                Global.dialogLoader.active = true
-            }
-        }
-
-        // Detection status indicator
+        // Detection status indicator. Flight recording itself is started and
+        // stopped in the main menu.
         Label {
             Layout.fillWidth: true
             Layout.leftMargin: font.pixelSize
             Layout.rightMargin: font.pixelSize
-            Layout.topMargin: font.pixelSize / 4.0
+            Layout.topMargin: font.pixelSize / 2.0
 
             visible: FlightLog.detectionState !== FlightDetector.Idle
             horizontalAlignment: Text.AlignHCenter
@@ -508,7 +493,7 @@ Page {
                     return qsTr("<h3>Sorry!</h3><p>No flights match your filter.</p>")
                 if (GlobalSettings.autoFlightDetection)
                     return qsTr("<h3>No flights recorded</h3><p>Flights will be automatically recorded when takeoff and landing are detected near airfields. You can also add flights manually using the button below.</p>")
-                return qsTr("<h3>No flights recorded</h3><p>Tap on 'Start Flight Recording' and flights will be recorded automatically when takeoff and landing are detected. You can also add flights manually using the button below.</p>")
+                return qsTr("<h3>No flights recorded</h3><p>To record flights, open the main menu and tap “Start”. Flights will then be recorded automatically when takeoff and landing are detected. You can also add flights manually using the button below.</p>")
             }
         }
     }
